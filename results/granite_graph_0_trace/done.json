@@ -1,0 +1,1 @@
+{"model": "granite", "engine": "vllm", "mode": "graph", "block": 0, "probe": "trace", "reps": 1, "cases": ["chat", "burst", "stagger", "long", "complex", "agent", "prefix_hot"]}

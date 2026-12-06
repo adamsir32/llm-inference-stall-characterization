@@ -1,0 +1,12 @@
+/local/
+__pycache__/
+*.pyc
+# Driver scripts used for superseded deployment probes.
+/complete.sh
+/extra.sh
+/final_runs.sh
+/follow.sh
+/modern.sh
+/production.sh
+/profile_service.sh
+/sgfinal.sh

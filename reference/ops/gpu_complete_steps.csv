@@ -1,0 +1,188 @@
+agent,source,session,phase,batch_id,width,scheduled_tokens,operator,mapping,kernels,op_union_ms,step_union_ms,pct_step_busy
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,Elementwise/index,symbol family,5,0.015168,48.236424,0.03144511707584294
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,Attention metadata,symbol family,1,0.002592,48.236424,0.005373532664859236
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,model.embed_tokens,NVTX module + symbol,2,0.0112,48.236424,0.023218968304947313
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,input_layernorm,NVTX module + symbol,32,0.598789,48.236424,1.2413627511027767
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,self_attn.qkv_proj,NVTX module + symbol,32,4.469608,48.236424,9.266043436387408
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,self_attn.rotary_emb,NVTX module + symbol,32,0.786311,48.236424,1.6301187666813777
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,self_attn.attn,NVTX module + symbol,64,0.228833,48.236424,0.47439876554696514
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.538182,48.236424,1.1157170357404604
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,self_attn.attn.fused_attention,NVTX module + symbol,32,2.220915,48.236424,4.6042281243734
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,self_attn.o_proj,NVTX module + symbol,32,3.313405,48.236424,6.869093363969104
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,post_attention_layernorm,NVTX module + symbol,32,0.595907,48.236424,1.2353880130085928
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,mlp.gate_up_proj,NVTX module + symbol,32,20.579735,48.236424,42.664304882965624
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,mlp.act_fn,NVTX module + symbol,32,2.968921,48.236424,6.154935946329686
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,mlp.down_proj,NVTX module + symbol,32,11.249252,48.236424,23.321073718068323
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,model.norm,NVTX module + symbol,1,0.02208,48.236424,0.04577453751546756
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,logits_processor,NVTX module + symbol,1,0.585093,48.236424,1.2129692698612982
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,prefill,2943455-0,1,1440,runner.sampler,NVTX module + symbol,3,0.050433,48.236424,0.1045537704038757
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,Elementwise/index,symbol family,5,0.015584,10.258431,0.15191406951023992
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,Attention metadata,symbol family,1,0.003584,10.258431,0.03493711660194429
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,model.embed_tokens,NVTX module + symbol,2,0.007136,10.258431,0.0695622946627998
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,input_layernorm,NVTX module + symbol,32,0.136961,10.258431,1.335106703939423
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,self_attn.qkv_proj,NVTX module + symbol,32,0.974699,10.258431,9.501443251896903
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,self_attn.rotary_emb,NVTX module + symbol,32,0.171297,10.258431,1.669816758527693
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,self_attn.attn,NVTX module + symbol,32,0.0592,10.258431,0.5770863010142584
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.120417,10.258431,1.1738344781965193
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,self_attn.attn.fused_attention,NVTX module + symbol,64,0.530438,10.258431,5.17075174556421
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,self_attn.o_proj,NVTX module + symbol,32,0.703527,10.258431,6.858037062392874
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,post_attention_layernorm,NVTX module + symbol,32,0.137315,10.258431,1.3385575240502177
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,mlp.gate_up_proj,NVTX module + symbol,32,4.259331,10.258431,41.520296817320315
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,mlp.act_fn,NVTX module + symbol,32,0.29335,10.258431,2.859599094637377
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,mlp.down_proj,NVTX module + symbol,64,2.223859,10.258431,21.678354126474115
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,model.norm,NVTX module + symbol,1,0.004096,10.258431,0.0399281332593649
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,logits_processor,NVTX module + symbol,1,0.568805,10.258431,5.544756308250258
+react,native_modules_react,react-profile_prefix_off-0-0-1215a3f1a1,decode,2943455-1,1,1,runner.sampler,NVTX module + symbol,3,0.048832,10.258431,0.47601821370149106
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,Elementwise/index,symbol family,5,0.014817,48.931748,0.03028095378893883
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,Attention metadata,symbol family,1,0.002592,48.931748,0.005297174341697337
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,model.embed_tokens,NVTX module + symbol,2,0.0112,48.931748,0.0228890249332601
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,input_layernorm,NVTX module + symbol,32,0.6138,48.931748,1.2544003128602723
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,self_attn.qkv_proj,NVTX module + symbol,32,4.549902,48.931748,9.29846610016875
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,self_attn.rotary_emb,NVTX module + symbol,32,0.789031,48.931748,1.61251341358171
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,self_attn.attn,NVTX module + symbol,64,0.237959,48.931748,0.48630798965121785
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.552518,48.931748,1.1291605605424109
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,self_attn.attn.fused_attention,NVTX module + symbol,32,2.338296,48.931748,4.778688879048425
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,self_attn.o_proj,NVTX module + symbol,32,3.446467,48.931748,7.04341688345162
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,post_attention_layernorm,NVTX module + symbol,32,0.613416,48.931748,1.2536155462911318
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,mlp.gate_up_proj,NVTX module + symbol,32,20.668986,48.931748,42.24044070528607
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,mlp.act_fn,NVTX module + symbol,32,3.007071,48.931748,6.145439562061015
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,mlp.down_proj,NVTX module + symbol,32,11.434775,48.931748,23.368825900108863
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,model.norm,NVTX module + symbol,1,0.02128,48.931748,0.04348914737319419
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,logits_processor,NVTX module + symbol,1,0.584326,48.931748,1.1941653913528698
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,prefill,2910948-0,1,1440,runner.sampler,NVTX module + symbol,3,0.045312,48.931748,0.09260245515856086
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,Elementwise/index,symbol family,5,0.014528,10.041283,0.14468270638323807
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,Attention metadata,symbol family,1,0.003296,10.041283,0.03282449065522802
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,model.embed_tokens,NVTX module + symbol,2,0.006624,10.041283,0.06596766568574952
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,input_layernorm,NVTX module + symbol,32,0.125184,10.041283,1.2466932761480778
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,self_attn.qkv_proj,NVTX module + symbol,32,0.958667,10.041283,9.54725606279596
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,self_attn.rotary_emb,NVTX module + symbol,32,0.157664,10.041283,1.5701579170709559
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,self_attn.attn,NVTX module + symbol,32,0.0552,10.041283,0.5497305473812459
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.110049,10.041283,1.0959655255209917
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,self_attn.attn.fused_attention,NVTX module + symbol,64,0.485222,10.041283,4.832270935895343
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,self_attn.o_proj,NVTX module + symbol,32,0.684166,10.041283,6.813531697094883
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,post_attention_layernorm,NVTX module + symbol,32,0.126912,10.041283,1.2639022324139255
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,mlp.gate_up_proj,NVTX module + symbol,32,4.238828,10.041283,42.214007911140435
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,mlp.act_fn,NVTX module + symbol,32,0.263075,10.041283,2.6199341259478497
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,mlp.down_proj,NVTX module + symbol,64,2.197205,10.041283,21.88171571302193
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,model.norm,NVTX module + symbol,1,0.003744,10.041283,0.037286071909336686
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,logits_processor,NVTX module + symbol,1,0.567238,10.041283,5.649058989772523
+react,native_modules_react,react-profile_prefix_on-0-0-b6e903b2b9,decode,2910948-1,1,1,runner.sampler,NVTX module + symbol,3,0.043681,10.041283,0.43501413116232257
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,Elementwise/index,symbol family,5,0.011904,29.211886,0.04075053558678135
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,Attention metadata,symbol family,1,0.00256,29.211886,0.008763556040168033
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,model.embed_tokens,NVTX module + symbol,2,0.008544,29.211886,0.029248368284060806
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,input_layernorm,NVTX module + symbol,32,0.35325,29.211886,1.209268035620843
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,self_attn.qkv_proj,NVTX module + symbol,32,2.673437,29.211886,9.151880847405744
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,self_attn.rotary_emb,NVTX module + symbol,32,0.644261,29.211886,2.2054755382791784
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,self_attn.attn,NVTX module + symbol,64,0.181123,29.211886,0.620031859634123
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.356897,29.211886,1.2217526797140041
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,self_attn.attn.fused_attention,NVTX module + symbol,32,1.277614,29.211886,4.373610111993454
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,self_attn.o_proj,NVTX module + symbol,32,1.685682,29.211886,5.770534637852551
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,post_attention_layernorm,NVTX module + symbol,32,0.389315,29.211886,1.3327280546007882
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,mlp.gate_up_proj,NVTX module + symbol,32,12.83844,29.211886,43.94937047200582
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,mlp.act_fn,NVTX module + symbol,32,1.818195,29.211886,6.224161630645827
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,mlp.down_proj,NVTX module + symbol,32,6.263553,29.211886,21.4417959867432
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,model.norm,NVTX module + symbol,1,0.012832,29.211886,0.04392732465134226
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,logits_processor,NVTX module + symbol,1,0.581094,29.211886,1.9892382162521105
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,prefill,2910948-276,2,874,runner.sampler,NVTX module + symbol,7,0.113185,29.211886,0.38746214469000734
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,Elementwise/index,symbol family,5,0.012128,10.360208,0.11706328676026583
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,Attention metadata,symbol family,1,0.003328,10.360208,0.03212290718487505
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,model.embed_tokens,NVTX module + symbol,2,0.006784,10.360208,0.0654813107999376
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,input_layernorm,NVTX module + symbol,32,0.137217,10.360208,1.324461825476863
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,self_attn.qkv_proj,NVTX module + symbol,32,0.986156,10.360208,9.518689200062392
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,self_attn.rotary_emb,NVTX module + symbol,32,0.166336,10.360208,1.605527611028659
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,self_attn.attn,NVTX module + symbol,32,0.057217,10.360208,0.5522765566096742
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.122115,10.360208,1.1786925513464594
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,self_attn.attn.fused_attention,NVTX module + symbol,64,0.541893,10.360208,5.230522398778094
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,self_attn.o_proj,NVTX module + symbol,32,0.716969,10.360208,6.920411250430493
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,post_attention_layernorm,NVTX module + symbol,32,0.137441,10.360208,1.3266239442296912
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,mlp.gate_up_proj,NVTX module + symbol,32,4.256396,10.360208,41.08407862081533
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,mlp.act_fn,NVTX module + symbol,32,0.295108,10.360208,2.8484756290607294
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,mlp.down_proj,NVTX module + symbol,64,2.232313,10.360208,21.54699017625901
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,model.norm,NVTX module + symbol,1,0.004128,10.360208,0.03984475987354694
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,logits_processor,NVTX module + symbol,1,0.570054,10.360208,5.502341265735205
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,decode,2910948-277,2,2,runner.sampler,NVTX module + symbol,7,0.114625,10.360208,1.106396705548769
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,Elementwise/index,symbol family,5,0.009536,10.158759,0.09386973349795973
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,Attention metadata,symbol family,1,0.002688,10.158759,0.026459924878619524
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,model.embed_tokens,NVTX module + symbol,2,0.00416,10.158759,0.04094988374072069
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,input_layernorm,NVTX module + symbol,32,0.11117,10.158759,1.0943265806384423
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,self_attn.qkv_proj,NVTX module + symbol,32,0.993961,10.158759,9.784275815579443
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,self_attn.rotary_emb,NVTX module + symbol,32,0.14189,10.158759,1.3967257221083795
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,self_attn.attn,NVTX module + symbol,32,0.048384,10.158759,0.47627864781515145
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.0984,10.158759,0.9686222500208933
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,self_attn.attn.fused_attention,NVTX module + symbol,64,0.529957,10.158759,5.216749408072384
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,self_attn.o_proj,NVTX module + symbol,32,0.709926,10.158759,6.988314222239153
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,post_attention_layernorm,NVTX module + symbol,32,0.103203,10.158759,1.0159016470417301
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,mlp.gate_up_proj,NVTX module + symbol,32,4.250345,10.158759,41.83921480960421
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,mlp.act_fn,NVTX module + symbol,32,0.256483,10.158759,2.524747363334439
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,mlp.down_proj,NVTX module + symbol,64,2.232857,10.158759,21.979623692224614
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,model.norm,NVTX module + symbol,1,0.003392,10.158759,0.03338990520397226
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,logits_processor,NVTX module + symbol,1,0.569862,10.158759,5.609563136599657
+lats,native_modules_lats,lats-native_operator_profile-0-0-1d3cf14eb6,mixed,2910948-326,5,17,runner.sampler,NVTX module + symbol,7,0.092545,10.158759,0.9109872574002396
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,Elementwise/index,symbol family,5,0.01456,39.100535,0.03723734214889898
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,Attention metadata,symbol family,1,0.002784,39.100535,0.007120107180119146
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,model.embed_tokens,NVTX module + symbol,2,0.009536,39.100535,0.024388413099718453
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,input_layernorm,NVTX module + symbol,32,0.557607,39.100535,1.4260853464025491
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,self_attn.qkv_proj,NVTX module + symbol,32,3.624774,39.100535,9.270394893573707
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,self_attn.rotary_emb,NVTX module + symbol,32,0.708902,39.100535,1.8130237859916751
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,self_attn.attn,NVTX module + symbol,64,0.213794,39.100535,0.5467802422652274
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.463974,39.100535,1.1866180347660205
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,self_attn.attn.fused_attention,NVTX module + symbol,32,1.851603,39.100535,4.735492749651636
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,self_attn.o_proj,NVTX module + symbol,32,2.45097,39.100535,6.268379703755971
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,post_attention_layernorm,NVTX module + symbol,32,0.559653,39.100535,1.4313180113775936
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,mlp.gate_up_proj,NVTX module + symbol,32,16.953555,39.100535,43.358882429613814
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,mlp.act_fn,NVTX module + symbol,32,2.512473,39.100535,6.425674226708151
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,mlp.down_proj,NVTX module + symbol,32,8.535128,39.100535,21.82867318823131
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,model.norm,NVTX module + symbol,1,0.018624,39.100535,0.04763106182562464
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,logits_processor,NVTX module + symbol,1,0.57767,39.100535,1.4773966647770933
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,prefill,2910948-709,1,1200,runner.sampler,NVTX module + symbol,3,0.044928,39.100535,0.11490379863088829
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,Elementwise/index,symbol family,5,0.0144,10.015404,0.1437785235623046
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,Attention metadata,symbol family,1,0.00336,10.015404,0.03354832216453775
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,model.embed_tokens,NVTX module + symbol,2,0.005888,10.015404,0.058789440745475666
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,input_layernorm,NVTX module + symbol,32,0.125538,10.015404,1.2534491868725415
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,self_attn.qkv_proj,NVTX module + symbol,32,0.958955,10.015404,9.574800976575682
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,self_attn.rotary_emb,NVTX module + symbol,32,0.156707,10.015404,1.5646597980470884
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,self_attn.attn,NVTX module + symbol,32,0.055232,10.015404,0.5514705148189728
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.109857,10.015404,1.0968803654850068
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,self_attn.attn.fused_attention,NVTX module + symbol,64,0.47031,10.015404,4.69586648726302
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,self_attn.o_proj,NVTX module + symbol,32,0.697735,10.015404,6.96661862067671
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,post_attention_layernorm,NVTX module + symbol,32,0.125984,10.015404,1.2579023272550964
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,mlp.gate_up_proj,NVTX module + symbol,32,4.221357,10.015404,42.14864422843053
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,mlp.act_fn,NVTX module + symbol,32,0.265698,10.015404,2.6528934828789734
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,mlp.down_proj,NVTX module + symbol,64,2.189496,10.015404,21.861284876775816
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,model.norm,NVTX module + symbol,1,0.003968,10.015404,0.03961897093716839
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,logits_processor,NVTX module + symbol,1,0.566758,10.015404,5.658863087300322
+llmcompiler,native_modules_llmcompiler,llmcompiler-native_operator_profile-0-0-15855d33f3,decode,2910948-710,1,1,runner.sampler,NVTX module + symbol,3,0.044161,10.015404,0.44093079021075937
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,Elementwise/index,symbol family,5,0.013184,12.16992,0.10833267597486262
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,Attention metadata,symbol family,1,0.002784,12.16992,0.02287607478109963
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,model.embed_tokens,NVTX module + symbol,2,0.00608,12.16992,0.04995924377481528
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,input_layernorm,NVTX module + symbol,32,0.183265,12.16992,1.5058850017091323
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,self_attn.qkv_proj,NVTX module + symbol,32,1.134411,12.16992,9.321433501617102
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,self_attn.rotary_emb,NVTX module + symbol,32,0.209984,12.16992,1.725434513949147
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,self_attn.attn,NVTX module + symbol,64,0.118016,12.16992,0.9697352160079934
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.164706,12.16992,1.353386053482685
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,self_attn.attn.fused_attention,NVTX module + symbol,32,0.435783,12.16992,3.5808205805790014
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,self_attn.o_proj,NVTX module + symbol,32,0.869356,12.16992,7.143481633404329
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,post_attention_layernorm,NVTX module + symbol,32,0.178498,12.16992,1.4667146538350293
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,mlp.gate_up_proj,NVTX module + symbol,32,4.77749,12.16992,39.25654400357603
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,mlp.act_fn,NVTX module + symbol,32,0.684008,12.16992,5.620480660513791
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,mlp.down_proj,NVTX module + symbol,32,2.780444,12.16992,22.84685519707607
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,model.norm,NVTX module + symbol,1,0.005664,12.16992,0.046540979727064766
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,logits_processor,NVTX module + symbol,1,0.567014,12.16992,4.659143198969262
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,prefill,2910948-1630,1,268,runner.sampler,NVTX module + symbol,3,0.039233,12.16992,0.32237681102258686
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,Elementwise/index,symbol family,5,0.013088,9.679173,0.1352181637832075
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,Attention metadata,symbol family,1,0.002592,9.679173,0.026779147350708576
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,model.embed_tokens,NVTX module + symbol,2,0.005056,9.679173,0.05223586767175253
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,input_layernorm,NVTX module + symbol,32,0.111521,9.679173,1.1521748810564703
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,self_attn.qkv_proj,NVTX module + symbol,32,0.941192,9.679173,9.723888600813314
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,self_attn.rotary_emb,NVTX module + symbol,32,0.137858,9.679173,1.4242745738711353
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,self_attn.attn,NVTX module + symbol,64,0.099873,9.679173,1.0318340213569899
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,self_attn.attn.KV_cache_update,NVTX module + symbol,32,0.097985,9.679173,1.0123282226694368
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,self_attn.attn.fused_attention,NVTX module + symbol,32,0.327683,9.679173,3.385444190324938
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,self_attn.o_proj,NVTX module + symbol,32,0.657737,9.679173,6.79538427508218
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,post_attention_layernorm,NVTX module + symbol,32,0.112609,9.679173,1.1634155108086195
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,mlp.gate_up_proj,NVTX module + symbol,32,4.175979,9.679173,43.143964882123704
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,mlp.act_fn,NVTX module + symbol,32,0.234531,9.679173,2.4230479194865095
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,mlp.down_proj,NVTX module + symbol,64,2.155478,9.679173,22.26923725818311
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,model.norm,NVTX module + symbol,1,0.003584,9.679173,0.03702795683060939
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,logits_processor,NVTX module + symbol,1,0.56391,9.679173,5.826014267954505
+local_coding_agent,native_modules_local_coding_agent,coding-profile-4-0-e65b82188,decode,2910948-1631,1,1,runner.sampler,NVTX module + symbol,3,0.038497,9.679173,0.3977302606328041

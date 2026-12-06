@@ -1,0 +1,1 @@
+{"model": "llama", "engine": "vllm", "mode": "graph", "block": 1, "probe": "plain", "reps": 3, "cases": ["chat", "burst", "stagger", "long", "code", "prefix_cold", "prefix_hot", "json", "complex", "grammar_control", "feedback", "agent", "repeat"]}

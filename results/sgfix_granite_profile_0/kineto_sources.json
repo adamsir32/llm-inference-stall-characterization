@@ -1,0 +1,10 @@
+[
+  {
+    "index": 0,
+    "sha256": "4d9f40eafea4acce5137d9a45793e3f98ba4d4ade98c6d3fd67bc3e1b781a75a",
+    "base_time_ns": 1790857026000000000,
+    "events": 20725,
+    "cuda": 13000,
+    "cupti": 130001
+  }
+]

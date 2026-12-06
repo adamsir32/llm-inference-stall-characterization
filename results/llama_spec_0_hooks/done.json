@@ -1,0 +1,1 @@
+{"model": "llama", "engine": "vllm", "mode": "spec", "block": 0, "probe": "hooks", "reps": 1, "cases": ["chat", "repeat", "code"]}

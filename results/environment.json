@@ -1,0 +1,87 @@
+{
+  "system": "Linux 6.14.0-32-generic x86_64 GNU/Linux",
+  "gpu": "name, driver_version, memory.total [MiB], pcie.link.gen.max, pcie.link.width.max, power.limit [W], mig.mode.current\nNVIDIA H100 PCIe, 570.124.06, 81559 MiB, 5, 16, 350.00 W, Disabled",
+  "perf_event_paranoid": "4",
+  "cpu": "AMD Ryzen 9 9950X 16-Core Processor",
+  "nsys": "NVIDIA Nsight Systems version 2024.6.2.225-246235244400v0",
+  "ncu": "Version 2025.1.1.0 (build 35528883) (public-release)",
+  "models": {
+    "LLAMA": {
+      "arch": [
+        "LlamaForCausalLM"
+      ],
+      "layers": 32,
+      "dtype": "bfloat16",
+      "config_sha256": "54acfad3cffe057640904ca8a1e83525e6551c70c7a04c641f5a9eda0bbf64bd",
+      "shards": {
+        "model-00001-of-00004.safetensors": 4976698672,
+        "model-00002-of-00004.safetensors": 4999802720,
+        "model-00003-of-00004.safetensors": 4915916176,
+        "model-00004-of-00004.safetensors": 1168138808
+      }
+    },
+    "GRANITE": {
+      "arch": [
+        "GraniteMoeForCausalLM"
+      ],
+      "layers": 24,
+      "dtype": "bfloat16",
+      "config_sha256": "ca4bb3a5c1bdef988ab413e0d731640446da65316e4ed16de3666cd96ecc3a0b",
+      "shards": {
+        "model.safetensors": 2669283096
+      }
+    }
+  },
+  "environments": {
+    "vllm_011": {
+      "python": "3.12.12",
+      "transformers": "4.57.3",
+      "xgrammar": "0.1.25",
+      "vllm": "0.11.0",
+      "triton": "3.4.0",
+      "torch": "2.8.0",
+      "nvidia-cuda-runtime-cu12": "12.8.90"
+    },
+    "vllm_latest": {
+      "python": "3.12.12",
+      "triton": "3.8.0",
+      "transformers": "5.22.2",
+      "torch": "2.14.0",
+      "flashinfer-python": "0.7.3",
+      "nvidia-cuda-runtime": "13.0.96",
+      "vllm": "0.34.0",
+      "xgrammar": "0.2.8"
+    },
+    "sglang": {
+      "python": "3.12.12",
+      "triton": "3.8.0",
+      "sglang-kernel": "0.4.11",
+      "flashinfer-python": "0.7.4",
+      "transformers": "5.19.0",
+      "sglang": "1.0.0",
+      "nvidia-cuda-runtime": "13.0.96",
+      "xgrammar": "0.2.7",
+      "torch": "2.14.1"
+    }
+  },
+  "cpu_ram_KiB": 129372780,
+  "source_sha256": {
+    "sglang": {
+      "srt/managers/scheduler.py": "d7e82ea07e4a9a3c93ff8add1d3abdbedf59c7f437027696c3ec4c411d04b21b",
+      "srt/managers/tokenizer_manager.py": "d1309a3f9ee6781587f592e132481be2ea185a01e324a93ae40dc81e6fedf3ca",
+      "srt/server_args.py": "c5203f2918ffc07554bf8f22f483e23f8bc788458fe2498f1d9d89738cca7619"
+    },
+    "legacy": {
+      "v1/engine/core.py": "4573563d926cafe0f1e11ebb25e862ce3bc722af9a24425dec791b9d43cfbedd",
+      "v1/engine/core_client.py": "573f21d4a1a361fb323c4af3075ba15f169f28aac3db3ab410ef9ab919dc9f17",
+      "v1/core/sched/scheduler.py": "357ac414a5b5da8c3423984dd1fdde860584a0d417c30ac2ee25874ea9e5a04c",
+      "v1/core/kv_cache_manager.py": "f02d1d095365b83c5fcb9eff14ac887f35234495b8718f24718a218244dd5590"
+    },
+    "new": {
+      "v1/engine/core.py": "246bfaa944c6229aa5c75a66a0cfa94152014cfc1cb696a61e4bdbb1f5ac5bae",
+      "v1/engine/core_client.py": "b6307a6302935d9ccd72c0faa5ec1fa88ab2112a2166de8a97238a6661bf73e6",
+      "v1/core/sched/scheduler.py": "8f5bd5d0a4ee344d23466fdb842716042673f6c9a081d5c80bae565a9d514b41",
+      "v1/core/kv_cache_manager.py": "ab6a4345311227a6ba86a19de74a7de7b8ec78a389762b02e2148ccc9e9a99bd"
+    }
+  }
+}

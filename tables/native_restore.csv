@@ -1,0 +1,5 @@
+L,arm,n,copied_MiB,copied_MiB_block_lo,copied_MiB_block_hi,transfers,transfers_block_lo,transfers_block_hi,ttft,ttft_block_lo,ttft_block_hi,peer_mismatch,peer_mismatch_block_lo,peer_mismatch_block_hi,donor_equal,donor_equal_block_lo,donor_equal_block_hi,obs_to_notice,obs_to_notice_block_lo,obs_to_notice_block_hi,notice_to_admit,notice_to_admit_block_lo,notice_to_admit_block_hi
+1025,resident,9,0.0,0.0,0.0,0.0,0.0,0.0,20.398632,20.162119,20.436452,0.0,0.0,0.0,1.0,1.0,1.0,,,,,,
+1025,restore,9,128.0,128.0,128.0,1.0,1.0,1.0,70.504372,69.773556,70.635363,0.0,0.0,0.0,1.0,1.0,1.0,8.804383,8.627711,8.921624,19.894207,19.891687,20.23142
+8193,resident,9,0.0,0.0,0.0,0.0,0.0,0.0,22.173208,22.067367,22.248229,0.0,0.0,0.0,1.0,1.0,1.0,,,,,,
+8193,restore,9,1024.0,1024.0,1024.0,1.0,1.0,1.0,83.137611,81.770348,83.504184,0.0,0.0,0.0,1.0,1.0,1.0,2.149571,1.803997,3.14653,19.748965,19.354371,19.818606

@@ -1,0 +1,5 @@
+L,method,n,notified_minus_observed,notified_minus_observed_block_lo,notified_minus_observed_block_hi,admission_after_notice,admission_after_notice_block_lo,admission_after_notice_block_hi,donor_mismatch,donor_mismatch_block_lo,donor_mismatch_block_hi,peer_mismatch,peer_mismatch_block_lo,peer_mismatch_block_hi
+1025,coalesced,9,2.705095,2.519063,2.837807,10.311556,10.302515,10.484757,0.0,0.0,0.0,0.0,0.0,0.0
+1025,native,9,2.461863,2.354401,2.548624,10.309046,10.304555,10.315236,0.0,0.0,0.0,0.0,0.0,0.0
+8193,coalesced,9,10.486528,10.479327,10.652769,10.454927,10.442997,10.618328,0.0,0.0,0.0,59.0,59.0,59.0
+8193,native,9,2.458403,2.342901,2.625585,10.459987,10.458317,10.630138,0.0,0.0,0.0,46.0,46.0,46.0

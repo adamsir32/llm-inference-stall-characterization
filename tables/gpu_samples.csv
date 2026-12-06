@@ -1,0 +1,397 @@
+model,scope,name,metric,samples,average
+granite,wave,wave/chat-0,GPC Clock Frequency [MHz],504,1700445947.420635
+granite,wave,wave/chat-0,SYS Clock Frequency [MHz],504,1519448313.4920635
+granite,wave,wave/chat-0,GR Active [Throughput %],504,71.58928571428571
+granite,wave,wave/chat-0,SMs Active [Throughput %],504,21.238095238095237
+granite,wave,wave/chat-0,SM Issue [Throughput %],504,4.017857142857143
+granite,wave,wave/chat-0,Tensor Active [Throughput %],504,1.5
+granite,wave,wave/chat-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],504,0.0
+granite,wave,wave/chat-0,Vertex/Tess/Geometry Warps in Flight [Avg],504,0.0
+granite,wave,wave/chat-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],504,0.0
+granite,wave,wave/chat-0,Pixel Warps in Flight [Throughput %],504,0.0
+granite,wave,wave/chat-0,Pixel Warps in Flight [Avg],504,0.0
+granite,wave,wave/chat-0,Pixel Warps in Flight [Avg Warps per Cycle],504,0.0
+granite,wave,wave/chat-0,Compute Warps in Flight [Throughput %],504,4.154761904761905
+granite,wave,wave/chat-0,Compute Warps in Flight [Avg],504,853477.3333333334
+granite,wave,wave/chat-0,Compute Warps in Flight [Avg Warps per Cycle],504,5.3273809523809526
+granite,wave,wave/chat-0,Unallocated Warps in Active SMs [Throughput %],504,17.154761904761905
+granite,wave,wave/chat-0,Unallocated Warps in Active SMs [Avg],504,3122752.1865079366
+granite,wave,wave/chat-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],504,21.950396825396826
+granite,wave,wave/chat-0,DRAM Read Bandwidth [Throughput %],504,15.478174603174603
+granite,wave,wave/chat-0,DRAM Write Bandwidth [Throughput %],504,0.998015873015873
+granite,wave,wave/chat-0,PCIe RX Throughput [Throughput %],504,0.9424603174603174
+granite,wave,wave/chat-0,PCIe TX Throughput [Throughput %],504,1.0
+granite,wave,wave/complex-0,GPC Clock Frequency [MHz],1987,1735937914.569703
+granite,wave,wave/complex-0,SYS Clock Frequency [MHz],1987,1521032873.6789129
+granite,wave,wave/complex-0,GR Active [Throughput %],1987,47.98892803220936
+granite,wave,wave/complex-0,SMs Active [Throughput %],1987,20.95973829894313
+granite,wave,wave/complex-0,SM Issue [Throughput %],1987,4.3809763462506295
+granite,wave,wave/complex-0,Tensor Active [Throughput %],1987,1.3744338198288877
+granite,wave,wave/complex-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],1987,0.0
+granite,wave,wave/complex-0,Vertex/Tess/Geometry Warps in Flight [Avg],1987,0.0
+granite,wave,wave/complex-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],1987,0.0
+granite,wave,wave/complex-0,Pixel Warps in Flight [Throughput %],1987,0.0
+granite,wave,wave/complex-0,Pixel Warps in Flight [Avg],1987,0.0
+granite,wave,wave/complex-0,Pixel Warps in Flight [Avg Warps per Cycle],1987,0.0
+granite,wave,wave/complex-0,Compute Warps in Flight [Throughput %],1987,7.330649219929542
+granite,wave,wave/complex-0,Compute Warps in Flight [Avg],1987,1557014.8706592855
+granite,wave,wave/complex-0,Compute Warps in Flight [Avg Warps per Cycle],1987,9.376446904881732
+granite,wave,wave/complex-0,Unallocated Warps in Active SMs [Throughput %],1987,13.648716658278813
+granite,wave,wave/complex-0,Unallocated Warps in Active SMs [Avg],1987,2693665.070457977
+granite,wave,wave/complex-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],1987,17.46804227478611
+granite,wave,wave/complex-0,DRAM Read Bandwidth [Throughput %],1987,16.546552591847007
+granite,wave,wave/complex-0,DRAM Write Bandwidth [Throughput %],1987,0.5868142929038752
+granite,wave,wave/complex-0,PCIe RX Throughput [Throughput %],1987,0.6104680422747861
+granite,wave,wave/complex-0,PCIe TX Throughput [Throughput %],1987,1.0
+granite,wave,wave/stagger-0,GPC Clock Frequency [MHz],1448,1692719229.109116
+granite,wave,wave/stagger-0,SYS Clock Frequency [MHz],1448,1520285296.961326
+granite,wave,wave/stagger-0,GR Active [Throughput %],1448,62.478591160220994
+granite,wave,wave/stagger-0,SMs Active [Throughput %],1448,25.28660220994475
+granite,wave,wave/stagger-0,SM Issue [Throughput %],1448,5.2845303867403315
+granite,wave,wave/stagger-0,Tensor Active [Throughput %],1448,1.7196132596685083
+granite,wave,wave/stagger-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],1448,0.0
+granite,wave,wave/stagger-0,Vertex/Tess/Geometry Warps in Flight [Avg],1448,0.0
+granite,wave,wave/stagger-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],1448,0.0
+granite,wave,wave/stagger-0,Pixel Warps in Flight [Throughput %],1448,0.0
+granite,wave,wave/stagger-0,Pixel Warps in Flight [Avg],1448,0.0
+granite,wave,wave/stagger-0,Pixel Warps in Flight [Avg Warps per Cycle],1448,0.0
+granite,wave,wave/stagger-0,Compute Warps in Flight [Throughput %],1448,8.943370165745856
+granite,wave,wave/stagger-0,Compute Warps in Flight [Avg],1448,1853937.8321823205
+granite,wave,wave/stagger-0,Compute Warps in Flight [Avg Warps per Cycle],1448,11.392265193370166
+granite,wave,wave/stagger-0,Unallocated Warps in Active SMs [Throughput %],1448,16.48756906077348
+granite,wave,wave/stagger-0,Unallocated Warps in Active SMs [Avg],1448,3175306.9109116024
+granite,wave,wave/stagger-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],1448,21.093232044198896
+granite,wave,wave/stagger-0,DRAM Read Bandwidth [Throughput %],1448,19.80317679558011
+granite,wave,wave/stagger-0,DRAM Write Bandwidth [Throughput %],1448,0.8370165745856354
+granite,wave,wave/stagger-0,PCIe RX Throughput [Throughput %],1448,0.955110497237569
+granite,wave,wave/stagger-0,PCIe TX Throughput [Throughput %],1448,1.0
+granite,wave,wave/prefix_hot-0,GPC Clock Frequency [MHz],705,1676027554.964539
+granite,wave,wave/prefix_hot-0,SYS Clock Frequency [MHz],705,1520093943.2624114
+granite,wave,wave/prefix_hot-0,GR Active [Throughput %],705,70.48652482269503
+granite,wave,wave/prefix_hot-0,SMs Active [Throughput %],705,31.875177304964538
+granite,wave,wave/prefix_hot-0,SM Issue [Throughput %],705,6.865248226950355
+granite,wave,wave/prefix_hot-0,Tensor Active [Throughput %],705,2.475177304964539
+granite,wave,wave/prefix_hot-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],705,0.0
+granite,wave,wave/prefix_hot-0,Vertex/Tess/Geometry Warps in Flight [Avg],705,0.0
+granite,wave,wave/prefix_hot-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],705,0.0
+granite,wave,wave/prefix_hot-0,Pixel Warps in Flight [Throughput %],705,0.0
+granite,wave,wave/prefix_hot-0,Pixel Warps in Flight [Avg],705,0.0
+granite,wave,wave/prefix_hot-0,Pixel Warps in Flight [Avg Warps per Cycle],705,0.0
+granite,wave,wave/prefix_hot-0,Compute Warps in Flight [Throughput %],705,10.14468085106383
+granite,wave,wave/prefix_hot-0,Compute Warps in Flight [Avg],705,2114992.7517730496
+granite,wave,wave/prefix_hot-0,Compute Warps in Flight [Avg Warps per Cycle],705,12.97163120567376
+granite,wave,wave/prefix_hot-0,Unallocated Warps in Active SMs [Throughput %],705,21.8
+granite,wave,wave/prefix_hot-0,Unallocated Warps in Active SMs [Avg],705,3895327.885106383
+granite,wave,wave/prefix_hot-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],705,27.883687943262412
+granite,wave,wave/prefix_hot-0,DRAM Read Bandwidth [Throughput %],705,23.224113475177305
+granite,wave,wave/prefix_hot-0,DRAM Write Bandwidth [Throughput %],705,0.8014184397163121
+granite,wave,wave/prefix_hot-0,PCIe RX Throughput [Throughput %],705,0.8609929078014185
+granite,wave,wave/prefix_hot-0,PCIe TX Throughput [Throughput %],705,1.0354609929078014
+granite,wave,wave/agent-0,GPC Clock Frequency [MHz],380,1693834013.1578948
+granite,wave,wave/agent-0,SYS Clock Frequency [MHz],380,1519403447.368421
+granite,wave,wave/agent-0,GR Active [Throughput %],380,73.09210526315789
+granite,wave,wave/agent-0,SMs Active [Throughput %],380,22.378947368421052
+granite,wave,wave/agent-0,SM Issue [Throughput %],380,4.36578947368421
+granite,wave,wave/agent-0,Tensor Active [Throughput %],380,1.7473684210526317
+granite,wave,wave/agent-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],380,0.0
+granite,wave,wave/agent-0,Vertex/Tess/Geometry Warps in Flight [Avg],380,0.0
+granite,wave,wave/agent-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],380,0.0
+granite,wave,wave/agent-0,Pixel Warps in Flight [Throughput %],380,0.0
+granite,wave,wave/agent-0,Pixel Warps in Flight [Avg],380,0.0
+granite,wave,wave/agent-0,Pixel Warps in Flight [Avg Warps per Cycle],380,0.0
+granite,wave,wave/agent-0,Compute Warps in Flight [Throughput %],380,4.7368421052631575
+granite,wave,wave/agent-0,Compute Warps in Flight [Avg],380,966036.6368421053
+granite,wave,wave/agent-0,Compute Warps in Flight [Avg Warps per Cycle],380,6.057894736842106
+granite,wave,wave/agent-0,Unallocated Warps in Active SMs [Throughput %],380,17.763157894736842
+granite,wave,wave/agent-0,Unallocated Warps in Active SMs [Avg],380,3197846.9289473686
+granite,wave,wave/agent-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],380,22.707894736842107
+granite,wave,wave/agent-0,DRAM Read Bandwidth [Throughput %],380,15.91578947368421
+granite,wave,wave/agent-0,DRAM Write Bandwidth [Throughput %],380,1.0842105263157895
+granite,wave,wave/agent-0,PCIe RX Throughput [Throughput %],380,0.9605263157894737
+granite,wave,wave/agent-0,PCIe TX Throughput [Throughput %],380,1.0
+granite,tool,tool/agent-0,GPC Clock Frequency [MHz],918,1754857194.9891067
+granite,tool,tool/agent-0,SYS Clock Frequency [MHz],918,1522512483.6601307
+granite,tool,tool/agent-0,GR Active [Throughput %],918,1.0010893246187365
+granite,tool,tool/agent-0,SMs Active [Throughput %],918,0.0
+granite,tool,tool/agent-0,SM Issue [Throughput %],918,0.0
+granite,tool,tool/agent-0,Tensor Active [Throughput %],918,0.0
+granite,tool,tool/agent-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],918,0.0
+granite,tool,tool/agent-0,Vertex/Tess/Geometry Warps in Flight [Avg],918,0.0
+granite,tool,tool/agent-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],918,0.0
+granite,tool,tool/agent-0,Pixel Warps in Flight [Throughput %],918,0.0
+granite,tool,tool/agent-0,Pixel Warps in Flight [Avg],918,0.0
+granite,tool,tool/agent-0,Pixel Warps in Flight [Avg Warps per Cycle],918,0.0
+granite,tool,tool/agent-0,Compute Warps in Flight [Throughput %],918,0.0
+granite,tool,tool/agent-0,Compute Warps in Flight [Avg],918,0.0
+granite,tool,tool/agent-0,Compute Warps in Flight [Avg Warps per Cycle],918,0.0
+granite,tool,tool/agent-0,Unallocated Warps in Active SMs [Throughput %],918,0.0
+granite,tool,tool/agent-0,Unallocated Warps in Active SMs [Avg],918,0.0
+granite,tool,tool/agent-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],918,0.0
+granite,tool,tool/agent-0,DRAM Read Bandwidth [Throughput %],918,0.1830065359477124
+granite,tool,tool/agent-0,DRAM Write Bandwidth [Throughput %],918,0.011982570806100218
+granite,tool,tool/agent-0,PCIe RX Throughput [Throughput %],918,0.0196078431372549
+granite,tool,tool/agent-0,PCIe TX Throughput [Throughput %],918,1.0
+granite,wave,wave/agent-0-next,GPC Clock Frequency [MHz],430,1708270226.7441862
+granite,wave,wave/agent-0-next,SYS Clock Frequency [MHz],430,1519865767.4418604
+granite,wave,wave/agent-0-next,GR Active [Throughput %],430,62.45116279069767
+granite,wave,wave/agent-0-next,SMs Active [Throughput %],430,18.26511627906977
+granite,wave,wave/agent-0-next,SM Issue [Throughput %],430,3.13953488372093
+granite,wave,wave/agent-0-next,Tensor Active [Throughput %],430,1.2116279069767442
+granite,wave,wave/agent-0-next,Vertex/Tess/Geometry Warps in Flight [Throughput %],430,0.0
+granite,wave,wave/agent-0-next,Vertex/Tess/Geometry Warps in Flight [Avg],430,0.0
+granite,wave,wave/agent-0-next,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],430,0.0
+granite,wave,wave/agent-0-next,Pixel Warps in Flight [Throughput %],430,0.0
+granite,wave,wave/agent-0-next,Pixel Warps in Flight [Avg],430,0.0
+granite,wave,wave/agent-0-next,Pixel Warps in Flight [Avg Warps per Cycle],430,0.0
+granite,wave,wave/agent-0-next,Compute Warps in Flight [Throughput %],430,3.0906976744186045
+granite,wave,wave/agent-0-next,Compute Warps in Flight [Avg],430,630089.4418604651
+granite,wave,wave/agent-0-next,Compute Warps in Flight [Avg Warps per Cycle],430,3.9488372093023254
+granite,wave,wave/agent-0-next,Unallocated Warps in Active SMs [Throughput %],430,15.30232558139535
+granite,wave,wave/agent-0-next,Unallocated Warps in Active SMs [Avg],430,2515858.1697674417
+granite,wave,wave/agent-0-next,Unallocated Warps in Active SMs [Avg Warps per Cycle],430,19.55581395348837
+granite,wave,wave/agent-0-next,DRAM Read Bandwidth [Throughput %],430,14.053488372093023
+granite,wave,wave/agent-0-next,DRAM Write Bandwidth [Throughput %],430,0.7162790697674418
+granite,wave,wave/agent-0-next,PCIe RX Throughput [Throughput %],430,0.8418604651162791
+granite,wave,wave/agent-0-next,PCIe TX Throughput [Throughput %],430,1.0
+granite,wave,wave/long-0,GPC Clock Frequency [MHz],889,1632899627.3903263
+granite,wave,wave/long-0,SYS Clock Frequency [MHz],889,1518660584.9268842
+granite,wave,wave/long-0,GR Active [Throughput %],889,84.56017997750281
+granite,wave,wave/long-0,SMs Active [Throughput %],889,48.25871766029246
+granite,wave,wave/long-0,SM Issue [Throughput %],889,16.087739032620924
+granite,wave,wave/long-0,Tensor Active [Throughput %],889,8.663667041619798
+granite,wave,wave/long-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],889,0.0
+granite,wave,wave/long-0,Vertex/Tess/Geometry Warps in Flight [Avg],889,0.0
+granite,wave,wave/long-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],889,0.0
+granite,wave,wave/long-0,Pixel Warps in Flight [Throughput %],889,0.0
+granite,wave,wave/long-0,Pixel Warps in Flight [Avg],889,0.0
+granite,wave,wave/long-0,Pixel Warps in Flight [Avg Warps per Cycle],889,0.0
+granite,wave,wave/long-0,Compute Warps in Flight [Throughput %],889,17.44431946006749
+granite,wave,wave/long-0,Compute Warps in Flight [Avg],889,2179018.942632171
+granite,wave,wave/long-0,Compute Warps in Flight [Avg Warps per Cycle],889,22.30933633295838
+granite,wave,wave/long-0,Unallocated Warps in Active SMs [Throughput %],889,30.868391451068618
+granite,wave,wave/long-0,Unallocated Warps in Active SMs [Avg],889,3569789.4713160857
+granite,wave,wave/long-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],889,39.481439820022494
+granite,wave,wave/long-0,DRAM Read Bandwidth [Throughput %],889,22.28458942632171
+granite,wave,wave/long-0,DRAM Write Bandwidth [Throughput %],889,3.6152980877390326
+granite,wave,wave/long-0,PCIe RX Throughput [Throughput %],889,0.9460067491563554
+granite,wave,wave/long-0,PCIe TX Throughput [Throughput %],889,1.0
+granite,wave,wave/burst-0,GPC Clock Frequency [MHz],591,1663724866.751269
+granite,wave,wave/burst-0,SYS Clock Frequency [MHz],591,1509745499.1539762
+granite,wave,wave/burst-0,GR Active [Throughput %],591,79.09306260575296
+granite,wave,wave/burst-0,SMs Active [Throughput %],591,35.475465313028764
+granite,wave,wave/burst-0,SM Issue [Throughput %],591,7.817258883248731
+granite,wave,wave/burst-0,Tensor Active [Throughput %],591,2.6429780033840946
+granite,wave,wave/burst-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],591,0.0
+granite,wave,wave/burst-0,Vertex/Tess/Geometry Warps in Flight [Avg],591,0.0
+granite,wave,wave/burst-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],591,0.0
+granite,wave,wave/burst-0,Pixel Warps in Flight [Throughput %],591,0.0
+granite,wave,wave/burst-0,Pixel Warps in Flight [Avg],591,0.0
+granite,wave,wave/burst-0,Pixel Warps in Flight [Avg Warps per Cycle],591,0.0
+granite,wave,wave/burst-0,Compute Warps in Flight [Throughput %],591,12.23181049069374
+granite,wave,wave/burst-0,Compute Warps in Flight [Avg],591,2536565.7732656514
+granite,wave,wave/burst-0,Compute Warps in Flight [Avg Warps per Cycle],591,15.644670050761421
+granite,wave,wave/burst-0,Unallocated Warps in Active SMs [Throughput %],591,23.27580372250423
+granite,wave,wave/burst-0,Unallocated Warps in Active SMs [Avg],591,4388502.350253807
+granite,wave,wave/burst-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],591,29.79357021996616
+granite,wave,wave/burst-0,DRAM Read Bandwidth [Throughput %],591,26.60575296108291
+granite,wave,wave/burst-0,DRAM Write Bandwidth [Throughput %],591,1.1302876480541455
+granite,wave,wave/burst-0,PCIe RX Throughput [Throughput %],591,0.9357021996615905
+granite,wave,wave/burst-0,PCIe TX Throughput [Throughput %],591,1.0
+llama,wave,wave/chat-0,GPC Clock Frequency [MHz],1628,1626544939.3427517
+llama,wave,wave/chat-0,SYS Clock Frequency [MHz],1628,1523850964.3734643
+llama,wave,wave/chat-0,GR Active [Throughput %],1628,94.15847665847666
+llama,wave,wave/chat-0,SMs Active [Throughput %],1628,58.52825552825553
+llama,wave,wave/chat-0,SM Issue [Throughput %],1628,3.867936117936118
+llama,wave,wave/chat-0,Tensor Active [Throughput %],1628,4.993857493857494
+llama,wave,wave/chat-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],1628,0.0
+llama,wave,wave/chat-0,Vertex/Tess/Geometry Warps in Flight [Avg],1628,0.0
+llama,wave,wave/chat-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],1628,0.0
+llama,wave,wave/chat-0,Pixel Warps in Flight [Throughput %],1628,0.0
+llama,wave,wave/chat-0,Pixel Warps in Flight [Avg],1628,0.0
+llama,wave,wave/chat-0,Pixel Warps in Flight [Avg Warps per Cycle],1628,0.0
+llama,wave,wave/chat-0,Compute Warps in Flight [Throughput %],1628,8.476044226044227
+llama,wave,wave/chat-0,Compute Warps in Flight [Avg],1628,1721120.931203931
+llama,wave,wave/chat-0,Compute Warps in Flight [Avg Warps per Cycle],1628,10.83046683046683
+llama,wave,wave/chat-0,Unallocated Warps in Active SMs [Throughput %],1628,50.086609336609335
+llama,wave,wave/chat-0,Unallocated Warps in Active SMs [Avg],1628,10243810.414619165
+llama,wave,wave/chat-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],1628,64.10012285012284
+llama,wave,wave/chat-0,DRAM Read Bandwidth [Throughput %],1628,72.7414004914005
+llama,wave,wave/chat-0,DRAM Write Bandwidth [Throughput %],1628,1.200859950859951
+llama,wave,wave/chat-0,PCIe RX Throughput [Throughput %],1628,0.9778869778869779
+llama,wave,wave/chat-0,PCIe TX Throughput [Throughput %],1628,1.0
+llama,wave,wave/complex-0,GPC Clock Frequency [MHz],6049,1672845034.5098364
+llama,wave,wave/complex-0,SYS Clock Frequency [MHz],6049,1523214918.1682923
+llama,wave,wave/complex-0,GR Active [Throughput %],6049,54.38022813688213
+llama,wave,wave/complex-0,SMs Active [Throughput %],6049,33.86047280542238
+llama,wave,wave/complex-0,SM Issue [Throughput %],6049,2.42238386510167
+llama,wave,wave/complex-0,Tensor Active [Throughput %],6049,2.668870887750041
+llama,wave,wave/complex-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],6049,0.0
+llama,wave,wave/complex-0,Vertex/Tess/Geometry Warps in Flight [Avg],6049,0.0
+llama,wave,wave/complex-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6049,0.0
+llama,wave,wave/complex-0,Pixel Warps in Flight [Throughput %],6049,0.0
+llama,wave,wave/complex-0,Pixel Warps in Flight [Avg],6049,0.0
+llama,wave,wave/complex-0,Pixel Warps in Flight [Avg Warps per Cycle],6049,0.0
+llama,wave,wave/complex-0,Compute Warps in Flight [Throughput %],6049,4.869234584228798
+llama,wave,wave/complex-0,Compute Warps in Flight [Avg],6049,981627.8733674987
+llama,wave,wave/complex-0,Compute Warps in Flight [Avg Warps per Cycle],6049,6.241362208629526
+llama,wave,wave/complex-0,Unallocated Warps in Active SMs [Throughput %],6049,28.997189618118696
+llama,wave,wave/complex-0,Unallocated Warps in Active SMs [Avg],6049,5868933.1853198875
+llama,wave,wave/complex-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],6049,37.11720945610845
+llama,wave,wave/complex-0,DRAM Read Bandwidth [Throughput %],6049,40.542238386510164
+llama,wave,wave/complex-0,DRAM Write Bandwidth [Throughput %],6049,0.6692015209125475
+llama,wave,wave/complex-0,PCIe RX Throughput [Throughput %],6049,0.5858819639609852
+llama,wave,wave/complex-0,PCIe TX Throughput [Throughput %],6049,1.0
+llama,wave,wave/stagger-0,GPC Clock Frequency [MHz],3231,1595495868.1522748
+llama,wave,wave/stagger-0,SYS Clock Frequency [MHz],3231,1523589510.9873104
+llama,wave,wave/stagger-0,GR Active [Throughput %],3231,91.2185082017951
+llama,wave,wave/stagger-0,SMs Active [Throughput %],3231,56.127824203033114
+llama,wave,wave/stagger-0,SM Issue [Throughput %],3231,3.7957288765088206
+llama,wave,wave/stagger-0,Tensor Active [Throughput %],3231,4.083874961312287
+llama,wave,wave/stagger-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],3231,0.0
+llama,wave,wave/stagger-0,Vertex/Tess/Geometry Warps in Flight [Avg],3231,0.0
+llama,wave,wave/stagger-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],3231,0.0
+llama,wave,wave/stagger-0,Pixel Warps in Flight [Throughput %],3231,0.0
+llama,wave,wave/stagger-0,Pixel Warps in Flight [Avg],3231,0.0
+llama,wave,wave/stagger-0,Pixel Warps in Flight [Avg Warps per Cycle],3231,0.0
+llama,wave,wave/stagger-0,Compute Warps in Flight [Throughput %],3231,8.061590838749613
+llama,wave,wave/stagger-0,Compute Warps in Flight [Avg],3231,1613847.999071495
+llama,wave,wave/stagger-0,Compute Warps in Flight [Avg Warps per Cycle],3231,10.341070875889818
+llama,wave,wave/stagger-0,Unallocated Warps in Active SMs [Throughput %],3231,48.077065923862584
+llama,wave,wave/stagger-0,Unallocated Warps in Active SMs [Avg],3231,9637216.98019189
+llama,wave,wave/stagger-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],3231,61.54100897554937
+llama,wave,wave/stagger-0,DRAM Read Bandwidth [Throughput %],3231,68.73661405137729
+llama,wave,wave/stagger-0,DRAM Write Bandwidth [Throughput %],3231,1.0523057876818322
+llama,wave,wave/stagger-0,PCIe RX Throughput [Throughput %],3231,0.9600742804085423
+llama,wave,wave/stagger-0,PCIe TX Throughput [Throughput %],3231,1.0
+llama,wave,wave/prefix_hot-0,GPC Clock Frequency [MHz],1804,1485474513.5809312
+llama,wave,wave/prefix_hot-0,SYS Clock Frequency [MHz],1804,1463382366.962306
+llama,wave,wave/prefix_hot-0,GR Active [Throughput %],1804,90.97062084257206
+llama,wave,wave/prefix_hot-0,SMs Active [Throughput %],1804,56.6529933481153
+llama,wave,wave/prefix_hot-0,SM Issue [Throughput %],1804,4.605875831485587
+llama,wave,wave/prefix_hot-0,Tensor Active [Throughput %],1804,4.3381374722838135
+llama,wave,wave/prefix_hot-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],1804,0.0
+llama,wave,wave/prefix_hot-0,Vertex/Tess/Geometry Warps in Flight [Avg],1804,0.0
+llama,wave,wave/prefix_hot-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],1804,0.0
+llama,wave,wave/prefix_hot-0,Pixel Warps in Flight [Throughput %],1804,0.0
+llama,wave,wave/prefix_hot-0,Pixel Warps in Flight [Avg],1804,0.0
+llama,wave,wave/prefix_hot-0,Pixel Warps in Flight [Avg Warps per Cycle],1804,0.0
+llama,wave,wave/prefix_hot-0,Compute Warps in Flight [Throughput %],1804,8.123059866962306
+llama,wave,wave/prefix_hot-0,Compute Warps in Flight [Avg],1804,1516838.413525499
+llama,wave,wave/prefix_hot-0,Compute Warps in Flight [Avg Warps per Cycle],1804,10.40521064301552
+llama,wave,wave/prefix_hot-0,Unallocated Warps in Active SMs [Throughput %],1804,48.54379157427938
+llama,wave,wave/prefix_hot-0,Unallocated Warps in Active SMs [Avg],1804,9116862.803769402
+llama,wave,wave/prefix_hot-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],1804,62.15521064301552
+llama,wave,wave/prefix_hot-0,DRAM Read Bandwidth [Throughput %],1804,66.11973392461198
+llama,wave,wave/prefix_hot-0,DRAM Write Bandwidth [Throughput %],1804,1.0415742793791574
+llama,wave,wave/prefix_hot-0,PCIe RX Throughput [Throughput %],1804,0.9434589800443459
+llama,wave,wave/prefix_hot-0,PCIe TX Throughput [Throughput %],1804,1.0
+llama,wave,wave/agent-0,GPC Clock Frequency [MHz],1233,1563467866.9910786
+llama,wave,wave/agent-0,SYS Clock Frequency [MHz],1233,1519048556.3665855
+llama,wave,wave/agent-0,GR Active [Throughput %],1233,94.0705596107056
+llama,wave,wave/agent-0,SMs Active [Throughput %],1233,58.899432278994325
+llama,wave,wave/agent-0,SM Issue [Throughput %],1233,4.169505271695053
+llama,wave,wave/agent-0,Tensor Active [Throughput %],1233,6.102189781021898
+llama,wave,wave/agent-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],1233,0.0
+llama,wave,wave/agent-0,Vertex/Tess/Geometry Warps in Flight [Avg],1233,0.0
+llama,wave,wave/agent-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],1233,0.0
+llama,wave,wave/agent-0,Pixel Warps in Flight [Throughput %],1233,0.0
+llama,wave,wave/agent-0,Pixel Warps in Flight [Avg],1233,0.0
+llama,wave,wave/agent-0,Pixel Warps in Flight [Avg Warps per Cycle],1233,0.0
+llama,wave,wave/agent-0,Compute Warps in Flight [Throughput %],1233,8.601784266017843
+llama,wave,wave/agent-0,Compute Warps in Flight [Avg],1233,1679048.9294403894
+llama,wave,wave/agent-0,Compute Warps in Flight [Avg Warps per Cycle],1233,10.963503649635037
+llama,wave,wave/agent-0,Unallocated Warps in Active SMs [Throughput %],1233,50.34063260340633
+llama,wave,wave/agent-0,Unallocated Warps in Active SMs [Avg],1233,9898241.192214113
+llama,wave,wave/agent-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],1233,64.44282238442823
+llama,wave,wave/agent-0,DRAM Read Bandwidth [Throughput %],1233,72.08191403081914
+llama,wave,wave/agent-0,DRAM Write Bandwidth [Throughput %],1233,1.275750202757502
+llama,wave,wave/agent-0,PCIe RX Throughput [Throughput %],1233,0.9772911597729116
+llama,wave,wave/agent-0,PCIe TX Throughput [Throughput %],1233,1.0202757502027575
+llama,tool,tool/agent-0,GPC Clock Frequency [MHz],922,1730038691.70282
+llama,tool,tool/agent-0,SYS Clock Frequency [MHz],922,1522576865.5097613
+llama,tool,tool/agent-0,GR Active [Throughput %],922,1.002169197396963
+llama,tool,tool/agent-0,SMs Active [Throughput %],922,0.0
+llama,tool,tool/agent-0,SM Issue [Throughput %],922,0.0
+llama,tool,tool/agent-0,Tensor Active [Throughput %],922,0.0
+llama,tool,tool/agent-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],922,0.0
+llama,tool,tool/agent-0,Vertex/Tess/Geometry Warps in Flight [Avg],922,0.0
+llama,tool,tool/agent-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],922,0.0
+llama,tool,tool/agent-0,Pixel Warps in Flight [Throughput %],922,0.0
+llama,tool,tool/agent-0,Pixel Warps in Flight [Avg],922,0.0
+llama,tool,tool/agent-0,Pixel Warps in Flight [Avg Warps per Cycle],922,0.0
+llama,tool,tool/agent-0,Compute Warps in Flight [Throughput %],922,0.0
+llama,tool,tool/agent-0,Compute Warps in Flight [Avg],922,0.0
+llama,tool,tool/agent-0,Compute Warps in Flight [Avg Warps per Cycle],922,0.0
+llama,tool,tool/agent-0,Unallocated Warps in Active SMs [Throughput %],922,0.0
+llama,tool,tool/agent-0,Unallocated Warps in Active SMs [Avg],922,0.0
+llama,tool,tool/agent-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],922,0.0
+llama,tool,tool/agent-0,DRAM Read Bandwidth [Throughput %],922,0.18112798264642083
+llama,tool,tool/agent-0,DRAM Write Bandwidth [Throughput %],922,0.009761388286334056
+llama,tool,tool/agent-0,PCIe RX Throughput [Throughput %],922,0.013015184381778741
+llama,tool,tool/agent-0,PCIe TX Throughput [Throughput %],922,1.0
+llama,wave,wave/agent-0-next,GPC Clock Frequency [MHz],1276,1602200534.874608
+llama,wave,wave/agent-0-next,SYS Clock Frequency [MHz],1276,1524102068.9655173
+llama,wave,wave/agent-0-next,GR Active [Throughput %],1276,89.43573667711598
+llama,wave,wave/agent-0-next,SMs Active [Throughput %],1276,54.922413793103445
+llama,wave,wave/agent-0-next,SM Issue [Throughput %],1276,3.3173981191222572
+llama,wave,wave/agent-0-next,Tensor Active [Throughput %],1276,2.6206896551724137
+llama,wave,wave/agent-0-next,Vertex/Tess/Geometry Warps in Flight [Throughput %],1276,0.0
+llama,wave,wave/agent-0-next,Vertex/Tess/Geometry Warps in Flight [Avg],1276,0.0
+llama,wave,wave/agent-0-next,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],1276,0.0
+llama,wave,wave/agent-0-next,Pixel Warps in Flight [Throughput %],1276,0.0
+llama,wave,wave/agent-0-next,Pixel Warps in Flight [Avg],1276,0.0
+llama,wave,wave/agent-0-next,Pixel Warps in Flight [Avg Warps per Cycle],1276,0.0
+llama,wave,wave/agent-0-next,Compute Warps in Flight [Throughput %],1276,7.837774294670846
+llama,wave,wave/agent-0-next,Compute Warps in Flight [Avg],1276,1570830.7601880878
+llama,wave,wave/agent-0-next,Compute Warps in Flight [Avg Warps per Cycle],1276,10.02037617554859
+llama,wave,wave/agent-0-next,Unallocated Warps in Active SMs [Throughput %],1276,47.123040752351095
+llama,wave,wave/agent-0-next,Unallocated Warps in Active SMs [Avg],1276,9477971.890282132
+llama,wave,wave/agent-0-next,Unallocated Warps in Active SMs [Avg Warps per Cycle],1276,60.30329153605015
+llama,wave,wave/agent-0-next,DRAM Read Bandwidth [Throughput %],1276,69.3667711598746
+llama,wave,wave/agent-0-next,DRAM Write Bandwidth [Throughput %],1276,0.9670846394984326
+llama,wave,wave/agent-0-next,PCIe RX Throughput [Throughput %],1276,0.9333855799373041
+llama,wave,wave/agent-0-next,PCIe TX Throughput [Throughput %],1276,1.0
+llama,wave,wave/long-0,GPC Clock Frequency [MHz],3409,1341320548.181285
+llama,wave,wave/long-0,SYS Clock Frequency [MHz],3409,1379218715.1657379
+llama,wave,wave/long-0,GR Active [Throughput %],3409,95.22939278380757
+llama,wave,wave/long-0,SMs Active [Throughput %],3409,71.59225579348782
+llama,wave,wave/long-0,SM Issue [Throughput %],3409,10.291287767673804
+llama,wave,wave/long-0,Tensor Active [Throughput %],3409,35.98797301261367
+llama,wave,wave/long-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],3409,0.0
+llama,wave,wave/long-0,Vertex/Tess/Geometry Warps in Flight [Avg],3409,0.0
+llama,wave,wave/long-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],3409,0.0
+llama,wave,wave/long-0,Pixel Warps in Flight [Throughput %],3409,0.0
+llama,wave,wave/long-0,Pixel Warps in Flight [Avg],3409,0.0
+llama,wave,wave/long-0,Pixel Warps in Flight [Avg Warps per Cycle],3409,0.0
+llama,wave,wave/long-0,Compute Warps in Flight [Throughput %],3409,12.690818421824583
+llama,wave,wave/long-0,Compute Warps in Flight [Avg],3409,2065075.676444705
+llama,wave,wave/long-0,Compute Warps in Flight [Avg Warps per Cycle],3409,16.165444411850984
+llama,wave,wave/long-0,Unallocated Warps in Active SMs [Throughput %],3409,58.914637723672634
+llama,wave,wave/long-0,Unallocated Warps in Active SMs [Avg],3409,9817760.039894396
+llama,wave,wave/long-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],3409,75.44910530947492
+llama,wave,wave/long-0,DRAM Read Bandwidth [Throughput %],3409,48.51950718685831
+llama,wave,wave/long-0,DRAM Write Bandwidth [Throughput %],3409,3.6688178351422707
+llama,wave,wave/long-0,PCIe RX Throughput [Throughput %],3409,0.9630390143737166
+llama,wave,wave/long-0,PCIe TX Throughput [Throughput %],3409,1.0
+llama,wave,wave/burst-0,GPC Clock Frequency [MHz],1714,1538743623.833139
+llama,wave,wave/burst-0,SYS Clock Frequency [MHz],1714,1519137281.2135355
+llama,wave,wave/burst-0,GR Active [Throughput %],1714,94.09859976662777
+llama,wave,wave/burst-0,SMs Active [Throughput %],1714,60.247957992998835
+llama,wave,wave/burst-0,SM Issue [Throughput %],1714,4.745040840140024
+llama,wave,wave/burst-0,Tensor Active [Throughput %],1714,7.449241540256709
+llama,wave,wave/burst-0,Vertex/Tess/Geometry Warps in Flight [Throughput %],1714,0.0
+llama,wave,wave/burst-0,Vertex/Tess/Geometry Warps in Flight [Avg],1714,0.0
+llama,wave,wave/burst-0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],1714,0.0
+llama,wave,wave/burst-0,Pixel Warps in Flight [Throughput %],1714,0.0
+llama,wave,wave/burst-0,Pixel Warps in Flight [Avg],1714,0.0
+llama,wave,wave/burst-0,Pixel Warps in Flight [Avg Warps per Cycle],1714,0.0
+llama,wave,wave/burst-0,Compute Warps in Flight [Throughput %],1714,8.834889148191365
+llama,wave,wave/burst-0,Compute Warps in Flight [Avg],1714,1694269.8442240374
+llama,wave,wave/burst-0,Compute Warps in Flight [Avg Warps per Cycle],1714,11.323803967327889
+llama,wave,wave/burst-0,Unallocated Warps in Active SMs [Throughput %],1714,51.42298716452742
+llama,wave,wave/burst-0,Unallocated Warps in Active SMs [Avg],1714,9918170.330221703
+llama,wave,wave/burst-0,Unallocated Warps in Active SMs [Avg Warps per Cycle],1714,65.82555425904317
+llama,wave,wave/burst-0,DRAM Read Bandwidth [Throughput %],1714,69.3710618436406
+llama,wave,wave/burst-0,DRAM Write Bandwidth [Throughput %],1714,1.3751458576429405
+llama,wave,wave/burst-0,PCIe RX Throughput [Throughput %],1714,0.9737456242707118
+llama,wave,wave/burst-0,PCIe TX Throughput [Throughput %],1714,1.0

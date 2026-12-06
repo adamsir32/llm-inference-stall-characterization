@@ -1,0 +1,1 @@
+{"family": "granite", "framework": "latest", "block": 2, "inference_cores": [8, 9, 10, 11], "disjoint_cores": [12, 13, 14, 15]}
