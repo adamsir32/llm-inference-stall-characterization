@@ -6,7 +6,7 @@ from vllm import LLM,SamplingParams
 from vllm.v1.worker.gpu.model_runner import GPUModelRunner
 
 p=argparse.ArgumentParser()
-p.add_argument('model');p.add_argument('kind',choices=['time','trace','eager','cap','routes','ncu','eagercheck','pages','tile32','tile128','range','alias','aliast','aliasrange'])
+p.add_argument('model');p.add_argument('kind',choices=['time','trace','eager','cap','routes','ncu','eagercheck','pages','tile32','tile128','range','alias','aliast','aliasrange','scanattn','scantrace'])
 p.add_argument('block',type=int);p.add_argument('--focus',default='decode')
 a=p.parse_args()
 dest=Path(os.environ['OUT']);dest.mkdir(exist_ok=True,parents=True)
@@ -20,6 +20,10 @@ model=os.environ['GRANITE' if a.model=='granite' else 'LLAMA']
 config=json.loads((Path(model)/'config.json').read_text())
 (dest/'model.json').write_text(json.dumps({k:config.get(k) for k in ['model_type','hidden_size','intermediate_size','num_hidden_layers','num_attention_heads','num_key_value_heads','head_dim','num_local_experts','num_experts_per_tok','vocab_size','tie_word_embeddings']}))
 opts=dict(model=model,dtype='bfloat16',max_model_len=4096,max_num_seqs=32,max_num_batched_tokens=4096,kv_cache_memory_bytes=7*2**30,enable_prefix_caching=True,disable_log_stats=True,compilation_config={'cudagraph_capture_sizes':[1,2,4,8,16,32]})
+if a.kind in ('scanattn','scantrace'):
+    import attention_control
+    attention_arm=os.environ['WORK_ATTN_ARM']
+    observed_wrappers=attention_control.configure(attention_arm,opts)
 if a.model=='fp8':opts['quantization']='fp8'
 if a.kind in ('eager','routes','ncu','eagercheck'):opts['enforce_eager']=True
 hook=None
@@ -27,7 +31,7 @@ if a.kind in ('routes','cap','tile32','tile128'):
     import moe
     hook=moe.install(dest,a.kind,config,a.block)
 LL=LLM(**opts);engine=LL.llm_engine;tok=LL.get_tokenizer()
-nc=a.kind in ('ncu','range','aliasrange'); traced=a.kind=='trace'
+nc=a.kind in ('ncu','range','aliasrange'); traced=a.kind in ('trace','scantrace')
 if traced:collector=ctypes.CDLL(str(Path('local/collector13.so').resolve()))
 requests=[];waves=[];steps=[];tools=[];calls=[];active=None;phase='';current_step=0
 original=GPUModelRunner.execute_model
@@ -119,6 +123,7 @@ if a.kind in ('routes','ncu','eagercheck','eager','cap','tile32','tile128','rang
     cases=[(8,1024)] if nc else [(1,1024),(8,1024),(16,1024),(32,1024)]
 else:
     cases=[(8,1024)] if traced else [(1,1024),(8,1024),(16,1024),(32,1024),(4,3072)]
+if a.kind=='scanattn':cases=[(1,1024),(8,1024),(8,3072),(16,1024)]
 if a.kind.startswith('alias'):cases=[]
 for B,L in cases:
     for rep in range(1 if traced or nc or a.kind=='routes' else 2):
@@ -130,7 +135,7 @@ if a.kind in ('time','trace','pages'):
         for arm in pairs:
             base=f'share-{L}-{prefix}-{arm}';run('prime', [matrix[0][:prefix]],1,-1,base,False)
             run('prefix_'+arm+'_'+str(prefix),matrix,12 if traced else 48,0,base if arm=='hot' else base+'-private')
-if a.kind in ('time','trace','pages','cap','tile32','tile128') or a.focus=='agent':
+if a.kind in ('time','trace','pages','cap','tile32','tile128','scanattn') or a.focus=='agent':
     lib=Path('study/tool.py').read_text()
     review=tok.encode('Inspect this Python code. Name a function to inspect and explain your choice.\n'+lib,add_special_tokens=False)
     for rep in range(1 if traced or nc else 3):
@@ -156,4 +161,6 @@ write('pages',pages)
 if a.kind in ('pages','aliast'):
     (dest/'page_config.json').write_text(json.dumps(dict(block_size=engine.vllm_config.cache_config.block_size,cache_dtype=str(engine.vllm_config.cache_config.cache_dtype))))
 if hook:hook.finish()
-put();(dest/'done.json').write_text(json.dumps(dict(model=a.model,kind=a.kind,block=a.block,steps=len(steps),async_scheduling=engine.vllm_config.scheduler_config.async_scheduling,graph=str(engine.vllm_config.compilation_config.cudagraph_mode),torch=torch.__version__)))
+put()
+if a.kind in ('scanattn','scantrace'):attention_control.save(dest,attention_arm,observed_wrappers)
+(dest/'done.json').write_text(json.dumps(dict(model=a.model,kind=a.kind,block=a.block,steps=len(steps),async_scheduling=engine.vllm_config.scheduler_config.async_scheduling,graph=str(engine.vllm_config.compilation_config.cudagraph_mode),torch=torch.__version__)))

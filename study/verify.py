@@ -48,6 +48,12 @@ def main():
         ensure(int(r['grid']) >= int(r['live_ctas']) and int(r['postpad']) >= int(r['T']), 'invalid tile counts')
     for row in read(T/'dsa_correct.csv'):
         ensure(float(row['ref_score_rel']) < .001 and float(row['score_rel']) < .001 and float(row['mla_ref_rel']) < .025, 'DSA numerical verification')
+    for r in read(T/'attention_padding.csv'):
+        exact=float(r['tile_model_flop'])/float(r['logical_flop'])
+        ensure(math.isclose(exact,float(r['query_rounding'])*float(r['context_rounding'])), 'attention tile accounting')
+        ensure(math.isclose(float(r['observed_tensor_ops'])/float(r['tile_model_flop']),float(r['observed_to_model'])), 'attention counter ratio')
+    for r in read(T/'attention_control_trials.csv'):
+        ensure(int(r['same_inputs'])==1 and int(r['equal_outputs'])<=int(r['B']),'backend comparison')
     for r in read(T/'alias_pairs.csv'):
         ensure(int(r['equal_input']) == 1, 'alias input mismatch')
         ensure(0 <= int(r['num_equal_outputs']) <= int(r['B']), 'alias output comparison')

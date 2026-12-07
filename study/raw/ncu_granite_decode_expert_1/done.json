@@ -1,0 +1,1 @@
+{"model": "granite", "kind": "ncu", "block": 1, "steps": 15, "async_scheduling": true, "graph": "NONE", "torch": "2.14.0+cu130"}

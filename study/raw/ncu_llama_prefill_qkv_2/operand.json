@@ -1,0 +1,1 @@
+{"module": "model.layers.0.self_attn.qkv_proj", "input_shape": [4096, 4096], "input_dtype": "torch.bfloat16", "weight_shape": [6144, 4096], "weight_dtype": "torch.bfloat16", "request_counts": {"independent-0-0-0-9bdfef67": 1024, "independent-0-0-1-b5b201dd": 1024, "independent-0-0-2-93c6026e": 1024, "independent-0-0-3-8e02af18": 1024}, "focus": "prefill", "out_features": 6144}

@@ -1,5 +1,7 @@
 # 比较对象和已有实现
 
+FlashAttention 的 Hopper 主循环按 tile 组织 TMA 和 GMMA。FlashInfer 已提供可以切换 Tensor Core 路径的分页 Decode 包装器。针对实测的填充，追加对照调用这两种成熟实现；不同后端之间的差额还包括流水线、内存布局和归约，不能只归给乘加次数。[Hopper 主循环源码](https://github.com/Dao-AILab/flash-attention/blob/main/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp) · [FlashInfer 分页 Decode](https://docs.flashinfer.ai/api/attention.html#flashinfer.decode.BatchDecodeWithPagedKVCacheWrapper)
+
 vLLM 的编译图已经能将 RMSNorm 和激活量化合并，也支持将 SiLU 与后续缩放融合。Hopper 上在线量化与预量化 checkpoint 的缩放方式、后端选择可能不同。本报告只将本机实际运行的 CUTLASS 与 Triton 符号作为实测基线。后续考察 FP8 硬件时，应在同一精度语义和校验输入下对照现成融合路径。[vLLM 实现与算子融合表](https://docs.vllm.ai/en/latest/design/fusions/) · [在线量化配置](https://docs.vllm.ai/en/latest/features/quantization/online/)
 
 - **Dense、量化和分块。** 矩阵乘的 M/N/K、tile 尾部和并行 wave 决定了有效工作与实际执行的关系。H100 上同一个投影可走 cuBLAS 的 nvJIT 或 FP8 scaled GEMM。本实验在第一层 QKV 的输入和权重上记录真实形状，再用 tensor operation 计数交叉验证几何模型。FP8 可能改变生成结果，定长计时只能说明该精度模式的成本。[NVIDIA 矩阵乘性能指南](https://docs.nvidia.com/deeplearning/performance/dl-performance-matrix-multiplication/index.html) · [vLLM FP8](https://docs.vllm.ai/en/latest/features/quantization/fp8/)

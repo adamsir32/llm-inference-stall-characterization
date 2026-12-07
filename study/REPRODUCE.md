@@ -51,6 +51,10 @@ bash study/run_all.sh
 | 真实物理 KV 页及等命中对照 | study/run_all.sh 中 pages 段和 bash study/alias.sh | pages、block size、等输入/等命中、完整 forward 流量 |
 | 稀疏索引真实单层链 | bash study/dsa.sh | chain、stages、correct |
 
+## Attention 追加验证
+
+在实际 FA3 Decode 主核发现有效计算量与 Tensor 运算数量存在差距后，单独运行 `bash study/attention.sh`。每个独立批次以轮换顺序执行 FA3、FlashInfer Tensor Core 与 FlashInfer CUDA Core 三种已实现的后端；每种后端各有一个单独的 CUPTI 符号验证进程。每次新引擎记录解码包装器的实际模式。等工作量、响应 ID 摘要、完整波次、TPOT 与两轮 Agent 的结果分别比较。此项追加筛查单独记录，初始 93 项测量的定义保持一致。
+
 ## 导出新的原始数据
 
 ```bash

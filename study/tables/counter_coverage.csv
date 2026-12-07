@@ -1,2 +1,25 @@
 run,parsed_rows,timed_rows,profile_region
+ncu_fp8_decode_qkv_0,2,2,eager sample
+ncu_fp8_decode_qkv_1,2,2,eager sample
+ncu_fp8_decode_qkv_2,2,2,eager sample
+ncu_fp8_prefill_qkv_0,2,2,eager sample
+ncu_fp8_prefill_qkv_1,2,2,eager sample
+ncu_fp8_prefill_qkv_2,2,2,eager sample
+ncu_granite_decode_expert_0,2,2,eager sample
+ncu_granite_decode_expert_1,2,2,eager sample
+ncu_granite_decode_expert_2,2,2,eager sample
+ncu_granite_prefill_expert_0,2,2,eager sample
+ncu_granite_prefill_expert_1,2,2,eager sample
+ncu_granite_prefill_expert_2,2,2,eager sample
+ncu_llama_decode_attention_0,1,1,eager sample
+ncu_llama_decode_attention_1,1,1,eager sample
+ncu_llama_decode_attention_2,1,1,eager sample
 ncu_llama_decode_qkv_0,1,1,eager sample
+ncu_llama_decode_qkv_1,1,1,eager sample
+ncu_llama_decode_qkv_2,1,1,eager sample
+ncu_llama_prefill_attention_0,1,1,eager sample
+ncu_llama_prefill_attention_1,1,1,eager sample
+ncu_llama_prefill_attention_2,1,1,eager sample
+ncu_llama_prefill_qkv_0,1,1,eager sample
+ncu_llama_prefill_qkv_1,1,1,eager sample
+ncu_llama_prefill_qkv_2,1,1,eager sample

@@ -27,6 +27,14 @@ def main():
             use.append([nm(m),ph,fmt(total('useful_dot_flop')/1e12,3),fmt(total('kv_request_bytes_once')/2**30,3),fmt(total('kv_logical_write_bytes')/2**20,2)])
     out['work']=tab(['示例进程 0','阶段','有效矩阵 TFLOP','逐请求 KV 各读一次 GiB','新增 KV MiB'],use)
     q=rows('qkv');out['qkv']=tab(['第一层 QKV','阶段','进程','M×N×K','核数','有效 GFLOP','实际 tensor ops / 有效','HBM 读 / 权重','L2 读请求 / 权重','采样核合计 µs','其中量化 µs'],[[nm(r['model']),r['phase'],r['blocks'],'×'.join(fmt(r[k],0) for k in ['m','n','k']),fmt(r['kernels'],0),unit(r,'useful_flop',1e9,3),rng(r,'exec_ratio'),rng(r,'hbm_to_weight'),rng(r,'l2_to_weight'),unit(r,'duration_ns',1000),unit(r,'quant_ns',1000)] for r in q])
+    qtr=rows('qkv_trials')
+    side=[]
+    for key,ss in sorted(group(qtr,['model','phase']).items()):
+        def middle(k):return med([float(x[k]) for x in ss if x.get(k)])
+        x=ss[0];hbytes=float(x['weight_bytes'])+2*float(x['m'])*float(x['k'])
+        side.append([nm(key[0]),key[1],fmt(hbytes/2**20),fmt(middle('dram_read')/2**20),fmt(middle('dram_write')/2**20),
+                     fmt(middle('dram_read')/hbytes,3),fmt(middle('l2_read_sectors')*32/2**20)])
+    if side:out['qkv']+='\n\n'+tab(['第一层 QKV','阶段','输入 BF16 与存储权重合计 MiB','HBM 读 MiB','HBM 写 MiB','HBM 读 / 输入与权重','L2 读请求 MiB'],side)+'\n\n输入与权重之和是逻辑字节数。硬件还可能访问量化缩放值、中间缓冲或重读部分操作数，缓存也可以提供数据。特别在 Prefill 中，计数包含大激活矩阵，不能把超过一份权重的所有流量归给权重重读。'
     wh=rows('whole_forward')
     out['full']=tab(['模型','完整 forward 范围','进程','token 行','有用线性 / Attention GFLOP','实际 BF16 / FP8 Tensor GOp','HBM 读 / 写 GiB','L2 读 / L1 返回 GiB','带宽占标称 %'],[[nm(r['model']),r['phase'],r['blocks'],fmt(r['scheduled'],0),unit(r,'linear_useful_flop',1e9,1)+' / '+unit(r,'attn_useful_flop',1e9,1),unit(r,'bf16_tensor_ops',1e9,1)+' / '+unit(r,'fp8_tensor_ops',1e9,1),unit(r,'dram_read',2**30,3)+' / '+unit(r,'dram_write',2**30,3),unit(r,'l2_read_sectors',2**30/32,3)+' / '+unit(r,'l1_return_sectors',2**30/32,3),fmt(r.get('rated_BW_pct'),1)] for r in wh if r['phase'] not in ('shared','private')])
     hw=rows('counter_instances');out['sampled']=tab(['路径 / 阶段','选中核','进程','SM active %','tensor %','活跃 warp %','长记分牌 %','barrier %','读 / 写 MiB','L1 LSU 读 / TMA 返回 MiB'],[
@@ -65,14 +73,31 @@ def main():
     if pc:sm.append('Llama B8、2816-token 共享前缀，提前预热后完整 48-token 波次达到 '+rng(pc[0],'speed')+'×。按需组已在批内共享 7 份前缀；这一差额来自已有软件机制。')
     if quant:sm.append('在线 FP8 在 B8/1K 短追踪中，输入缩放归约及其融合工作占整波 '+fmt(quant[0]['pct_window'])+'%，三批为 '+fmt(quant[0]['pct_window_min'])+'%–'+fmt(quant[0]['pct_window_max'])+'%。这是可定位的开销，能省下其中多少仍需等输出对照。')
     if ho:sm.append('Granite 逐形状用两批选择原生或调过的专家配置，保留第三批验证；B'+', '.join(r['B'] for r in sorted(ho,key=lambda v:int(v['B'])))+' 对应速度比依次为 '+', '.join(fmt(r['test_speed'],3)+'×' for r in sorted(ho,key=lambda v:int(v['B'])))+'。')
+    pads=rows('attention_padding')
+    if pads:
+        sm.insert(0,'Llama BF16 的 B8/1K Decode Attention 主核在 '+str(len(pads))+' 个独立进程中实发数学工作均值为有效 QK/PV 点积的 '+fmt(sum(float(r['observed_to_logical']) for r in pads)/len(pads),2)+' 倍。64×128 tile 的行列取整可逐次重建计数。能消除多少整步延迟取决于等输入后端对照。')
     out['summary']='\n\n'.join('- '+v for v in sm)
+    pad=rows('attention_padding'); ctrl=rows('attention_control')
+    section=[]
+    if pad:
+        y=pad[0]
+        section.append(f"B8 Decode 的第一层 FlashAttention 主核采用 {y['tile_m']}×{y['tile_n']}×{y['tile_k']} tile。每个 KV 头只有 {y['q_per_kv']} 个有效 Query 头。按完整 tile 计算的 Q 方向放大为 {fmt(y['query_rounding'],1)}×，实际上下文沿 K/V 序列向上取整为 {fmt(y['context_rounding'],3)}×。在 {len(pad)} 个独立进程中，计数器与几何模型之比为 {fmt(min(float(r['observed_to_model']) for r in pad),4)}–{fmt(max(float(r['observed_to_model']) for r in pad),4)}。具体长度、计数和可重算公式见[逐次核对](tables/attention_padding.csv)。")
+        section.append('这个比值度量 tensor 数学工作。消除填充也可能失去 Tensor Core 吞吐、KV 复用和已有流水线。为验证净效应，在发现该现象后增加三种运行条件：原生 FA3、FlashInfer 的 Tensor Core decode、同一 FlashInfer 包装器的 CUDA Core decode。后两者共用预填充后端、输入、KV 精度与调度。每批轮换三臂顺序，并核对请求输出以及工具反馈。初始 93 个进程与这组追加验证分列。')
+    if ctrl:
+        section.append(tab(['对照 / 基线','B / L','进程','整波速度比 [范围]','TPOT 速度比 [范围]','相同输出 / 每波请求'],[[r['arm']+' / '+r['reference'],r['B']+' / '+r['L'],r['blocks'],rng(r,'speed'),rng(r,'tpot_speed'),fmt(r['equal_outputs'],0)+' / '+r['B']] for r in ctrl]))
+    az=rows('attention_control_agent')
+    if az:
+        section.append(tab(['两轮 Agent 对照 / 基线','独立进程','端到端速度比 [范围]','完整输入/输出及工具结果相同的比例'],[[r['arm']+' / '+r['reference'],r['blocks'],rng(r,'speed'),fmt(r['same_io'],2)] for r in stats(az,['arm','reference'],['speed','same_io'])]))
+    section.append('[成对请求计时](tables/attention_control_trials.csv) · [后端 kernel 符号](tables/attention_control_symbols.csv.gz) · [两轮 Agent 对照](tables/attention_control_agent.csv)')
+    out['attention_test']='\n\n'.join(section)
     from interpret import findings
     out['decisions']=findings(rows,rng,fmt,tab)
     cover=rows('coverage');success=sum(int(r['usable']) for r in cover)
-    complete_run=success==len(cover) and bool(cover)
+    supplementary=len(complete('attn_*'))
+    complete_run=success==len(cover) and bool(cover) and supplementary==12
     covtab=tab(['实验组','有可用测量的进程 / 计划数'],[[k[0],str(sum(int(r['usable']) for r in items))+' / '+str(len(items))] for k,items in group(cover,['group']).items()])
     out['coverage']+='\n\n'+covtab+'\n\n[逐任务完成清单](tables/coverage.csv)'
-    out['status']=('**完整发布。** ' if complete_run else '**阶段性实测报告。** ')+f"新实验计划中的 {success}/{len(cover)} 个进程已完成且有可用测量。"+('' if complete_run else '在外部 GPU 作业占用时，守卫每半小时检查一次。以下各节保留已测结果及待测项目，已有工作单独标明。')
+    out['status']=('**完整发布。** ' if complete_run else '**阶段性实测报告。** ')+f"初始计划 {success}/{len(cover)} 个进程有可用测量，追加的 Attention 对照完成 {supplementary}/12 个进程。"+('' if complete_run else '在外部 GPU 作业占用时，守卫每半小时检查一次。以下各节分别说明已测结果和待测项目。')
     if not ds:
         anchor=where(read(P/'reference/dsa/tables/anchor.csv'),scope='chain_fi',cache='cold')
         old=[]

@@ -14,5 +14,6 @@ done
 bash study/tiles.sh
 bash study/range.sh
 bash study/alias.sh
+bash study/attention.sh
 "$VP" study/environment.py
 python3 study/audit.py
