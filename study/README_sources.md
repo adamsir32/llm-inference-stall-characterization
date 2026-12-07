@@ -1,5 +1,7 @@
 # 比较对象和已有实现
 
+FlashInfer 已用 head-group fusion 把共享 KV 的多个查询头组合起来，在 GQA Decode 中可以借用 Tensor Core 的多 Query 算法。TensorRT-LLM 也已有针对 MQA/GQA 的 XQA，并用启发式在 XQA 与 masked MHA 之间选择。上述事实限制了“按 GQA 形状调整算术路径”的创新空间。本轮直接计时范围是 FA3 与 FlashInfer 的两种路径，TensorRT-LLM XQA 未在本轮整模型上计时。[FlashInfer 作者的实现与 H100 对照](https://flashinfer.ai/2024/02/02/introduce-flashinfer) · [FlashInfer 论文补充材料](https://openreview.net/attachment?id=RXPofAsL8F&name=supplementary_material) · [TensorRT-LLM GQA 与 XQA 选择](https://nvidia.github.io/TensorRT-LLM/features/attention.html)
+
 FlashAttention 的 Hopper 主循环按 tile 组织 TMA 和 GMMA。FlashInfer 已提供可以切换 Tensor Core 路径的分页 Decode 包装器。针对实测的填充，追加对照调用这两种成熟实现；不同后端之间的差额还包括流水线、内存布局和归约，不能只归给乘加次数。[Hopper 主循环源码](https://github.com/Dao-AILab/flash-attention/blob/main/hopper/mainloop_fwd_sm90_tma_gmma_ws.hpp) · [FlashInfer 分页 Decode](https://docs.flashinfer.ai/api/attention.html#flashinfer.decode.BatchDecodeWithPagedKVCacheWrapper)
 
 vLLM 的编译图已经能将 RMSNorm 和激活量化合并，也支持将 SiLU 与后续缩放融合。Hopper 上在线量化与预量化 checkpoint 的缩放方式、后端选择可能不同。本报告只将本机实际运行的 CUTLASS 与 Triton 符号作为实测基线。后续考察 FP8 硬件时，应在同一精度语义和校验输入下对照现成融合路径。[vLLM 实现与算子融合表](https://docs.vllm.ai/en/latest/design/fusions/) · [在线量化配置](https://docs.vllm.ai/en/latest/features/quantization/online/)

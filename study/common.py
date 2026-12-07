@@ -1,4 +1,5 @@
-import csv,gzip,json,os,statistics
+import csv,gzip,io,json,os,statistics
+from contextlib import ExitStack
 from collections import defaultdict,Counter
 from pathlib import Path
 P=Path('study');R=Path(os.environ.get('WORK_RAW',P/'raw'));T=P/'tables'
@@ -9,8 +10,13 @@ def read(p):
 def data(p):return json.loads(p.read_text(encoding='utf8'))
 def write(name,rows):
     T.mkdir(exist_ok=True,parents=True);p=T/name
-    op=gzip.open if p.suffix=='.gz' else open
-    with op(p,'wt',newline='',encoding='utf8') as f:
+    with ExitStack() as stack:
+        if p.suffix=='.gz':
+            raw=stack.enter_context(p.open('wb'))
+            compressed=stack.enter_context(gzip.GzipFile(filename='',fileobj=raw,mode='wb',mtime=0))
+            f=stack.enter_context(io.TextIOWrapper(compressed,encoding='utf8',newline=''))
+        else:
+            f=stack.enter_context(p.open('w',encoding='utf8',newline=''))
         if not rows:return
         w=csv.DictWriter(f,list(dict.fromkeys(k for row in rows for k in row)),lineterminator='\n');w.writeheader();w.writerows(rows)
 def group(rows,keys):

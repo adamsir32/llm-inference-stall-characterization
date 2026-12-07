@@ -1,0 +1,1 @@
+{"work": "independent", "rep": 0, "B": 8, "L": 1024, "tokens": 12, "step": 5, "counts": {"independent-0-0-0-9db179ad": 1, "independent-0-0-1-9a0ca026": 1, "independent-0-0-2-88a8a63b": 1, "independent-0-0-3-9a511989": 1, "independent-0-0-4-a7929ba5": 1, "independent-0-0-5-901081ca": 1, "independent-0-0-6-b00331c4": 1, "independent-0-0-7-b32909b0": 1}, "phase": "decode"}

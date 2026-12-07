@@ -1,0 +1,1363 @@
+model,block,work,phase,family,device_ms,phase_device_ms,share_phase_device
+fp8,0,independent,decode,D2D,0.016448,66.910161,0.024582215547202167
+fp8,0,independent,decode,H2D,0.021535,66.910161,0.032184947216014025
+fp8,0,independent,decode,KV write,1.003375,66.910161,1.4995853918211317
+fp8,0,independent,decode,attention,11.578461,66.910161,17.304488327266167
+fp8,0,independent,decode,attention reduction,1.404066,66.910161,2.098434645823076
+fp8,0,independent,decode,copy/fill kernel,0.034881,66.910161,0.05213109560444788
+fp8,0,independent,decode,dense GEMM,45.201293,66.910161,67.55519987464983
+fp8,0,independent,decode,embedding/rope/index,1.437727,66.910161,2.1487424010233664
+fp8,0,independent,decode,norm/fused norm,0.028707,66.910161,0.04290379752635777
+fp8,0,independent,decode,other elementwise,0.013279,66.910161,0.01984601412033667
+fp8,0,independent,decode,quantize/scale,6.02437,66.910161,9.00366986114411
+fp8,0,independent,decode,sample/select,0.034784,66.910161,0.051986125096904194
+fp8,0,independent,decode,unclassified kernel,0.111235,66.910161,0.166245303161055
+fp8,0,independent,mixed,D2D,0.003841,101.028568,0.003801894925403674
+fp8,0,independent,mixed,H2D,0.005408,101.028568,0.005352941358131494
+fp8,0,independent,mixed,KV write,1.596525,101.028568,1.580270839828196
+fp8,0,independent,mixed,attention,7.338938,101.028568,7.264220551953186
+fp8,0,independent,mixed,attention reduction,0.153538,101.028568,0.15197483547425913
+fp8,0,independent,mixed,copy/fill kernel,0.073727,101.028568,0.0729763882231806
+fp8,0,independent,mixed,dense GEMM,76.780516,101.028568,75.99881649317251
+fp8,0,independent,mixed,embedding/rope/index,1.949451,101.028568,1.9296037136743343
+fp8,0,independent,mixed,norm/fused norm,0.074113,101.028568,0.07335845837189338
+fp8,0,independent,mixed,other elementwise,0.003136,101.028568,0.0031040725035318723
+fp8,0,independent,mixed,quantize/scale,13.004574,101.028568,12.872174927788741
+fp8,0,independent,mixed,sample/select,0.007839,101.028568,0.007759191439791565
+fp8,0,independent,mixed,unclassified kernel,0.036962,101.028568,0.036585691286844725
+fp8,0,independent,prefill,D2D,0.001312,87.079656,0.0015066664939512393
+fp8,0,independent,prefill,H2D,0.001888,87.079656,0.0021681298327591004
+fp8,0,independent,prefill,KV write,1.284459,87.079656,1.4750391296906364
+fp8,0,independent,prefill,attention,5.136009,87.079656,5.898058439734764
+fp8,0,independent,prefill,copy/fill kernel,0.050845,87.079656,0.05838906850987101
+fp8,0,independent,prefill,dense GEMM,67.392802,87.079656,77.39213163634913
+fp8,0,independent,prefill,embedding/rope/index,1.614607,87.079656,1.8541724602127505
+fp8,0,independent,prefill,norm/fused norm,0.071232,87.079656,0.08180096623257216
+fp8,0,independent,prefill,other elementwise,0.001089,87.079656,0.0012505791249336124
+fp8,0,independent,prefill,quantize/scale,11.503173,87.079656,13.209943089347988
+fp8,0,independent,prefill,sample/select,0.00256,87.079656,0.002939837061368272
+fp8,0,independent,prefill,unclassified kernel,0.01968,87.079656,0.02259999740926859
+fp8,0,prefix_cold_768,decode,D2D,0.016481,66.007086,0.024968531408885403
+fp8,0,prefix_cold_768,decode,H2D,0.022402,66.007086,0.033938780451541216
+fp8,0,prefix_cold_768,decode,KV write,1.028968,66.007086,1.5588750577475878
+fp8,0,prefix_cold_768,decode,attention,10.231438,66.007086,15.500514596266225
+fp8,0,prefix_cold_768,decode,attention reduction,1.443219,66.007086,2.1864607081730587
+fp8,0,prefix_cold_768,decode,copy/fill kernel,0.039394,66.007086,0.05968147116811065
+fp8,0,prefix_cold_768,decode,dense GEMM,45.419327,66.007086,68.80977445360942
+fp8,0,prefix_cold_768,decode,embedding/rope/index,1.464877,66.007086,2.219272336912434
+fp8,0,prefix_cold_768,decode,norm/fused norm,0.028353,66.007086,0.04295447916001018
+fp8,0,prefix_cold_768,decode,other elementwise,0.011136,66.007086,0.01687091594984211
+fp8,0,prefix_cold_768,decode,quantize/scale,6.157007,66.007086,9.327797018641302
+fp8,0,prefix_cold_768,decode,sample/select,0.034592,66.007086,0.052406494660285415
+fp8,0,prefix_cold_768,decode,unclassified kernel,0.109892,66.007086,0.16648515585129753
+fp8,0,prefix_cold_768,prefill,D2D,0.001312,62.167424,0.0021104300541711363
+fp8,0,prefix_cold_768,prefill,H2D,0.001696,62.167424,0.002728116899294396
+fp8,0,prefix_cold_768,prefill,KV write,0.929738,62.167424,1.4955388854458567
+fp8,0,prefix_cold_768,prefill,attention,4.707267,62.167424,7.571919016621953
+fp8,0,prefix_cold_768,prefill,copy/fill kernel,0.051232,62.167424,0.08240971992019486
+fp8,0,prefix_cold_768,prefill,dense GEMM,47.335393,62.167424,76.14179574176984
+fp8,0,prefix_cold_768,prefill,embedding/rope/index,1.121259,62.167424,1.8036118080105747
+fp8,0,prefix_cold_768,prefill,norm/fused norm,0.047201,62.167424,0.07592561660589314
+fp8,0,prefix_cold_768,prefill,other elementwise,0.001024,62.167424,0.0016471649203286917
+fp8,0,prefix_cold_768,prefill,quantize/scale,7.948262,62.167424,12.7852522890445
+fp8,0,prefix_cold_768,prefill,sample/select,0.002432,62.167424,0.003912016685780643
+fp8,0,prefix_cold_768,prefill,unclassified kernel,0.020608,62.167424,0.033149194021614925
+fp8,0,prefix_hot_768,decode,D2D,0.016864,65.862097,0.02560501527912177
+fp8,0,prefix_hot_768,decode,H2D,0.022818,65.862097,0.03464511614320449
+fp8,0,prefix_hot_768,decode,KV write,1.013004,65.862097,1.5380682458379666
+fp8,0,prefix_hot_768,decode,attention,10.222647,65.862097,15.521289885440483
+fp8,0,prefix_hot_768,decode,attention reduction,1.436365,65.862097,2.180867396311417
+fp8,0,prefix_hot_768,decode,copy/fill kernel,0.033791,65.862097,0.051305684967789596
+fp8,0,prefix_hot_768,decode,dense GEMM,45.348227,65.862097,68.85329964516617
+fp8,0,prefix_hot_768,decode,embedding/rope/index,1.458353,65.862097,2.2142523035669512
+fp8,0,prefix_hot_768,decode,norm/fused norm,0.028417,65.862097,0.04314621200111499
+fp8,0,prefix_hot_768,decode,other elementwise,0.012769,65.862097,0.019387478658628193
+fp8,0,prefix_hot_768,decode,quantize/scale,6.122248,65.862097,9.295555833881208
+fp8,0,prefix_hot_768,decode,sample/select,0.034911,65.862097,0.0530062078041639
+fp8,0,prefix_hot_768,decode,unclassified kernel,0.111683,65.862097,0.16957097494177872
+fp8,0,prefix_hot_768,prefill,D2D,0.00128,44.436019,0.002880546072320295
+fp8,0,prefix_hot_768,prefill,H2D,0.001728,44.436019,0.003888737197632398
+fp8,0,prefix_hot_768,prefill,KV write,0.661254,44.436019,1.4881036035203783
+fp8,0,prefix_hot_768,prefill,attention,4.070915,44.436019,9.161295479687324
+fp8,0,prefix_hot_768,prefill,attention reduction,0.431397,44.436019,0.9708272921568424
+fp8,0,prefix_hot_768,prefill,copy/fill kernel,0.00672,44.436019,0.015122866879681549
+fp8,0,prefix_hot_768,prefill,dense GEMM,32.636651,44.436019,73.44638816542049
+fp8,0,prefix_hot_768,prefill,embedding/rope/index,0.828388,44.436019,1.8642264060603628
+fp8,0,prefix_hot_768,prefill,norm/fused norm,0.034112,44.436019,0.07676655282733585
+fp8,0,prefix_hot_768,prefill,other elementwise,0.001056,44.436019,0.0023764505096642435
+fp8,0,prefix_hot_768,prefill,quantize/scale,5.738997,44.436019,12.915191615162465
+fp8,0,prefix_hot_768,prefill,sample/select,0.002752,44.436019,0.006193174055488634
+fp8,0,prefix_hot_768,prefill,unclassified kernel,0.020769,44.436019,0.04673911045001579
+fp8,0,agent_review,decode,D2D,0.01936,75.633063,0.02559727086552081
+fp8,0,agent_review,decode,H2D,0.025183,75.633063,0.03329628472140551
+fp8,0,agent_review,decode,KV write,1.176494,75.633063,1.5555286978130187
+fp8,0,agent_review,decode,attention,4.947104,75.633063,6.540927742143671
+fp8,0,agent_review,decode,attention reduction,1.269415,75.633063,1.6783863427559453
+fp8,0,agent_review,decode,copy/fill kernel,0.042562,75.633063,0.05627433071168888
+fp8,0,agent_review,decode,dense GEMM,59.272082,75.633063,78.36795132837605
+fp8,0,agent_review,decode,embedding/rope/index,1.602732,75.633063,2.1190891078945198
+fp8,0,agent_review,decode,norm/fused norm,0.032543,75.633063,0.04302747860416548
+fp8,0,agent_review,decode,other elementwise,0.013569,75.633063,0.017940566548256813
+fp8,0,agent_review,decode,quantize/scale,7.073651,75.633063,9.35259094293193
+fp8,0,agent_review,decode,sample/select,0.037856,75.633063,0.05005218418828284
+fp8,0,agent_review,decode,unclassified kernel,0.120512,75.633063,0.15933772244553945
+fp8,0,agent_review,prefill,D2D,0.001312,7.097365,0.018485733789934716
+fp8,0,agent_review,prefill,H2D,0.001824,7.097365,0.025699678683567775
+fp8,0,agent_review,prefill,KV write,0.1072,7.097365,1.5104197121044218
+fp8,0,agent_review,prefill,attention,0.471781,7.097365,6.647269796607614
+fp8,0,agent_review,prefill,copy/fill kernel,0.042172,7.097365,0.5941923516685418
+fp8,0,agent_review,prefill,dense GEMM,5.529863,7.097365,77.9143104518367
+fp8,0,agent_review,prefill,embedding/rope/index,0.159583,7.097365,2.248482359298134
+fp8,0,agent_review,prefill,norm/fused norm,0.003968,7.097365,0.055908072925656215
+fp8,0,agent_review,prefill,other elementwise,0.001056,7.097365,0.014878761343118186
+fp8,0,agent_review,prefill,quantize/scale,0.756013,7.097365,10.652023673574629
+fp8,0,agent_review,prefill,sample/select,0.002304,7.097365,0.03246275202134877
+fp8,0,agent_review,prefill,unclassified kernel,0.020289,7.097365,0.2858666561463304
+fp8,0,agent_summary,decode,D2D,0.019072,75.576237,0.02523544536889287
+fp8,0,agent_summary,decode,H2D,0.025568,75.576237,0.03383073968078088
+fp8,0,agent_summary,decode,KV write,1.172398,75.576237,1.5512786115561694
+fp8,0,agent_summary,decode,attention,4.930574,75.576237,6.523973931118058
+fp8,0,agent_summary,decode,attention reduction,1.265103,75.576237,1.6739428294107843
+fp8,0,agent_summary,decode,copy/fill kernel,0.041986,75.576237,0.055554499227052016
+fp8,0,agent_summary,decode,dense GEMM,59.261274,75.576237,78.41257563538126
+fp8,0,agent_summary,decode,embedding/rope/index,1.597127,75.576237,2.1132661050589223
+fp8,0,agent_summary,decode,norm/fused norm,0.032319,75.576237,0.04276344163576178
+fp8,0,agent_summary,decode,other elementwise,0.013056,75.576237,0.017275271326356194
+fp8,0,agent_summary,decode,quantize/scale,7.059806,75.576237,9.341303933933625
+fp8,0,agent_summary,decode,sample/select,0.037953,75.576237,0.05021816579727302
+fp8,0,agent_summary,decode,unclassified kernel,0.120001,75.576237,0.15878139050506046
+fp8,0,agent_summary,prefill,D2D,0.00128,7.067467,0.018111156373280556
+fp8,0,agent_summary,prefill,H2D,0.00176,7.067467,0.024902840013260763
+fp8,0,agent_summary,prefill,KV write,0.10707,7.067467,1.5149699319430852
+fp8,0,agent_summary,prefill,attention,0.474339,7.067467,6.711584221051191
+fp8,0,agent_summary,prefill,copy/fill kernel,0.041602,7.067467,0.5886408808134512
+fp8,0,agent_summary,prefill,dense GEMM,5.417797,7.067467,76.65825677007052
+fp8,0,agent_summary,prefill,embedding/rope/index,0.167936,7.067467,2.376183716174409
+fp8,0,agent_summary,prefill,norm/fused norm,0.004544,7.067467,0.06429460512514597
+fp8,0,agent_summary,prefill,other elementwise,0.001024,7.067467,0.014488925098624443
+fp8,0,agent_summary,prefill,quantize/scale,0.830724,7.067467,11.754197083622746
+fp8,0,agent_summary,prefill,sample/select,0.002272,7.067467,0.032147302562572984
+fp8,0,agent_summary,prefill,unclassified kernel,0.017119,7.067467,0.24222256715171078
+fp8,1,independent,decode,D2D,0.016383,67.055326,0.02443206375583052
+fp8,1,independent,decode,H2D,0.022207,67.055326,0.0331174290316626
+fp8,1,independent,decode,KV write,1.010703,67.055326,1.5072672974552386
+fp8,1,independent,decode,attention,11.614459,67.055326,17.320710662118024
+fp8,1,independent,decode,attention reduction,1.417708,67.055326,2.1142362353141047
+fp8,1,independent,decode,copy/fill kernel,0.036,67.055326,0.05368701063357741
+fp8,1,independent,decode,dense GEMM,45.243377,67.055326,67.47171283605421
+fp8,1,independent,decode,embedding/rope/index,1.448034,67.055326,2.15946157654949
+fp8,1,independent,decode,norm/fused norm,0.028063,67.055326,0.041850516094724524
+fp8,1,independent,decode,other elementwise,0.0136,67.055326,0.020281759572684802
+fp8,1,independent,decode,quantize/scale,6.059511,67.055326,9.036584208091092
+fp8,1,independent,decode,sample/select,0.035039,67.055326,0.052253865710831085
+fp8,1,independent,decode,unclassified kernel,0.110242,67.055326,0.16440453961852336
+fp8,1,independent,mixed,D2D,0.003745,100.420936,0.0037293020252270903
+fp8,1,independent,mixed,H2D,0.00512,100.420936,0.00509853841633183
+fp8,1,independent,mixed,KV write,1.58856,100.420936,1.5819012083297053
+fp8,1,independent,mixed,attention,7.399068,100.420936,7.3680532115335
+fp8,1,independent,mixed,attention reduction,0.150979,100.420936,0.15034613897643814
+fp8,1,independent,mixed,copy/fill kernel,0.073504,100.420936,0.07319589213946383
+fp8,1,independent,mixed,dense GEMM,76.127775,100.420936,75.80866902096989
+fp8,1,independent,mixed,embedding/rope/index,1.943529,100.420936,1.9353822792490203
+fp8,1,independent,mixed,norm/fused norm,0.073889,100.420936,0.07357927832897315
+fp8,1,independent,mixed,other elementwise,0.003136,100.420936,0.0031228547800032456
+fp8,1,independent,mixed,quantize/scale,13.006641,100.420936,12.952120860534501
+fp8,1,independent,mixed,sample/select,0.007712,100.420936,0.007679673489599818
+fp8,1,independent,mixed,unclassified kernel,0.037278,100.420936,0.03712174122734725
+fp8,1,independent,prefill,D2D,0.001248,87.293954,0.0014296522758036599
+fp8,1,independent,prefill,H2D,0.001856,87.293954,0.0021261495383746738
+fp8,1,independent,prefill,KV write,1.307052,87.293954,1.4972995724308695
+fp8,1,independent,prefill,attention,5.200172,87.293954,5.957081517925056
+fp8,1,independent,prefill,copy/fill kernel,0.051649,87.293954,0.059166755122582716
+fp8,1,independent,prefill,dense GEMM,67.459808,87.293954,77.27890066704963
+fp8,1,independent,prefill,embedding/rope/index,1.619599,87.293954,1.855339259807157
+fp8,1,independent,prefill,norm/fused norm,0.070496,87.293954,0.08075702470757597
+fp8,1,independent,prefill,other elementwise,0.000992,87.293954,0.0011363902705106015
+fp8,1,independent,prefill,quantize/scale,11.555834,87.293954,13.237840045600409
+fp8,1,independent,prefill,sample/select,0.002432,87.293954,0.002785989050284055
+fp8,1,independent,prefill,unclassified kernel,0.022816,87.293954,0.026136976221743834
+fp8,1,prefix_cold_768,decode,D2D,0.016896,66.374951,0.02545538602356181
+fp8,1,prefix_cold_768,decode,H2D,0.021377,66.374951,0.03220642678892524
+fp8,1,prefix_cold_768,decode,KV write,1.041163,66.374951,1.5686083143021832
+fp8,1,prefix_cold_768,decode,attention,10.360339,66.374951,15.608808509704211
+fp8,1,prefix_cold_768,decode,attention reduction,1.462292,66.374951,2.203078085888154
+fp8,1,prefix_cold_768,decode,copy/fill kernel,0.038241,66.374951,0.05761360185410909
+fp8,1,prefix_cold_768,decode,dense GEMM,45.533265,66.374951,68.60007324148533
+fp8,1,prefix_cold_768,decode,embedding/rope/index,1.486308,66.374951,2.2392604101508113
+fp8,1,prefix_cold_768,decode,norm/fused norm,0.029313,66.374951,0.04416274446665881
+fp8,1,prefix_cold_768,decode,other elementwise,0.010784,66.374951,0.016247092973371836
+fp8,1,prefix_cold_768,decode,quantize/scale,6.226653,66.374951,9.381028394280849
+fp8,1,prefix_cold_768,decode,sample/select,0.036896,66.374951,0.055587235009785546
+fp8,1,prefix_cold_768,decode,unclassified kernel,0.111424,66.374951,0.16787055707204968
+fp8,1,prefix_cold_768,prefill,D2D,0.00128,61.575832,0.0020787376449903265
+fp8,1,prefix_cold_768,prefill,H2D,0.001761,61.575832,0.002859888275646848
+fp8,1,prefix_cold_768,prefill,KV write,0.912938,61.575832,1.4826238969860772
+fp8,1,prefix_cold_768,prefill,attention,4.579169,61.575832,7.436633580525554
+fp8,1,prefix_cold_768,prefill,copy/fill kernel,0.050306,61.575832,0.08169763747569014
+fp8,1,prefix_cold_768,prefill,dense GEMM,46.968826,61.575832,76.27802089625034
+fp8,1,prefix_cold_768,prefill,embedding/rope/index,1.110286,61.575832,1.8031197694576016
+fp8,1,prefix_cold_768,prefill,norm/fused norm,0.047552,61.575832,0.07722510351139064
+fp8,1,prefix_cold_768,prefill,other elementwise,0.001056,61.575832,0.0017149585571170196
+fp8,1,prefix_cold_768,prefill,quantize/scale,7.878498,61.575832,12.794789358266405
+fp8,1,prefix_cold_768,prefill,sample/select,0.002592,61.575832,0.004209443731105412
+fp8,1,prefix_cold_768,prefill,unclassified kernel,0.021568,61.575832,0.03502672931808701
+fp8,1,prefix_hot_768,decode,D2D,0.016961,66.657111,0.02544514718017107
+fp8,1,prefix_hot_768,decode,H2D,0.022753,66.657111,0.03413439265317094
+fp8,1,prefix_hot_768,decode,KV write,1.044391,66.657111,1.5668110788659892
+fp8,1,prefix_hot_768,decode,attention,10.430376,66.657111,15.647806878398915
+fp8,1,prefix_hot_768,decode,attention reduction,1.483985,66.657111,2.2262966062240532
+fp8,1,prefix_hot_768,decode,copy/fill kernel,0.039265,66.657111,0.05890594328338052
+fp8,1,prefix_hot_768,decode,dense GEMM,45.610074,66.657111,68.42491868571982
+fp8,1,prefix_hot_768,decode,embedding/rope/index,1.507694,66.657111,2.2618652044490797
+fp8,1,prefix_hot_768,decode,norm/fused norm,0.029728,66.657111,0.04459839251059051
+fp8,1,prefix_hot_768,decode,other elementwise,0.01229,66.657111,0.018437642759524937
+fp8,1,prefix_hot_768,decode,quantize/scale,6.307559,66.657111,9.462694835364227
+fp8,1,prefix_hot_768,decode,sample/select,0.035969,66.657111,0.053961234533551866
+fp8,1,prefix_hot_768,decode,unclassified kernel,0.116066,66.657111,0.17412395805752817
+fp8,1,prefix_hot_768,prefill,D2D,0.00128,44.463491,0.0028787663118939534
+fp8,1,prefix_hot_768,prefill,H2D,0.001728,44.463491,0.0038863345210568374
+fp8,1,prefix_hot_768,prefill,KV write,0.649222,44.463491,1.4601237676097003
+fp8,1,prefix_hot_768,prefill,attention,3.937439,44.463491,8.855442772138607
+fp8,1,prefix_hot_768,prefill,attention reduction,0.414404,44.463491,0.9320095896203922
+fp8,1,prefix_hot_768,prefill,copy/fill kernel,0.006911,44.463491,0.015543089048046183
+fp8,1,prefix_hot_768,prefill,dense GEMM,32.896545,44.463491,73.98551994039335
+fp8,1,prefix_hot_768,prefill,embedding/rope/index,0.817609,44.463491,1.8388322230478933
+fp8,1,prefix_hot_768,prefill,norm/fused norm,0.033665,44.463491,0.07571380303899215
+fp8,1,prefix_hot_768,prefill,other elementwise,0.001056,44.463491,0.0023749822073125116
+fp8,1,prefix_hot_768,prefill,quantize/scale,5.679089,44.463491,12.772476637068376
+fp8,1,prefix_hot_768,prefill,sample/select,0.002528,44.463491,0.005685563465990558
+fp8,1,prefix_hot_768,prefill,unclassified kernel,0.022015,44.463491,0.04951253152839483
+fp8,1,agent_review,decode,D2D,0.019488,75.636772,0.025765245507833146
+fp8,1,agent_review,decode,H2D,0.027712,75.636772,0.036638263727066515
+fp8,1,agent_review,decode,KV write,1.176423,75.636772,1.5553585496747535
+fp8,1,agent_review,decode,attention,4.942661,75.636772,6.534732867764372
+fp8,1,agent_review,decode,attention reduction,1.269204,75.636772,1.6780250748934658
+fp8,1,agent_review,decode,copy/fill kernel,0.042496,75.636772,0.05618431204335373
+fp8,1,agent_review,decode,dense GEMM,59.279474,75.636772,78.3738814237075
+fp8,1,agent_review,decode,embedding/rope/index,1.602644,75.636772,2.11886884860713
+fp8,1,agent_review,decode,norm/fused norm,0.032674,75.636772,0.043198564846209986
+fp8,1,agent_review,decode,other elementwise,0.014239,75.636772,0.018825499321943565
+fp8,1,agent_review,decode,quantize/scale,7.071261,75.636772,9.348972481268767
+fp8,1,agent_review,decode,sample/select,0.037761,75.636772,0.04992412949616623
+fp8,1,agent_review,decode,unclassified kernel,0.120735,75.636772,0.15962473914143244
+fp8,1,agent_review,prefill,D2D,0.00128,7.183604,0.017818354129765505
+fp8,1,agent_review,prefill,H2D,0.001856,7.183604,0.025836613488159983
+fp8,1,agent_review,prefill,KV write,0.106143,7.183604,1.4775730956216406
+fp8,1,agent_review,prefill,attention,0.468706,7.183604,6.524663664645211
+fp8,1,agent_review,prefill,copy/fill kernel,0.042047,7.183604,0.585319012573633
+fp8,1,agent_review,prefill,dense GEMM,5.586861,7.183604,77.77239669669987
+fp8,1,agent_review,prefill,embedding/rope/index,0.158946,7.183604,2.212621965241959
+fp8,1,agent_review,prefill,norm/fused norm,0.003937,7.183604,0.05480535953819281
+fp8,1,agent_review,prefill,other elementwise,0.001056,7.183604,0.01470014215705654
+fp8,1,agent_review,prefill,quantize/scale,0.786403,7.183604,10.947193080242174
+fp8,1,agent_review,prefill,sample/select,0.002272,7.183604,0.03162757858033377
+fp8,1,agent_review,prefill,unclassified kernel,0.024097,7.183604,0.3354444370819995
+fp8,1,agent_summary,decode,D2D,0.019519,75.583585,0.02582439030908629
+fp8,1,agent_summary,decode,H2D,0.028771,75.583585,0.03806514337736163
+fp8,1,agent_summary,decode,KV write,1.173185,75.583585,1.5521690324691533
+fp8,1,agent_summary,decode,attention,4.938478,75.583585,6.533796987798342
+fp8,1,agent_summary,decode,attention reduction,1.265771,75.583585,1.6746638836990861
+fp8,1,agent_summary,decode,copy/fill kernel,0.038814,75.583585,0.051352419973199205
+fp8,1,agent_summary,decode,dense GEMM,59.267727,75.583585,78.41349017779456
+fp8,1,agent_summary,decode,embedding/rope/index,1.590025,75.583585,2.1036644398383593
+fp8,1,agent_summary,decode,norm/fused norm,0.0328,75.583585,0.04339566587110151
+fp8,1,agent_summary,decode,other elementwise,0.014945,75.583585,0.019772811781817442
+fp8,1,agent_summary,decode,quantize/scale,7.05605,75.583585,9.33542646859103
+fp8,1,agent_summary,decode,sample/select,0.037664,75.583585,0.04983092559052339
+fp8,1,agent_summary,decode,unclassified kernel,0.119836,75.583585,0.15854765290638173
+fp8,1,agent_summary,prefill,D2D,0.00128,7.128059,0.01795720265502853
+fp8,1,agent_summary,prefill,H2D,0.001728,7.128059,0.024242223584288514
+fp8,1,agent_summary,prefill,KV write,0.106851,7.128059,1.4990195788222291
+fp8,1,agent_summary,prefill,attention,0.473283,7.128059,6.639717768890521
+fp8,1,agent_summary,prefill,copy/fill kernel,0.041566,7.128059,0.583132098092903
+fp8,1,agent_summary,prefill,dense GEMM,5.465392,7.128059,76.67433729154038
+fp8,1,agent_summary,prefill,embedding/rope/index,0.165283,7.128059,2.3187658800242814
+fp8,1,agent_summary,prefill,norm/fused norm,0.004448,7.128059,0.06240127922622414
+fp8,1,agent_summary,prefill,other elementwise,0.001024,7.128059,0.014365762124022822
+fp8,1,agent_summary,prefill,quantize/scale,0.847843,7.128059,11.894444195818245
+fp8,1,agent_summary,prefill,sample/select,0.002272,7.128059,0.031874034712675636
+fp8,1,agent_summary,prefill,unclassified kernel,0.017089,7.128059,0.2397426845092051
+fp8,2,independent,decode,D2D,0.016832,67.509135,0.024932922040846767
+fp8,2,independent,decode,H2D,0.023519,67.509135,0.03483824818670836
+fp8,2,independent,decode,KV write,1.028361,67.509135,1.5232916256444406
+fp8,2,independent,decode,attention,11.735674,67.509135,17.383831091895935
+fp8,2,independent,decode,attention reduction,1.444471,67.509135,2.1396674687062722
+fp8,2,independent,decode,copy/fill kernel,0.035711,67.509135,0.05289802631895669
+fp8,2,independent,decode,dense GEMM,45.390709,67.509135,67.23639548929194
+fp8,2,independent,decode,embedding/rope/index,1.475685,67.509135,2.1859041743017444
+fp8,2,independent,decode,norm/fused norm,0.02912,67.509135,0.043134903150514374
+fp8,2,independent,decode,other elementwise,0.01152,67.509135,0.017064357290313376
+fp8,2,independent,decode,quantize/scale,6.168761,67.509135,9.137668554040872
+fp8,2,independent,decode,sample/select,0.035648,67.509135,0.05280470561502529
+fp8,2,independent,decode,unclassified kernel,0.113124,67.509135,0.16756843351644188
+fp8,2,independent,mixed,D2D,0.003744,101.042646,0.0037053661480717756
+fp8,2,independent,mixed,H2D,0.005376,101.042646,0.005320525751077421
+fp8,2,independent,mixed,KV write,1.601578,101.042646,1.585051523690304
+fp8,2,independent,mixed,attention,7.395526,101.042646,7.3192125233933405
+fp8,2,independent,mixed,attention reduction,0.150081,101.042646,0.14853233356537396
+fp8,2,independent,mixed,copy/fill kernel,0.073823,101.042646,0.07306123000777315
+fp8,2,independent,mixed,dense GEMM,76.670374,101.042646,75.87922232361176
+fp8,2,independent,mixed,embedding/rope/index,1.954296,101.042646,1.9341298722521578
+fp8,2,independent,mixed,norm/fused norm,0.074464,101.042646,0.07369561561164976
+fp8,2,independent,mixed,other elementwise,0.003136,101.042646,0.0031036400214618292
+fp8,2,independent,mixed,quantize/scale,13.069255,101.042646,12.93439504741394
+fp8,2,independent,mixed,sample/select,0.007424,101.042646,0.00734739270386882
+fp8,2,independent,mixed,unclassified kernel,0.033569,101.042646,0.03322260582922581
+fp8,2,independent,prefill,D2D,0.001472,86.964425,0.0016926461596221674
+fp8,2,independent,prefill,H2D,0.001824,86.964425,0.0020974093717057293
+fp8,2,independent,prefill,KV write,1.292906,86.964425,1.486706776937811
+fp8,2,independent,prefill,attention,5.198068,86.964425,5.977234944059022
+fp8,2,independent,prefill,copy/fill kernel,0.051426,86.964425,0.059134525410821724
+fp8,2,independent,prefill,dense GEMM,67.104327,86.964425,77.16296290120931
+fp8,2,independent,prefill,embedding/rope/index,1.626382,86.964425,1.8701693249854754
+fp8,2,independent,prefill,norm/fused norm,0.07056,86.964425,0.08113662569493216
+fp8,2,independent,prefill,other elementwise,0.001088,86.964425,0.0012510862918946454
+fp8,2,independent,prefill,quantize/scale,11.587282,86.964425,13.324163300108061
+fp8,2,independent,prefill,sample/select,0.002465,86.964425,0.002834492380073806
+fp8,2,independent,prefill,unclassified kernel,0.026625,86.964425,0.030615967391263727
+fp8,2,prefix_hot_768,decode,D2D,0.01664,65.589766,0.025369811503825154
+fp8,2,prefix_hot_768,decode,H2D,0.023391,65.589766,0.035662575774397486
+fp8,2,prefix_hot_768,decode,KV write,1.003405,65.589766,1.5298194538458942
+fp8,2,prefix_hot_768,decode,attention,10.107275,65.589766,15.409835430728629
+fp8,2,prefix_hot_768,decode,attention reduction,1.420915,65.589766,2.1663669298652475
+fp8,2,prefix_hot_768,decode,copy/fill kernel,0.03651,65.589766,0.055664171755087526
+fp8,2,prefix_hot_768,decode,dense GEMM,45.294065,65.589766,69.05660404399065
+fp8,2,prefix_hot_768,decode,embedding/rope/index,1.444162,65.589766,2.201809959193939
+fp8,2,prefix_hot_768,decode,norm/fused norm,0.028451,65.589766,0.0433771939360174
+fp8,2,prefix_hot_768,decode,other elementwise,0.011264,65.589766,0.017173410864127797
+fp8,2,prefix_hot_768,decode,quantize/scale,6.059146,65.589766,9.237944224408423
+fp8,2,prefix_hot_768,decode,sample/select,0.03456,65.589766,0.052691146969483016
+fp8,2,prefix_hot_768,decode,unclassified kernel,0.109982,65.589766,0.16768164716428474
+fp8,2,prefix_hot_768,prefill,D2D,0.001344,44.760074,0.0030026760009378
+fp8,2,prefix_hot_768,prefill,H2D,0.001792,44.760074,0.0040035680012504
+fp8,2,prefix_hot_768,prefill,KV write,0.668997,44.760074,1.4946288962793046
+fp8,2,prefix_hot_768,prefill,attention,4.132457,44.760074,9.232462394945996
+fp8,2,prefix_hot_768,prefill,attention reduction,0.437539,44.760074,0.977520725278515
+fp8,2,prefix_hot_768,prefill,copy/fill kernel,0.007008,44.760074,0.015656810576318528
+fp8,2,prefix_hot_768,prefill,dense GEMM,32.8521,44.760074,73.39599125774457
+fp8,2,prefix_hot_768,prefill,embedding/rope/index,0.831495,44.760074,1.8576711915176904
+fp8,2,prefix_hot_768,prefill,norm/fused norm,0.034048,44.760074,0.0760677920237576
+fp8,2,prefix_hot_768,prefill,other elementwise,0.001216,44.760074,0.002716706857991343
+fp8,2,prefix_hot_768,prefill,quantize/scale,5.766831,44.760074,12.88387280146141
+fp8,2,prefix_hot_768,prefill,sample/select,0.002624,44.760074,0.005862367430402371
+fp8,2,prefix_hot_768,prefill,unclassified kernel,0.022623,44.760074,0.05054281188185703
+fp8,2,prefix_cold_768,decode,D2D,0.017311,66.82733,0.025904072480525557
+fp8,2,prefix_cold_768,decode,H2D,0.024513,66.82733,0.036681100382134076
+fp8,2,prefix_cold_768,decode,KV write,1.053872,66.82733,1.5770074907975524
+fp8,2,prefix_cold_768,decode,attention,10.500516,66.82733,15.71290668054522
+fp8,2,prefix_cold_768,decode,attention reduction,1.497361,66.82733,2.240641665617944
+fp8,2,prefix_cold_768,decode,copy/fill kernel,0.03776,66.82733,0.0565038285982696
+fp8,2,prefix_cold_768,decode,dense GEMM,45.661459,66.82733,68.3275225869416
+fp8,2,prefix_cold_768,decode,embedding/rope/index,1.516709,66.82733,2.269593892199494
+fp8,2,prefix_cold_768,decode,norm/fused norm,0.029439,66.82733,0.04405233607268164
+fp8,2,prefix_cold_768,decode,other elementwise,0.011584,66.82733,0.017334225383536944
+fp8,2,prefix_cold_768,decode,quantize/scale,6.32551,66.82733,9.465453729783908
+fp8,2,prefix_cold_768,decode,sample/select,0.036768,66.82733,0.055019405982552345
+fp8,2,prefix_cold_768,decode,unclassified kernel,0.114528,66.82733,0.1713789852145821
+fp8,2,prefix_cold_768,prefill,D2D,0.001312,62.190007,0.0021096636956480807
+fp8,2,prefix_cold_768,prefill,H2D,0.00176,62.190007,0.0028300366648937665
+fp8,2,prefix_cold_768,prefill,KV write,0.924708,62.190007,1.486907695636696
+fp8,2,prefix_cold_768,prefill,attention,4.517747,62.190007,7.264425939041943
+fp8,2,prefix_cold_768,prefill,copy/fill kernel,0.050047,62.190007,0.08047434373178315
+fp8,2,prefix_cold_768,prefill,dense GEMM,47.593731,62.190007,76.52954758471084
+fp8,2,prefix_cold_768,prefill,embedding/rope/index,1.111179,62.190007,1.786748472306813
+fp8,2,prefix_cold_768,prefill,norm/fused norm,0.04752,62.190007,0.0764109899521317
+fp8,2,prefix_cold_768,prefill,other elementwise,0.001056,62.190007,0.00169802199893626
+fp8,2,prefix_cold_768,prefill,quantize/scale,7.914867,62.190007,12.726911254407803
+fp8,2,prefix_cold_768,prefill,sample/select,0.00256,62.190007,0.004116416967118206
+fp8,2,prefix_cold_768,prefill,unclassified kernel,0.02352,62.190007,0.03781958088539852
+fp8,2,agent_review,decode,D2D,0.019391,75.572569,0.02565878103204352
+fp8,2,agent_review,decode,H2D,0.021758,75.572569,0.02879086987237393
+fp8,2,agent_review,decode,KV write,1.180917,75.572569,1.5626265133318413
+fp8,2,agent_review,decode,attention,4.933833,75.572569,6.528602990855055
+fp8,2,agent_review,decode,attention reduction,1.271572,75.572569,1.682584060361902
+fp8,2,agent_review,decode,copy/fill kernel,0.040477,75.572569,0.053560439370534035
+fp8,2,agent_review,decode,dense GEMM,59.23949,75.572569,78.38755620442122
+fp8,2,agent_review,decode,embedding/rope/index,1.60271,75.572569,2.1207562759974454
+fp8,2,agent_review,decode,norm/fused norm,0.03264,75.572569,0.04319027450290859
+fp8,2,agent_review,decode,other elementwise,0.010015,75.572569,0.01325216296405115
+fp8,2,agent_review,decode,quantize/scale,7.061424,75.572569,9.343898313156458
+fp8,2,agent_review,decode,sample/select,0.037793,75.572569,0.050008886160797315
+fp8,2,agent_review,decode,unclassified kernel,0.120549,75.572569,0.15951422797338013
+fp8,2,agent_review,prefill,D2D,0.001409,7.155174,0.019692043827305945
+fp8,2,agent_review,prefill,H2D,0.001824,7.155174,0.0254920425415231
+fp8,2,agent_review,prefill,KV write,0.107907,7.155174,1.508097497000073
+fp8,2,agent_review,prefill,attention,0.478181,7.155174,6.683010084730294
+fp8,2,agent_review,prefill,copy/fill kernel,0.042434,7.155174,0.5930533625038329
+fp8,2,agent_review,prefill,dense GEMM,5.573527,7.155174,77.89505887627611
+fp8,2,agent_review,prefill,embedding/rope/index,0.160127,7.155174,2.2379190219553013
+fp8,2,agent_review,prefill,norm/fused norm,0.003904,7.155174,0.05456191561518979
+fp8,2,agent_review,prefill,other elementwise,0.001088,7.155174,0.01520577976161027
+fp8,2,agent_review,prefill,quantize/scale,0.759173,7.155174,10.610126322574406
+fp8,2,agent_review,prefill,sample/select,0.002304,7.155174,0.03220047478929233
+fp8,2,agent_review,prefill,unclassified kernel,0.023296,7.155174,0.32558257842506694
+fp8,2,agent_summary,decode,D2D,0.019296,75.491511,0.025560489841036562
+fp8,2,agent_summary,decode,H2D,0.024066,75.491511,0.03187908107972564
+fp8,2,agent_summary,decode,KV write,1.175083,75.491511,1.5565763414114204
+fp8,2,agent_summary,decode,attention,4.919475,75.491511,6.51659363395177
+fp8,2,agent_summary,decode,attention reduction,1.264819,75.491511,1.6754453358338528
+fp8,2,agent_summary,decode,copy/fill kernel,0.039552,75.491511,0.05239264584331873
+fp8,2,agent_summary,decode,dense GEMM,59.202175,75.491511,78.42229439545858
+fp8,2,agent_summary,decode,embedding/rope/index,1.595244,75.491511,2.113143555968829
+fp8,2,agent_summary,decode,norm/fused norm,0.032639,75.491511,0.043235324830099106
+fp8,2,agent_summary,decode,other elementwise,0.01088,75.491511,0.014412216494116802
+fp8,2,agent_summary,decode,quantize/scale,7.044186,75.491511,9.331096843458333
+fp8,2,agent_summary,decode,sample/select,0.044161,75.491511,0.058497968069548906
+fp8,2,agent_summary,decode,unclassified kernel,0.119935,75.491511,0.1588721677593657
+fp8,2,agent_summary,prefill,D2D,0.00128,7.049792,0.018156564051818834
+fp8,2,agent_summary,prefill,H2D,0.00176,7.049792,0.024965275571250896
+fp8,2,agent_summary,prefill,KV write,0.106722,7.049792,1.5138318974517262
+fp8,2,agent_summary,prefill,attention,0.472645,7.049792,6.704382200212431
+fp8,2,agent_summary,prefill,copy/fill kernel,0.041568,7.049792,0.5896344175828167
+fp8,2,agent_summary,prefill,dense GEMM,5.405997,7.049792,76.68307093315661
+fp8,2,agent_summary,prefill,embedding/rope/index,0.166493,7.049792,2.361672514593338
+fp8,2,agent_summary,prefill,norm/fused norm,0.004608,7.049792,0.0653636305865478
+fp8,2,agent_summary,prefill,other elementwise,0.001024,7.049792,0.014525251241455067
+fp8,2,agent_summary,prefill,quantize/scale,0.828431,7.049792,11.751141026572132
+fp8,2,agent_summary,prefill,sample/select,0.002336,7.049792,0.03313572939456937
+fp8,2,agent_summary,prefill,unclassified kernel,0.016928,7.049792,0.24012055958530407
+granite,0,independent,decode,D2D,0.014336,26.406966,0.054288705487786824
+granite,0,independent,decode,H2D,0.0184,26.406966,0.06967858405240496
+granite,0,independent,decode,KV write,0.644713,26.406966,2.4414504869662044
+granite,0,independent,decode,activation,0.493508,26.406966,1.8688553618768624
+granite,0,independent,decode,attention,4.672545,26.406966,17.69436519136655
+granite,0,independent,decode,attention reduction,0.848616,26.406966,3.2136065915334613
+granite,0,independent,decode,copy/fill kernel,0.055551,26.406966,0.21036494688560586
+granite,0,independent,decode,dense GEMM,3.765839,26.406966,14.260778765724165
+granite,0,independent,decode,embedding/rope/index,0.924546,26.406966,3.5011443571366736
+granite,0,independent,decode,expert GEMM,10.678088,26.406966,40.43663327320526
+granite,0,independent,decode,norm/fused norm,1.085202,26.406966,4.109529281023803
+granite,0,independent,decode,other elementwise,0.00928,26.406966,0.03514224239164772
+granite,0,independent,decode,route/align,1.510789,26.406966,5.721175995758089
+granite,0,independent,decode,router/combine,1.563473,26.406966,5.9206839589220515
+granite,0,independent,decode,sample/select,0.031136,26.406966,0.117908282231287
+granite,0,independent,decode,unclassified kernel,0.090944,26.406966,0.34439397543814765
+granite,0,independent,mixed,D2D,0.002304,18.642221,0.012359042412382087
+granite,0,independent,mixed,H2D,0.003648,18.642221,0.019568483819604972
+granite,0,independent,mixed,KV write,0.732419,18.642221,3.9288183527059357
+granite,0,independent,mixed,activation,1.217544,18.642221,6.531110214818288
+granite,0,independent,mixed,attention,2.128169,18.642221,11.415855439113184
+granite,0,independent,mixed,attention reduction,0.323844,18.642221,1.7371535290778926
+granite,0,independent,mixed,copy/fill kernel,0.0144,18.642221,0.07724401507738804
+granite,0,independent,mixed,dense GEMM,1.751496,18.642221,9.395318293887836
+granite,0,independent,mixed,embedding/rope/index,0.405632,18.642221,2.175878078046602
+granite,0,independent,mixed,expert GEMM,9.282235,18.642221,49.791465298045765
+granite,0,independent,mixed,norm/fused norm,0.719465,18.642221,3.8593309241425686
+granite,0,independent,mixed,other elementwise,0.002016,18.642221,0.010814162110834327
+granite,0,independent,mixed,route/align,0.732099,18.642221,3.9271018190375493
+granite,0,independent,mixed,router/combine,1.294374,18.642221,6.943239220262435
+granite,0,independent,mixed,sample/select,0.005632,18.642221,0.030210992563600658
+granite,0,independent,mixed,unclassified kernel,0.026944,18.642221,0.14453213487813496
+granite,0,independent,prefill,D2D,0.00128,15.621464,0.00819385430200396
+granite,0,independent,prefill,H2D,0.001792,15.621464,0.011471396022805546
+granite,0,independent,prefill,KV write,0.656835,15.621464,4.204695539419353
+granite,0,independent,prefill,activation,1.154855,15.621464,7.392745007766237
+granite,0,independent,prefill,attention,1.333482,15.621464,8.53621657995691
+granite,0,independent,prefill,attention reduction,0.14368,15.621464,0.9197601453999446
+granite,0,independent,prefill,copy/fill kernel,0.006465,15.621464,0.041385365673793445
+granite,0,independent,prefill,dense GEMM,1.398474,15.621464,8.952259532141161
+granite,0,independent,prefill,embedding/rope/index,0.311676,15.621464,1.9951779167432706
+granite,0,independent,prefill,expert GEMM,8.230128,15.621464,52.68474196784629
+granite,0,independent,prefill,norm/fused norm,0.636549,15.621464,4.074835751629937
+granite,0,independent,prefill,other elementwise,0.001024,15.621464,0.006555083441603169
+granite,0,independent,prefill,route/align,0.567746,15.621464,3.6343968785512035
+granite,0,independent,prefill,router/combine,1.150501,15.621464,7.364873100242077
+granite,0,independent,prefill,sample/select,0.002433,15.621464,0.015574724622480966
+granite,0,independent,prefill,unclassified kernel,0.024544,15.621464,0.15711715624092595
+granite,0,prefix_cold_768,decode,D2D,0.014336,27.944189,0.051302258226209395
+granite,0,prefix_cold_768,decode,H2D,0.018785,27.944189,0.06722327851418411
+granite,0,prefix_cold_768,decode,KV write,0.649861,27.944189,2.3255675804368487
+granite,0,prefix_cold_768,decode,activation,0.495744,27.944189,1.7740504116974016
+granite,0,prefix_cold_768,decode,attention,4.437496,27.944189,15.879852516027572
+granite,0,prefix_cold_768,decode,attention reduction,0.855528,27.944189,3.0615595965229123
+granite,0,prefix_cold_768,decode,copy/fill kernel,0.031425,27.944189,0.11245629636988212
+granite,0,prefix_cold_768,decode,dense GEMM,3.762971,27.944189,13.466023293787485
+granite,0,prefix_cold_768,decode,embedding/rope/index,0.933317,27.944189,3.3399323200970334
+granite,0,prefix_cold_768,decode,expert GEMM,12.298593,27.944189,44.011271896278686
+granite,0,prefix_cold_768,decode,norm/fused norm,1.087107,27.944189,3.8902792992131565
+granite,0,prefix_cold_768,decode,other elementwise,0.007712,27.944189,0.027597866590438534
+granite,0,prefix_cold_768,decode,route/align,1.663208,27.944189,5.951892180517388
+granite,0,prefix_cold_768,decode,router/combine,1.565228,27.944189,5.601264720904944
+granite,0,prefix_cold_768,decode,sample/select,0.031681,27.944189,0.11337240812392158
+granite,0,prefix_cold_768,decode,unclassified kernel,0.091197,27.944189,0.3263540766919376
+granite,0,prefix_cold_768,prefill,D2D,0.00128,11.726771,0.01091519566639444
+granite,0,prefix_cold_768,prefill,H2D,0.00176,11.726771,0.015008394041292356
+granite,0,prefix_cold_768,prefill,KV write,0.421859,11.726771,3.5974011942417907
+granite,0,prefix_cold_768,prefill,activation,0.775942,11.726771,6.616842777947996
+granite,0,prefix_cold_768,prefill,attention,1.249994,11.726771,10.659319602983635
+granite,0,prefix_cold_768,prefill,attention reduction,0.15341,11.726771,1.3082032556106025
+granite,0,prefix_cold_768,prefill,copy/fill kernel,0.006945,11.726771,0.05922346398680421
+granite,0,prefix_cold_768,prefill,dense GEMM,1.197736,11.726771,10.213689684909852
+granite,0,prefix_cold_768,prefill,embedding/rope/index,0.233439,11.726771,1.9906502821620717
+granite,0,prefix_cold_768,prefill,expert GEMM,5.996808,11.726771,51.13775991703087
+granite,0,prefix_cold_768,prefill,norm/fused norm,0.438755,11.726771,3.7414817770381976
+granite,0,prefix_cold_768,prefill,other elementwise,0.001024,11.726771,0.008732156533115553
+granite,0,prefix_cold_768,prefill,route/align,0.435493,11.726771,3.7136650830821205
+granite,0,prefix_cold_768,prefill,router/combine,0.787558,11.726771,6.715898178620526
+granite,0,prefix_cold_768,prefill,sample/select,0.002496,11.726771,0.02128463154946916
+granite,0,prefix_cold_768,prefill,unclassified kernel,0.022272,11.726771,0.18992440459526327
+granite,0,prefix_hot_768,decode,D2D,0.014208,27.923731,0.050881452768614624
+granite,0,prefix_hot_768,decode,H2D,0.019744,27.923731,0.07070688368971897
+granite,0,prefix_hot_768,decode,KV write,0.652713,27.923731,2.337484915608161
+granite,0,prefix_hot_768,decode,activation,0.495775,27.923731,1.7754611659881696
+granite,0,prefix_hot_768,decode,attention,4.465179,27.923731,15.990624605286449
+granite,0,prefix_hot_768,decode,attention reduction,0.856422,27.923731,3.0670041908081696
+granite,0,prefix_hot_768,decode,copy/fill kernel,0.028383,27.923731,0.10164472648730215
+granite,0,prefix_hot_768,decode,dense GEMM,3.769821,27.923731,13.50042012652249
+granite,0,prefix_hot_768,decode,embedding/rope/index,0.935428,27.923731,3.3499391610669793
+granite,0,prefix_hot_768,decode,expert GEMM,12.225865,27.923731,43.78306394657648
+granite,0,prefix_hot_768,decode,norm/fused norm,1.089578,27.923731,3.901978571559796
+granite,0,prefix_hot_768,decode,other elementwise,0.011136,27.923731,0.039880057575400654
+granite,0,prefix_hot_768,decode,route/align,1.668419,27.923731,5.9749143121311405
+granite,0,prefix_hot_768,decode,router/combine,1.568918,27.923731,5.618582989500937
+granite,0,prefix_hot_768,decode,sample/select,0.031296,27.923731,0.11207671353086734
+granite,0,prefix_hot_768,decode,unclassified kernel,0.090846,27.923731,0.3253361808993218
+granite,0,prefix_hot_768,prefill,D2D,0.00128,9.099417,0.014066835270875046
+granite,0,prefix_hot_768,prefill,H2D,0.00176,9.099417,0.01934189849745319
+granite,0,prefix_hot_768,prefill,KV write,0.317412,9.099417,3.488267435155461
+granite,0,prefix_hot_768,prefill,activation,0.537572,9.099417,5.907763101745969
+granite,0,prefix_hot_768,prefill,attention,1.124453,9.099417,12.357418063157233
+granite,0,prefix_hot_768,prefill,attention reduction,0.08096,9.099417,0.8897273308828467
+granite,0,prefix_hot_768,prefill,copy/fill kernel,0.00672,9.099417,0.073850885172094
+granite,0,prefix_hot_768,prefill,dense GEMM,0.843207,9.099417,9.266604662694323
+granite,0,prefix_hot_768,prefill,embedding/rope/index,0.18829,9.099417,2.06925344777583
+granite,0,prefix_hot_768,prefill,expert GEMM,4.707547,9.099417,51.734600139767196
+granite,0,prefix_hot_768,prefill,norm/fused norm,0.356612,9.099417,3.9190642653260093
+granite,0,prefix_hot_768,prefill,other elementwise,0.001024,9.099417,0.011253468216700037
+granite,0,prefix_hot_768,prefill,route/align,0.345828,9.099417,3.800551178168887
+granite,0,prefix_hot_768,prefill,router/combine,0.56384,9.099417,6.196440936820458
+granite,0,prefix_hot_768,prefill,sample/select,0.002464,9.099417,0.027078657896434464
+granite,0,prefix_hot_768,prefill,unclassified kernel,0.020448,9.099417,0.22471769345222886
+granite,0,agent_review,decode,D2D,0.019295,23.210045,0.08313210939487622
+granite,0,agent_review,decode,H2D,0.026369,23.210045,0.1136102924401913
+granite,0,agent_review,decode,KV write,0.795366,23.210045,3.4268180005682884
+granite,0,agent_review,decode,activation,0.656471,23.210045,2.8283917588268355
+granite,0,agent_review,decode,attention,2.531499,23.210045,10.906911210210923
+granite,0,agent_review,decode,attention reduction,0.967656,23.210045,4.169125910785611
+granite,0,agent_review,decode,copy/fill kernel,0.415969,23.210045,1.792193853997267
+granite,0,agent_review,decode,dense GEMM,5.124007,23.210045,22.076678438150378
+granite,0,agent_review,decode,embedding/rope/index,1.191109,23.210045,5.131868550879587
+granite,0,agent_review,decode,expert GEMM,7.891604,23.210045,34.00081301005664
+granite,0,agent_review,decode,norm/fused norm,1.401005,23.210045,6.036201136189094
+granite,0,agent_review,decode,other elementwise,0.012064,23.210045,0.05197749508887208
+granite,0,agent_review,decode,router/combine,2.017021,23.210045,8.690293362205889
+granite,0,agent_review,decode,sample/select,0.041056,23.210045,0.176888928909875
+granite,0,agent_review,decode,unclassified kernel,0.119554,23.210045,0.5150959422956741
+granite,0,agent_review,prefill,D2D,0.00128,3.42844,0.037334764499305804
+granite,0,agent_review,prefill,H2D,0.00176,3.42844,0.05133530118654549
+granite,0,agent_review,prefill,KV write,0.075617,3.42844,2.2055803805812557
+granite,0,agent_review,prefill,activation,0.093791,3.42844,2.7356757009018677
+granite,0,agent_review,prefill,attention,0.390371,3.42844,11.386257306530084
+granite,0,agent_review,prefill,copy/fill kernel,0.032929,3.42844,0.960465984529407
+granite,0,agent_review,prefill,dense GEMM,0.399171,3.42844,11.642933812462811
+granite,0,agent_review,prefill,embedding/rope/index,0.096322,3.42844,2.809499364142292
+granite,0,agent_review,prefill,expert GEMM,1.901934,3.42844,55.47520154939273
+granite,0,agent_review,prefill,norm/fused norm,0.114879,3.42844,3.350765946027931
+granite,0,agent_review,prefill,other elementwise,0.001056,3.42844,0.03080118071192729
+granite,0,agent_review,prefill,route/align,0.139969,3.42844,4.082585665783855
+granite,0,agent_review,prefill,router/combine,0.159073,3.42844,4.639807025935994
+granite,0,agent_review,prefill,sample/select,0.002368,3.42844,0.06906931432371574
+granite,0,agent_review,prefill,unclassified kernel,0.01792,3.42844,0.5226867029902813
+granite,0,agent_summary,decode,D2D,0.019424,23.228947,0.08361980420378073
+granite,0,agent_summary,decode,H2D,0.024864,23.228947,0.10703885974684949
+granite,0,agent_summary,decode,KV write,0.791687,23.228947,3.4081915120818866
+granite,0,agent_summary,decode,activation,0.655367,23.228947,2.8213375320026346
+granite,0,agent_summary,decode,attention,2.555593,23.228947,11.00176000229369
+granite,0,agent_summary,decode,attention reduction,0.967172,23.228947,4.163649777150897
+granite,0,agent_summary,decode,copy/fill kernel,0.417602,23.228947,1.79776552075305
+granite,0,agent_summary,decode,dense GEMM,5.125787,23.228947,22.066376921863913
+granite,0,agent_summary,decode,embedding/rope/index,1.186891,23.228947,5.109534237604485
+granite,0,agent_summary,decode,expert GEMM,7.892852,23.228947,33.97851826860684
+granite,0,agent_summary,decode,norm/fused norm,1.399544,23.228947,6.024999755692757
+granite,0,agent_summary,decode,other elementwise,0.011488,23.228947,0.04945553494095105
+granite,0,agent_summary,decode,router/combine,2.020649,23.228947,8.698840287508512
+granite,0,agent_summary,decode,sample/select,0.040769,23.228947,0.17550946239620763
+granite,0,agent_summary,decode,unclassified kernel,0.119258,23.228947,0.5134025231535463
+granite,0,agent_summary,prefill,D2D,0.00112,3.64021,0.03076745572370825
+granite,0,agent_summary,prefill,H2D,0.001696,3.64021,0.04659071866732963
+granite,0,agent_summary,prefill,KV write,0.082304,3.64021,2.260968460610789
+granite,0,agent_summary,prefill,activation,0.106847,3.64021,2.935187805099156
+granite,0,agent_summary,prefill,attention,0.4288,3.64021,11.779540191362587
+granite,0,agent_summary,prefill,copy/fill kernel,0.032574,3.64021,0.8948384845929218
+granite,0,agent_summary,prefill,dense GEMM,0.409346,3.64021,11.245120473818819
+granite,0,agent_summary,prefill,embedding/rope/index,0.09952,3.64021,2.7339082085923616
+granite,0,agent_summary,prefill,expert GEMM,2.022383,3.64021,55.55676732935737
+granite,0,agent_summary,prefill,norm/fused norm,0.120131,3.64021,3.3001118067364246
+granite,0,agent_summary,prefill,other elementwise,0.001056,3.64021,0.029009315396639205
+granite,0,agent_summary,prefill,route/align,0.149536,3.64021,4.107894874196818
+granite,0,agent_summary,prefill,router/combine,0.165889,3.64021,4.557127198705569
+granite,0,agent_summary,prefill,sample/select,0.002016,3.64021,0.055381420302674844
+granite,0,agent_summary,prefill,unclassified kernel,0.016992,3.64021,0.46678625683683084
+granite,1,independent,decode,D2D,0.014079,26.536045,0.05305613553187749
+granite,1,independent,decode,H2D,0.016866,26.536045,0.06355883101645328
+granite,1,independent,decode,KV write,0.649028,26.536045,2.4458354664381976
+granite,1,independent,decode,activation,0.499298,26.536045,1.8815840868524303
+granite,1,independent,decode,attention,4.701609,26.536045,17.717821174933945
+granite,1,independent,decode,attention reduction,0.857925,26.536045,3.2330552650178275
+granite,1,independent,decode,copy/fill kernel,0.054947,26.536045,0.20706552163293362
+granite,1,independent,decode,dense GEMM,3.783169,26.536045,14.256717608068572
+granite,1,independent,decode,embedding/rope/index,0.930823,26.536045,3.507768395780155
+granite,1,independent,decode,expert GEMM,10.69818,26.536045,40.315653670318994
+granite,1,independent,decode,norm/fused norm,1.093812,26.536045,4.12198577444378
+granite,1,independent,decode,other elementwise,0.008097,26.536045,0.030513213253896727
+granite,1,independent,decode,route/align,1.527398,26.536045,5.755936877556546
+granite,1,independent,decode,router/combine,1.578448,26.536045,5.948316714114707
+granite,1,independent,decode,sample/select,0.030591,26.536045,0.11528093203037604
+granite,1,independent,decode,unclassified kernel,0.091775,26.536045,0.3458503330093087
+granite,1,independent,mixed,D2D,0.002208,18.709898,0.011801240177792525
+granite,1,independent,mixed,H2D,0.003712,18.709898,0.019839766095999026
+granite,1,independent,mixed,KV write,0.734305,18.709898,3.9246873499791395
+granite,1,independent,mixed,activation,1.218488,18.709898,6.512531495361439
+granite,1,independent,mixed,attention,2.129343,18.709898,11.380837030752385
+granite,1,independent,mixed,attention reduction,0.327233,18.709898,1.7489833456066943
+granite,1,independent,mixed,copy/fill kernel,0.014241,18.709898,0.07611479228801782
+granite,1,independent,mixed,dense GEMM,1.754926,18.709898,9.379666313520255
+granite,1,independent,mixed,embedding/rope/index,0.406591,18.709898,2.1731331726126992
+granite,1,independent,mixed,expert GEMM,9.325386,18.709898,49.84199272492025
+granite,1,independent,mixed,norm/fused norm,0.727403,18.709898,3.887797784894391
+granite,1,independent,mixed,other elementwise,0.002048,18.709898,0.010946077846068429
+granite,1,independent,mixed,route/align,0.736428,18.709898,3.9360342851682035
+granite,1,independent,mixed,router/combine,1.29725,18.709898,6.933495842681772
+granite,1,independent,mixed,sample/select,0.005344,18.709898,0.028562421879584805
+granite,1,independent,mixed,unclassified kernel,0.024992,18.709898,0.13357635621530378
+granite,1,independent,prefill,D2D,0.001248,15.655759,0.007971507481687729
+granite,1,independent,prefill,H2D,0.001792,15.655759,0.011446267153192637
+granite,1,independent,prefill,KV write,0.658888,15.655759,4.208598254482584
+granite,1,independent,prefill,activation,1.15428,15.655759,7.372877929457141
+granite,1,independent,prefill,attention,1.337354,15.655759,8.542249532584144
+granite,1,independent,prefill,attention reduction,0.144257,15.655759,0.921430893257874
+granite,1,independent,prefill,copy/fill kernel,0.006528,15.655759,0.04169711605805889
+granite,1,independent,prefill,dense GEMM,1.400299,15.655759,8.944306053765901
+granite,1,independent,prefill,embedding/rope/index,0.313765,15.655759,2.0041506770767232
+granite,1,independent,prefill,expert GEMM,8.248454,15.655759,52.686388440189965
+granite,1,independent,prefill,norm/fused norm,0.637512,15.655759,4.0720606391552145
+granite,1,independent,prefill,other elementwise,0.001056,15.655759,0.006745121715274232
+granite,1,independent,prefill,route/align,0.568774,15.655759,3.633001759927449
+granite,1,independent,prefill,router/combine,1.152046,15.655759,7.35860842007085
+granite,1,independent,prefill,sample/select,0.002336,15.655759,0.014921026824697545
+granite,1,independent,prefill,unclassified kernel,0.02717,15.655759,0.17354636079924327
+granite,1,prefix_cold_768,decode,D2D,0.014336,27.886744,0.051407937764265346
+granite,1,prefix_cold_768,decode,H2D,0.018498,27.886744,0.06633259157110633
+granite,1,prefix_cold_768,decode,KV write,0.650567,27.886744,2.3328897773078134
+granite,1,prefix_cold_768,decode,activation,0.496549,27.886744,1.780591524058886
+granite,1,prefix_cold_768,decode,attention,4.405063,27.886744,15.796261478213449
+granite,1,prefix_cold_768,decode,attention reduction,0.857225,27.886744,3.0739515520349023
+granite,1,prefix_cold_768,decode,copy/fill kernel,0.030366,27.886744,0.10889044629950345
+granite,1,prefix_cold_768,decode,dense GEMM,3.749728,27.886744,13.446273971604572
+granite,1,prefix_cold_768,decode,embedding/rope/index,0.932421,27.886744,3.3435993818424983
+granite,1,prefix_cold_768,decode,expert GEMM,12.274769,27.886744,44.01650117346077
+granite,1,prefix_cold_768,decode,norm/fused norm,1.090671,27.886744,3.9110733042193813
+granite,1,prefix_cold_768,decode,other elementwise,0.007744,27.886744,0.027769466381589763
+granite,1,prefix_cold_768,decode,route/align,1.666719,27.886744,5.976742928468092
+granite,1,prefix_cold_768,decode,router/combine,1.569398,27.886744,5.627756327522496
+granite,1,prefix_cold_768,decode,sample/select,0.032513,27.886744,0.1165894447914034
+granite,1,prefix_cold_768,decode,unclassified kernel,0.090177,27.886744,0.3233686944592743
+granite,1,prefix_cold_768,prefill,D2D,0.00128,11.729165,0.010912967802908392
+granite,1,prefix_cold_768,prefill,H2D,0.001825,11.729165,0.015559504875240479
+granite,1,prefix_cold_768,prefill,KV write,0.425382,11.729165,3.626703179638107
+granite,1,prefix_cold_768,prefill,activation,0.776005,11.729165,6.616029359293692
+granite,1,prefix_cold_768,prefill,attention,1.249385,11.729165,10.651951780028671
+granite,1,prefix_cold_768,prefill,attention reduction,0.155076,11.729165,1.3221401523467358
+granite,1,prefix_cold_768,prefill,copy/fill kernel,0.007072,11.729165,0.06029414711106886
+granite,1,prefix_cold_768,prefill,dense GEMM,1.197771,11.729165,10.211903404888583
+granite,1,prefix_cold_768,prefill,embedding/rope/index,0.233541,11.729165,1.9911136044211162
+granite,1,prefix_cold_768,prefill,expert GEMM,5.991128,11.729165,51.078896068049175
+granite,1,prefix_cold_768,prefill,norm/fused norm,0.436612,11.729165,3.722447420596436
+granite,1,prefix_cold_768,prefill,other elementwise,0.001056,11.729165,0.009003198437399423
+granite,1,prefix_cold_768,prefill,route/align,0.441379,11.729165,3.7630896999061743
+granite,1,prefix_cold_768,prefill,router/combine,0.787717,11.729165,6.715883014690304
+granite,1,prefix_cold_768,prefill,sample/select,0.00288,11.729165,0.02455417755654388
+granite,1,prefix_cold_768,prefill,unclassified kernel,0.021056,11.729165,0.17951832035784304
+granite,1,prefix_hot_768,decode,D2D,0.014177,27.804561,0.05098803753815786
+granite,1,prefix_hot_768,decode,H2D,0.016,27.804561,0.057544515808035955
+granite,1,prefix_hot_768,decode,KV write,0.650503,27.804561,2.339555010417176
+granite,1,prefix_hot_768,decode,activation,0.495844,27.804561,1.7833189310199862
+granite,1,prefix_hot_768,decode,attention,4.416276,27.804561,15.883279005915613
+granite,1,prefix_hot_768,decode,attention reduction,0.854505,27.804561,3.07325478003411
+granite,1,prefix_hot_768,decode,copy/fill kernel,0.032384,27.804561,0.11647009999546477
+granite,1,prefix_hot_768,decode,dense GEMM,3.750606,27.804561,13.489175391044656
+granite,1,prefix_hot_768,decode,embedding/rope/index,0.932863,27.804561,3.3550718531394903
+granite,1,prefix_hot_768,decode,expert GEMM,12.188147,27.804561,43.835063607010376
+granite,1,prefix_hot_768,decode,norm/fused norm,1.090378,27.804561,3.921579628608414
+granite,1,prefix_hot_768,decode,other elementwise,0.007424,27.804561,0.026700655334928682
+granite,1,prefix_hot_768,decode,route/align,1.664781,27.804561,5.987438535713619
+granite,1,prefix_hot_768,decode,router/combine,1.567437,27.804561,5.637337701537528
+granite,1,prefix_hot_768,decode,sample/select,0.031136,27.804561,0.11198162776243797
+granite,1,prefix_hot_768,decode,unclassified kernel,0.0921,27.804561,0.33124061912000696
+granite,1,prefix_hot_768,prefill,D2D,0.001409,9.02865,0.015605876847590724
+granite,1,prefix_hot_768,prefill,H2D,0.001824,9.02865,0.02020235583392866
+granite,1,prefix_hot_768,prefill,KV write,0.317539,9.02865,3.517015279139185
+granite,1,prefix_hot_768,prefill,activation,0.538403,9.02865,5.963272471521213
+granite,1,prefix_hot_768,prefill,attention,1.109994,9.02865,12.294130351713711
+granite,1,prefix_hot_768,prefill,attention reduction,0.082213,9.02865,0.9105791009730136
+granite,1,prefix_hot_768,prefill,copy/fill kernel,0.006688,9.02865,0.07407530472440509
+granite,1,prefix_hot_768,prefill,dense GEMM,0.832609,9.02865,9.221854873098415
+granite,1,prefix_hot_768,prefill,embedding/rope/index,0.187426,9.02865,2.075902820465961
+granite,1,prefix_hot_768,prefill,expert GEMM,4.654534,9.02865,51.5529342703505
+granite,1,prefix_hot_768,prefill,norm/fused norm,0.358273,9.02865,3.9681790743909664
+granite,1,prefix_hot_768,prefill,other elementwise,0.001056,9.02865,0.011696100745958699
+granite,1,prefix_hot_768,prefill,route/align,0.34778,9.02865,3.851960149080981
+granite,1,prefix_hot_768,prefill,router/combine,0.564837,9.02865,6.256051569171471
+granite,1,prefix_hot_768,prefill,sample/select,0.002849,9.02865,0.03155510513753441
+granite,1,prefix_hot_768,prefill,unclassified kernel,0.021216,9.02865,0.23498529680517022
+granite,1,agent_review,decode,D2D,0.019391,23.133631,0.08382168800046996
+granite,1,agent_review,decode,H2D,0.025601,23.133631,0.11066572299004855
+granite,1,agent_review,decode,KV write,0.79395,23.133631,3.4320163574840454
+granite,1,agent_review,decode,activation,0.656771,23.133631,2.8390311922931595
+granite,1,agent_review,decode,attention,2.516015,23.133631,10.876005586844538
+granite,1,agent_review,decode,attention reduction,0.965321,23.133631,4.172803655422705
+granite,1,agent_review,decode,copy/fill kernel,0.414626,23.133631,1.7923083496922727
+granite,1,agent_review,decode,dense GEMM,5.092855,23.133631,22.01494006712565
+granite,1,agent_review,decode,embedding/rope/index,1.190132,23.133631,5.1445966264439855
+granite,1,agent_review,decode,expert GEMM,7.869929,23.133631,34.019428251449156
+granite,1,agent_review,decode,norm/fused norm,1.398566,23.133631,6.045596560263281
+granite,1,agent_review,decode,other elementwise,0.014784,23.133631,0.06390695866118035
+granite,1,agent_review,decode,router/combine,2.014855,23.133631,8.709635767943217
+granite,1,agent_review,decode,sample/select,0.041281,23.133631,0.1784458306609974
+granite,1,agent_review,decode,unclassified kernel,0.119554,23.133631,0.5167973847252946
+granite,1,agent_review,prefill,D2D,0.001344,3.415196,0.03935352465861403
+granite,1,agent_review,prefill,H2D,0.001856,3.415196,0.05434534357618128
+granite,1,agent_review,prefill,KV write,0.076995,3.415196,2.2544826124181454
+granite,1,agent_review,prefill,activation,0.090655,3.415196,2.654459656195428
+granite,1,agent_review,prefill,attention,0.387395,3.415196,11.34327283119329
+granite,1,agent_review,prefill,copy/fill kernel,0.033122,3.415196,0.9698418480227782
+granite,1,agent_review,prefill,dense GEMM,0.394916,3.415196,11.563494452441383
+granite,1,agent_review,prefill,embedding/rope/index,0.096097,3.415196,2.8138062939872266
+granite,1,agent_review,prefill,expert GEMM,1.892367,3.415196,55.410201932773404
+granite,1,agent_review,prefill,norm/fused norm,0.114658,3.415196,3.3572890106453626
+granite,1,agent_review,prefill,other elementwise,0.001056,3.415196,0.030920626517482452
+granite,1,agent_review,prefill,route/align,0.139615,3.415196,4.088052340187796
+granite,1,agent_review,prefill,router/combine,0.159326,3.415196,4.6652080876178115
+granite,1,agent_review,prefill,sample/select,0.002176,3.415196,0.06371523039966082
+granite,1,agent_review,prefill,unclassified kernel,0.023618,3.415196,0.6915562093654362
+granite,1,agent_summary,decode,D2D,0.019232,23.107316,0.08322905178602309
+granite,1,agent_summary,decode,H2D,0.025791,23.107316,0.11161400138380416
+granite,1,agent_summary,decode,KV write,0.787817,23.107316,3.409383417788548
+granite,1,agent_summary,decode,activation,0.655951,23.107316,2.838715669098047
+granite,1,agent_summary,decode,attention,2.526201,23.107316,10.932472641997885
+granite,1,agent_summary,decode,attention reduction,0.966992,23.107316,4.18478719034266
+granite,1,agent_summary,decode,copy/fill kernel,0.417101,23.107316,1.805060354045446
+granite,1,agent_summary,decode,dense GEMM,5.083587,23.107316,21.999902541688527
+granite,1,agent_summary,decode,embedding/rope/index,1.182468,23.107316,5.117288394723126
+granite,1,agent_summary,decode,expert GEMM,7.856513,23.107316,34.000110614318
+granite,1,agent_summary,decode,norm/fused norm,1.396205,23.107316,6.042263844057008
+granite,1,agent_summary,decode,other elementwise,0.013281,23.107316,0.05747530349262545
+granite,1,agent_summary,decode,router/combine,2.015538,23.107316,8.722510221438094
+granite,1,agent_summary,decode,sample/select,0.041503,23.107316,0.179609782460239
+granite,1,agent_summary,decode,unclassified kernel,0.119136,23.107316,0.5155769713799734
+granite,1,agent_summary,prefill,D2D,0.00112,3.603199,0.031083489976545843
+granite,1,agent_summary,prefill,H2D,0.001665,3.603199,0.046208938224061455
+granite,1,agent_summary,prefill,KV write,0.081891,3.603199,2.2727304264904604
+granite,1,agent_summary,prefill,activation,0.101151,3.603199,2.807255441622847
+granite,1,agent_summary,prefill,attention,0.426307,3.603199,11.831347644135114
+granite,1,agent_summary,prefill,copy/fill kernel,0.032578,3.603199,0.9041410146927772
+granite,1,agent_summary,prefill,dense GEMM,0.402726,3.603199,11.176901414548572
+granite,1,agent_summary,prefill,embedding/rope/index,0.098974,3.603199,2.746836907980936
+granite,1,agent_summary,prefill,expert GEMM,2.002444,3.603199,55.574060716602105
+granite,1,agent_summary,prefill,norm/fused norm,0.119362,3.603199,3.312667438018272
+granite,1,agent_summary,prefill,other elementwise,0.001056,3.603199,0.02930729054931465
+granite,1,agent_summary,prefill,route/align,0.149921,3.603199,4.160774911405115
+granite,1,agent_summary,prefill,router/combine,0.165124,3.603199,4.582705534720675
+granite,1,agent_summary,prefill,sample/select,0.002016,3.603199,0.05595028195778252
+granite,1,agent_summary,prefill,unclassified kernel,0.016864,3.603199,0.4680285490754188
+granite,2,independent,decode,D2D,0.014432,26.770796,0.0539094915220302
+granite,2,independent,decode,H2D,0.018338,26.770796,0.06850001770586127
+granite,2,independent,decode,KV write,0.657674,26.770796,2.456684515469768
+granite,2,independent,decode,activation,0.504706,26.770796,1.8852857419704667
+granite,2,independent,decode,attention,4.735785,26.770796,17.69011649859048
+granite,2,independent,decode,attention reduction,0.868354,26.770796,3.243661488436877
+granite,2,independent,decode,copy/fill kernel,0.05699,26.770796,0.2128812307261988
+granite,2,independent,decode,dense GEMM,3.825123,26.770796,14.288417124391819
+granite,2,independent,decode,embedding/rope/index,0.940516,26.770796,3.513216416874567
+granite,2,independent,decode,expert GEMM,10.756662,26.770796,40.180583349109234
+granite,2,independent,decode,norm/fused norm,1.107759,26.770796,4.137938221934081
+granite,2,independent,decode,other elementwise,0.010466,26.770796,0.039094840512026614
+granite,2,independent,decode,route/align,1.552077,26.770796,5.797649797189445
+granite,2,independent,decode,router/combine,1.598714,26.770796,5.9718582891595755
+granite,2,independent,decode,sample/select,0.030721,26.770796,0.1147556464140999
+granite,2,independent,decode,unclassified kernel,0.092479,26.770796,0.345447329993475
+granite,2,independent,mixed,D2D,0.00224,18.596741,0.012045121239253696
+granite,2,independent,mixed,H2D,0.003648,18.596741,0.019616340303927445
+granite,2,independent,mixed,KV write,0.72996,18.596741,3.9252038838417977
+granite,2,independent,mixed,activation,1.215562,18.596741,6.536424849923973
+granite,2,independent,mixed,attention,2.114863,18.596741,11.372223767594548
+granite,2,independent,mixed,attention reduction,0.321988,18.596741,1.7314216507075084
+granite,2,independent,mixed,copy/fill kernel,0.014976,18.596741,0.080530239142439
+granite,2,independent,mixed,dense GEMM,1.738417,18.596741,9.34796586133022
+granite,2,independent,mixed,embedding/rope/index,0.403178,18.596741,2.1680035227677794
+granite,2,independent,mixed,expert GEMM,9.27986,18.596741,49.900463742545
+granite,2,independent,mixed,norm/fused norm,0.722307,18.596741,3.8840515120364367
+granite,2,independent,mixed,other elementwise,0.002048,18.596741,0.011012682275889092
+granite,2,independent,mixed,route/align,0.726592,18.596741,3.907093183692777
+granite,2,independent,mixed,router/combine,1.290318,18.596741,6.938409262138995
+granite,2,independent,mixed,sample/select,0.005376,18.596741,0.02890829097420887
+granite,2,independent,mixed,unclassified kernel,0.025408,18.596741,0.13662608948524904
+granite,2,independent,prefill,D2D,0.001248,15.589672,0.008005299919074628
+granite,2,independent,prefill,H2D,0.001791,15.589672,0.011488375124248926
+granite,2,independent,prefill,KV write,0.656774,15.589672,4.212878885456987
+granite,2,independent,prefill,activation,1.153544,15.589672,7.399411610455948
+granite,2,independent,prefill,attention,1.331465,15.589672,8.540686423678446
+granite,2,independent,prefill,attention reduction,0.142784,15.589672,0.9158884163823331
+granite,2,independent,prefill,copy/fill kernel,0.006464,15.589672,0.04146334829879679
+granite,2,independent,prefill,dense GEMM,1.393231,15.589672,8.936884624641237
+granite,2,independent,prefill,embedding/rope/index,0.313219,15.589672,2.0091442590966633
+granite,2,independent,prefill,expert GEMM,8.206277,15.589672,52.639189586541654
+granite,2,independent,prefill,norm/fused norm,0.633126,15.589672,4.061188715195548
+granite,2,independent,prefill,other elementwise,0.001024,15.589672,0.0065684512156509774
+granite,2,independent,prefill,route/align,0.567365,15.589672,3.639364574187321
+granite,2,independent,prefill,router/combine,1.151471,15.589672,7.386114345446139
+granite,2,independent,prefill,sample/select,0.002336,15.589672,0.01498427933570379
+granite,2,independent,prefill,unclassified kernel,0.027553,15.589672,0.17673880502424938
+granite,2,prefix_hot_768,decode,D2D,0.014369,27.894946,0.05151112319772908
+granite,2,prefix_hot_768,decode,H2D,0.020002,27.894946,0.07170474536856963
+granite,2,prefix_hot_768,decode,KV write,0.652706,27.894946,2.339871889337947
+granite,2,prefix_hot_768,decode,activation,0.49748,27.894946,1.7834054957482262
+granite,2,prefix_hot_768,decode,attention,4.447936,27.894946,15.945311383646342
+granite,2,prefix_hot_768,decode,attention reduction,0.859978,27.894946,3.082916883940195
+granite,2,prefix_hot_768,decode,copy/fill kernel,0.029535,27.894946,0.10587939478355685
+granite,2,prefix_hot_768,decode,dense GEMM,3.766019,27.894946,13.500721600249737
+granite,2,prefix_hot_768,decode,embedding/rope/index,0.935042,27.894946,3.352012224723432
+granite,2,prefix_hot_768,decode,expert GEMM,12.202915,27.894946,43.74597104436051
+granite,2,prefix_hot_768,decode,norm/fused norm,1.093642,27.894946,3.9205739993187296
+granite,2,prefix_hot_768,decode,other elementwise,0.008671,27.894946,0.03108448390615275
+granite,2,prefix_hot_768,decode,route/align,1.673453,27.894946,5.999126149948453
+granite,2,prefix_hot_768,decode,router/combine,1.571882,27.894946,5.635006427329166
+granite,2,prefix_hot_768,decode,sample/select,0.030593,27.894946,0.1096721965333792
+granite,2,prefix_hot_768,decode,unclassified kernel,0.090723,27.894946,0.32523095760787635
+granite,2,prefix_hot_768,prefill,D2D,0.00128,9.145111,0.013996549631819668
+granite,2,prefix_hot_768,prefill,H2D,0.001824,9.145111,0.019945083225343028
+granite,2,prefix_hot_768,prefill,KV write,0.323107,9.145111,3.5331118452252794
+granite,2,prefix_hot_768,prefill,activation,0.537828,9.145111,5.881043980767429
+granite,2,prefix_hot_768,prefill,attention,1.136556,9.145111,12.428017549486277
+granite,2,prefix_hot_768,prefill,attention reduction,0.081922,9.145111,0.8958010460452585
+granite,2,prefix_hot_768,prefill,copy/fill kernel,0.006912,9.145111,0.07558136801182622
+granite,2,prefix_hot_768,prefill,dense GEMM,0.851213,9.145111,9.307847657617277
+granite,2,prefix_hot_768,prefill,embedding/rope/index,0.192678,9.145111,2.1068962421560546
+granite,2,prefix_hot_768,prefill,expert GEMM,4.713575,9.145111,51.54202064906593
+granite,2,prefix_hot_768,prefill,norm/fused norm,0.356932,9.145111,3.902981604050514
+granite,2,prefix_hot_768,prefill,other elementwise,0.00112,9.145111,0.01224698092784221
+granite,2,prefix_hot_768,prefill,route/align,0.350687,9.145111,3.834693750573394
+granite,2,prefix_hot_768,prefill,router/combine,0.565958,9.145111,6.188640028535466
+granite,2,prefix_hot_768,prefill,sample/select,0.002527,9.145111,0.027632250718443985
+granite,2,prefix_hot_768,prefill,unclassified kernel,0.020992,9.145111,0.22954341396184255
+granite,2,prefix_cold_768,decode,D2D,0.014208,28.038579,0.05067303874422452
+granite,2,prefix_cold_768,decode,H2D,0.017953,28.038579,0.06402963573867278
+granite,2,prefix_cold_768,decode,KV write,0.655433,28.038579,2.3376113318724174
+granite,2,prefix_cold_768,decode,activation,0.495885,28.038579,1.768581068248858
+granite,2,prefix_cold_768,decode,attention,4.470988,28.038579,15.945843760484438
+granite,2,prefix_cold_768,decode,attention reduction,0.85591,28.038579,3.0526154695642744
+granite,2,prefix_cold_768,decode,copy/fill kernel,0.032,28.038579,0.11412846564014531
+granite,2,prefix_cold_768,decode,dense GEMM,3.771484,28.038579,13.451052565823682
+granite,2,prefix_cold_768,decode,embedding/rope/index,0.938154,28.038579,3.3459398923176527
+granite,2,prefix_cold_768,decode,expert GEMM,12.31789,28.038579,43.9319339257528
+granite,2,prefix_cold_768,decode,norm/fused norm,1.091653,28.038579,3.8933963094206736
+granite,2,prefix_cold_768,decode,other elementwise,0.009919,28.038579,0.035376257833893796
+granite,2,prefix_cold_768,decode,route/align,1.674765,28.038579,5.973073742431811
+granite,2,prefix_cold_768,decode,router/combine,1.570481,28.038579,5.601143338968783
+granite,2,prefix_cold_768,decode,sample/select,0.031104,28.038579,0.11093286860222125
+granite,2,prefix_cold_768,decode,unclassified kernel,0.090752,28.038579,0.32366832855545213
+granite,2,prefix_cold_768,prefill,D2D,0.00128,11.722177,0.01091947340498271
+granite,2,prefix_cold_768,prefill,H2D,0.001824,11.722177,0.01556024960210036
+granite,2,prefix_cold_768,prefill,KV write,0.42266,11.722177,3.605644241679681
+granite,2,prefix_cold_768,prefill,activation,0.776966,11.722177,6.628171541856091
+granite,2,prefix_cold_768,prefill,attention,1.248779,11.722177,10.653132093125706
+granite,2,prefix_cold_768,prefill,attention reduction,0.15389,11.722177,1.3128107517912415
+granite,2,prefix_cold_768,prefill,copy/fill kernel,0.006879,11.722177,0.05868363871318442
+granite,2,prefix_cold_768,prefill,dense GEMM,1.197835,11.722177,10.218537051607393
+granite,2,prefix_cold_768,prefill,embedding/rope/index,0.233568,11.722177,1.9925309095742199
+granite,2,prefix_cold_768,prefill,expert GEMM,5.9893,11.722177,51.09375161286167
+granite,2,prefix_cold_768,prefill,norm/fused norm,0.435746,11.722177,3.717278795568434
+granite,2,prefix_cold_768,prefill,other elementwise,0.001055,11.722177,0.009000034720513092
+granite,2,prefix_cold_768,prefill,route/align,0.437507,11.722177,3.732301602338883
+granite,2,prefix_cold_768,prefill,router/combine,0.788904,11.722177,6.730012693034749
+granite,2,prefix_cold_768,prefill,sample/select,0.002528,11.722177,0.02156595997484085
+granite,2,prefix_cold_768,prefill,unclassified kernel,0.023456,11.722177,0.20009935014630814
+granite,2,agent_review,decode,D2D,0.019391,23.249106,0.08340535760815922
+granite,2,agent_review,decode,H2D,0.025857,23.249106,0.11121717970574868
+granite,2,agent_review,decode,KV write,0.79857,23.249106,3.4348417526248105
+granite,2,agent_review,decode,activation,0.656989,23.249106,2.8258677989596674
+granite,2,agent_review,decode,attention,2.543801,23.249106,10.941500288226136
+granite,2,agent_review,decode,attention reduction,0.970143,23.249106,4.172818516118427
+granite,2,agent_review,decode,copy/fill kernel,0.418068,23.249106,1.798211079600222
+granite,2,agent_review,decode,dense GEMM,5.129772,23.249106,22.064383895019446
+granite,2,agent_review,decode,embedding/rope/index,1.194349,23.249106,5.137182479188662
+granite,2,agent_review,decode,expert GEMM,7.893612,23.249106,33.95232487649203
+granite,2,agent_review,decode,norm/fused norm,1.401325,23.249106,6.027436065713666
+granite,2,agent_review,decode,other elementwise,0.013408,23.249106,0.05767103474860496
+granite,2,agent_review,decode,router/combine,2.022991,23.249106,8.701371140894622
+granite,2,agent_review,decode,sample/select,0.0408,23.249106,0.17549061886508668
+granite,2,agent_review,decode,unclassified kernel,0.12003,23.249106,0.5162779162347145
+granite,2,agent_review,prefill,D2D,0.00128,3.433596,0.03727870139643685
+granite,2,agent_review,prefill,H2D,0.001792,3.433596,0.0521901819550116
+granite,2,agent_review,prefill,KV write,0.075778,3.433596,2.206957370639994
+granite,2,agent_review,prefill,activation,0.092002,3.433596,2.679464910839831
+granite,2,agent_review,prefill,attention,0.39072,3.433596,11.37932360126235
+granite,2,agent_review,prefill,copy/fill kernel,0.033089,3.433596,0.9636835550833587
+granite,2,agent_review,prefill,dense GEMM,0.398149,3.433596,11.595685689289013
+granite,2,agent_review,prefill,embedding/rope/index,0.096352,3.433596,2.8061542476167842
+granite,2,agent_review,prefill,expert GEMM,1.899378,3.433596,55.317457266376124
+granite,2,agent_review,prefill,norm/fused norm,0.114944,3.433596,3.34762738540003
+granite,2,agent_review,prefill,other elementwise,0.001024,3.433596,0.029822961117149483
+granite,2,agent_review,prefill,route/align,0.141538,3.433596,4.1221506548819375
+granite,2,agent_review,prefill,router/combine,0.160062,3.433596,4.661643361653497
+granite,2,agent_review,prefill,sample/select,0.002176,3.433596,0.06337379237394265
+granite,2,agent_review,prefill,unclassified kernel,0.025312,3.433596,0.7371863201145388
+granite,2,agent_summary,decode,D2D,0.019584,23.263416,0.08418368136476603
+granite,2,agent_summary,decode,H2D,0.024672,23.263416,0.10605493191541604
+granite,2,agent_summary,decode,KV write,0.792874,23.263416,3.408244085907246
+granite,2,agent_summary,decode,activation,0.655264,23.263416,2.8167144498469185
+granite,2,agent_summary,decode,attention,2.568692,23.263416,11.041766179137234
+granite,2,agent_summary,decode,attention reduction,0.971877,23.263416,4.177705458218174
+granite,2,agent_summary,decode,copy/fill kernel,0.418211,23.263416,1.797719647020025
+granite,2,agent_summary,decode,dense GEMM,5.125249,23.263416,22.031368909879788
+granite,2,agent_summary,decode,embedding/rope/index,1.187783,23.263416,5.105797875943929
+granite,2,agent_summary,decode,expert GEMM,7.892139,23.263416,33.92510798929959
+granite,2,agent_summary,decode,norm/fused norm,1.403234,23.263416,6.03193443301706
+granite,2,agent_summary,decode,other elementwise,0.014944,23.263416,0.06423820130285252
+granite,2,agent_summary,decode,router/combine,2.027134,23.263416,8.713827754273062
+granite,2,agent_summary,decode,sample/select,0.0416,23.263416,0.17882154538267295
+granite,2,agent_summary,decode,unclassified kernel,0.120159,23.263416,0.5165148574912644
+granite,2,agent_summary,prefill,D2D,0.00112,3.63043,0.030850340042364126
+granite,2,agent_summary,prefill,H2D,0.001696,3.63043,0.04671622920700853
+granite,2,agent_summary,prefill,KV write,0.082369,3.63043,2.268849695490617
+granite,2,agent_summary,prefill,activation,0.105249,3.63043,2.8990780706417696
+granite,2,agent_summary,prefill,attention,0.429987,3.63043,11.84396889624645
+granite,2,agent_summary,prefill,copy/fill kernel,0.032768,3.63043,0.9025928058108819
+granite,2,agent_summary,prefill,dense GEMM,0.408161,3.63043,11.24277289467088
+granite,2,agent_summary,prefill,embedding/rope/index,0.099076,3.63043,2.729043116104704
+granite,2,agent_summary,prefill,expert GEMM,2.010641,3.63043,55.38299870814201
+granite,2,agent_summary,prefill,norm/fused norm,0.121184,3.63043,3.3380067925837986
+granite,2,agent_summary,prefill,other elementwise,0.001056,3.63043,0.02908746346851475
+granite,2,agent_summary,prefill,route/align,0.150913,3.63043,4.156890506083301
+granite,2,agent_summary,prefill,router/combine,0.167074,3.63043,4.602044385926736
+granite,2,agent_summary,prefill,sample/select,0.002016,3.63043,0.05553061207625543
+granite,2,agent_summary,prefill,unclassified kernel,0.01712,3.63043,0.4715694835047088
+llama,0,independent,decode,D2D,0.015681,105.399422,0.014877690695495464
+llama,0,independent,decode,H2D,0.019329,105.399422,0.01833881024508844
+llama,0,independent,decode,KV write,0.91274,105.399422,0.8659819785349487
+llama,0,independent,decode,activation,0.639914,105.399422,0.6071323616935964
+llama,0,independent,decode,attention,11.022229,105.399422,10.457580118418486
+llama,0,independent,decode,attention reduction,1.158534,105.399422,1.099184395906839
+llama,0,independent,decode,copy/fill kernel,0.035777,105.399422,0.03394420891606028
+llama,0,independent,decode,dense GEMM,87.560884,105.399422,83.07529807895911
+llama,0,independent,decode,embedding/rope/index,1.3475,105.399422,1.2784700090670327
+llama,0,independent,decode,norm/fused norm,1.703687,105.399422,1.616410192458171
+llama,0,independent,decode,other elementwise,0.009504,105.399422,0.009017127247623805
+llama,0,independent,decode,sample/select,0.035328,105.399422,0.033518210375005665
+llama,0,independent,decode,unclassified kernel,0.938315,105.399422,0.8902468174825475
+llama,0,independent,mixed,D2D,0.003488,156.259058,0.00223219059723245
+llama,0,independent,mixed,H2D,0.005152,156.259058,0.0032970888638020586
+llama,0,independent,mixed,KV write,1.508269,156.259058,0.9652362040989649
+llama,0,independent,mixed,activation,5.79739,156.259058,3.710114520209126
+llama,0,independent,mixed,attention,7.096503,156.259058,4.541498643873816
+llama,0,independent,mixed,attention reduction,0.141924,156.259058,0.0908260947022988
+llama,0,independent,mixed,copy/fill kernel,0.068927,156.259058,0.04411072284846361
+llama,0,independent,mixed,dense GEMM,135.056209,156.259058,86.43096325334305
+llama,0,independent,mixed,embedding/rope/index,1.866702,156.259058,1.194620026443523
+llama,0,independent,mixed,memset,0.142366,156.259058,0.09110895830435635
+llama,0,independent,mixed,norm/fused norm,4.431647,156.259058,2.8360896684786105
+llama,0,independent,mixed,other elementwise,0.002944,156.259058,0.0018840507793154622
+llama,0,independent,mixed,sample/select,0.007008,156.259058,0.0044848600072835455
+llama,0,independent,mixed,unclassified kernel,0.130529,156.259058,0.08353371745015896
+llama,0,independent,prefill,D2D,0.00128,140.633141,0.000910169531092248
+llama,0,independent,prefill,H2D,0.001856,140.633141,0.0013197458200837596
+llama,0,independent,prefill,KV write,1.301544,140.633141,0.9254888220124444
+llama,0,independent,prefill,activation,5.712429,140.633141,4.061936581506062
+llama,0,independent,prefill,attention,5.260202,140.633141,3.7403715529613324
+llama,0,independent,prefill,copy/fill kernel,0.051839,140.633141,0.03686115493928988
+llama,0,independent,prefill,dense GEMM,122.337584,140.633141,86.99057926893633
+llama,0,independent,prefill,embedding/rope/index,1.60407,140.633141,1.1406059685462049
+llama,0,independent,prefill,memset,0.130853,140.633141,0.09304563566563588
+llama,0,independent,prefill,norm/fused norm,4.208476,140.633141,2.9925208027601404
+llama,0,independent,prefill,other elementwise,0.001056,140.633141,0.0007508898631511047
+llama,0,independent,prefill,sample/select,0.002784,140.633141,0.0019796187301256395
+llama,0,independent,prefill,unclassified kernel,0.019168,140.633141,0.013629788728106414
+llama,0,prefix_cold_768,decode,D2D,0.016287,105.081811,0.01549935221424762
+llama,0,prefix_cold_768,decode,H2D,0.020353,105.081811,0.019368718340798296
+llama,0,prefix_cold_768,decode,KV write,0.95406,105.081811,0.9079211624930978
+llama,0,prefix_cold_768,decode,activation,0.669733,105.081811,0.6373443640022535
+llama,0,prefix_cold_768,decode,attention,9.79393,105.081811,9.320290454453625
+llama,0,prefix_cold_768,decode,attention reduction,1.276176,105.081811,1.2144594653017542
+llama,0,prefix_cold_768,decode,copy/fill kernel,0.036576,105.081811,0.03480716562831221
+llama,0,prefix_cold_768,decode,dense GEMM,88.140224,105.081811,83.87771695331745
+llama,0,prefix_cold_768,decode,embedding/rope/index,1.400105,105.081811,1.332395194445212
+llama,0,prefix_cold_768,decode,norm/fused norm,1.755218,105.081811,1.6703347451824941
+llama,0,prefix_cold_768,decode,other elementwise,0.011456,105.081811,0.010901981885333133
+llama,0,prefix_cold_768,decode,sample/select,0.034049,105.081811,0.03240237266181109
+llama,0,prefix_cold_768,decode,unclassified kernel,0.973644,105.081811,0.9265580700736115
+llama,0,prefix_cold_768,prefill,D2D,0.001248,98.227289,0.00127052269558208
+llama,0,prefix_cold_768,prefill,H2D,0.001729,98.227289,0.0017602033178376734
+llama,0,prefix_cold_768,prefill,KV write,0.954502,98.227289,0.971727927867377
+llama,0,prefix_cold_768,prefill,activation,3.870782,98.227289,3.94063812552131
+llama,0,prefix_cold_768,prefill,attention,4.808805,98.227289,4.895589656353033
+llama,0,prefix_cold_768,prefill,copy/fill kernel,0.05344,98.227289,0.05440443337492497
+llama,0,prefix_cold_768,prefill,dense GEMM,84.39207,98.227289,85.91509636390352
+llama,0,prefix_cold_768,prefill,embedding/rope/index,1.138349,98.227289,1.1588928205073439
+llama,0,prefix_cold_768,prefill,memset,0.133127,98.227289,0.13552954719131055
+llama,0,prefix_cold_768,prefill,norm/fused norm,2.847829,98.227289,2.899223860285913
+llama,0,prefix_cold_768,prefill,other elementwise,0.001024,98.227289,0.0010424801604776042
+llama,0,prefix_cold_768,prefill,sample/select,0.002624,98.227289,0.0026713554112238608
+llama,0,prefix_cold_768,prefill,unclassified kernel,0.02176,98.227289,0.022152703410149088
+llama,0,prefix_hot_768,decode,D2D,0.015903,104.980082,0.015148587900702917
+llama,0,prefix_hot_768,decode,H2D,0.021791,104.980082,0.020757270888776786
+llama,0,prefix_hot_768,decode,KV write,0.940683,104.980082,0.8960585494684601
+llama,0,prefix_hot_768,decode,activation,0.669029,104.980082,0.6372913673281375
+llama,0,prefix_hot_768,decode,attention,9.762912,104.980082,9.299775551708942
+llama,0,prefix_hot_768,decode,attention reduction,1.265608,104.980082,1.20556964320146
+llama,0,prefix_hot_768,decode,copy/fill kernel,0.032959,104.980082,0.03139547938246038
+llama,0,prefix_hot_768,decode,dense GEMM,88.111236,104.980082,83.93138424106013
+llama,0,prefix_hot_768,decode,embedding/rope/index,1.392678,104.980082,1.3266116519131697
+llama,0,prefix_hot_768,decode,norm/fused norm,1.750668,104.980082,1.6676191965634015
+llama,0,prefix_hot_768,decode,other elementwise,0.009409,104.980082,0.008962652553462475
+llama,0,prefix_hot_768,decode,sample/select,0.035168,104.980082,0.03349968806463687
+llama,0,prefix_hot_768,decode,unclassified kernel,0.972038,104.980082,0.9259261199662618
+llama,0,prefix_hot_768,prefill,D2D,0.001472,70.712188,0.0020816779138555295
+llama,0,prefix_hot_768,prefill,H2D,0.00192,70.712188,0.0027152320615506905
+llama,0,prefix_hot_768,prefill,KV write,0.685927,70.712188,0.970026553272542
+llama,0,prefix_hot_768,prefill,activation,2.709365,70.712188,3.8315389137725453
+llama,0,prefix_hot_768,prefill,attention,4.357024,70.712188,6.16163086340929
+llama,0,prefix_hot_768,prefill,attention reduction,0.444643,70.712188,0.6288067341375436
+llama,0,prefix_hot_768,prefill,copy/fill kernel,0.007775,70.712188,0.010995275665914905
+llama,0,prefix_hot_768,prefill,dense GEMM,59.6051,70.712188,84.29254091246618
+llama,0,prefix_hot_768,prefill,embedding/rope/index,0.832613,70.712188,1.177467454408284
+llama,0,prefix_hot_768,prefill,memset,0.061535,70.712188,0.08702177338933424
+llama,0,prefix_hot_768,prefill,norm/fused norm,1.976526,70.712188,2.7951701904627813
+llama,0,prefix_hot_768,prefill,other elementwise,0.001216,70.712188,0.0017196469723154374
+llama,0,prefix_hot_768,prefill,sample/select,0.003104,70.712188,0.004389625166173616
+llama,0,prefix_hot_768,prefill,unclassified kernel,0.023968,70.712188,0.03389514690169112
+llama,0,agent_review,decode,D2D,0.019233,129.55335,0.014845621514225606
+llama,0,agent_review,decode,H2D,0.025181,129.55335,0.019436780291671348
+llama,0,agent_review,decode,KV write,1.122564,129.55335,0.8664878214264625
+llama,0,agent_review,decode,activation,0.721793,129.55335,0.5571395876679376
+llama,0,agent_review,decode,attention,4.725253,129.55335,3.647341423436754
+llama,0,agent_review,decode,attention reduction,0.973451,129.55335,0.7513900644020398
+llama,0,agent_review,decode,copy/fill kernel,0.040511,129.55335,0.03126974331424081
+llama,0,agent_review,decode,dense GEMM,116.971043,129.55335,90.28793388978363
+llama,0,agent_review,decode,embedding/rope/index,1.632556,129.55335,1.2601418643361981
+llama,0,agent_review,decode,norm/fused norm,2.151972,129.55335,1.6610701305678317
+llama,0,agent_review,decode,other elementwise,0.013535,129.55335,0.01044743343186417
+llama,0,agent_review,decode,sample/select,0.037983,129.55335,0.02931842364554834
+llama,0,agent_review,decode,unclassified kernel,1.118275,129.55335,0.8631772161815963
+llama,0,agent_review,prefill,D2D,0.001312,9.966861,0.013163622930027818
+llama,0,agent_review,prefill,H2D,0.001792,9.966861,0.01797958253857458
+llama,0,agent_review,prefill,KV write,0.102369,9.966861,1.0270936857652575
+llama,0,agent_review,prefill,activation,0.169632,9.966861,1.701960125660426
+llama,0,agent_review,prefill,attention,0.469282,9.966861,4.708423243787587
+llama,0,agent_review,prefill,copy/fill kernel,0.041791,9.966861,0.419299516668287
+llama,0,agent_review,prefill,dense GEMM,8.616999,9.966861,86.45649818934969
+llama,0,agent_review,prefill,embedding/rope/index,0.147621,9.966861,1.4811182778610035
+llama,0,agent_review,prefill,norm/fused norm,0.224895,9.966861,2.2564275753419256
+llama,0,agent_review,prefill,other elementwise,0.001056,9.966861,0.01059511113880288
+llama,0,agent_review,prefill,sample/select,0.002304,9.966861,0.023116606121024463
+llama,0,agent_review,prefill,unclassified kernel,0.187808,9.966861,1.8843244628373967
+llama,0,agent_summary,decode,D2D,0.019487,129.527232,0.015044712759707549
+llama,0,agent_summary,decode,H2D,0.023171,129.527232,0.017888902312063613
+llama,0,agent_summary,decode,KV write,1.121289,129.527232,0.8656781919033057
+llama,0,agent_summary,decode,activation,0.721475,129.527232,0.5570064216303179
+llama,0,agent_summary,decode,attention,4.711392,129.527232,3.6373756524033496
+llama,0,agent_summary,decode,attention reduction,0.970433,129.527232,0.7492115634803344
+llama,0,agent_summary,decode,copy/fill kernel,0.040001,129.527232,0.030882308980400352
+llama,0,agent_summary,decode,dense GEMM,116.959681,129.527232,90.29736773808307
+llama,0,agent_summary,decode,embedding/rope/index,1.641153,129.527232,1.2670331749234014
+llama,0,agent_summary,decode,norm/fused norm,2.152297,129.527232,1.6616559828901463
+llama,0,agent_summary,decode,other elementwise,0.013698,129.527232,0.010575382325779956
+llama,0,agent_summary,decode,sample/select,0.037375,129.527232,0.028854936080159575
+llama,0,agent_summary,decode,unclassified kernel,1.11578,129.527232,0.861425032227972
+llama,0,agent_summary,prefill,D2D,0.00128,10.407175,0.012299207037452527
+llama,0,agent_summary,prefill,H2D,0.001728,10.407175,0.016603929500560912
+llama,0,agent_summary,prefill,KV write,0.101857,10.407175,0.9787190087607828
+llama,0,agent_summary,prefill,activation,0.214784,10.407175,2.063806940884534
+llama,0,agent_summary,prefill,attention,0.477635,10.407175,4.589477932291905
+llama,0,agent_summary,prefill,copy/fill kernel,0.041602,10.407175,0.3997434462282031
+llama,0,agent_summary,prefill,dense GEMM,8.958756,10.407175,86.08249597032817
+llama,0,agent_summary,prefill,embedding/rope/index,0.162268,10.407175,1.5591935371510521
+llama,0,agent_summary,prefill,norm/fused norm,0.237603,10.407175,2.2830691325936194
+llama,0,agent_summary,prefill,other elementwise,0.001056,10.407175,0.010146845805898334
+llama,0,agent_summary,prefill,sample/select,0.002368,10.407175,0.022753533019287175
+llama,0,agent_summary,prefill,unclassified kernel,0.206238,10.407175,1.9816905163985423
+llama,1,independent,decode,D2D,0.015614,105.979438,0.01473304661230606
+llama,1,independent,decode,H2D,0.022592,105.979438,0.02131734270944143
+llama,1,independent,decode,KV write,0.922211,105.979438,0.8701791757001014
+llama,1,independent,decode,activation,0.610373,105.979438,0.5759353054882212
+llama,1,independent,decode,attention,11.197375,105.979438,10.56561084990845
+llama,1,independent,decode,attention reduction,1.375112,105.979438,1.297527167486961
+llama,1,independent,decode,copy/fill kernel,0.033854,105.979438,0.03194393236922053
+llama,1,independent,decode,dense GEMM,87.789923,105.979438,82.83675084217752
+llama,1,independent,decode,embedding/rope/index,1.330571,105.979438,1.2554992035341799
+llama,1,independent,decode,norm/fused norm,1.693363,105.979438,1.597822211512388
+llama,1,independent,decode,other elementwise,0.010112,105.979438,0.009541473507342055
+llama,1,independent,decode,sample/select,0.033631,105.979438,0.03173351419357404
+llama,1,independent,decode,unclassified kernel,0.944707,105.979438,0.8914059348002958
+llama,1,independent,mixed,D2D,0.00368,157.57475,0.0023353995484682666
+llama,1,independent,mixed,H2D,0.004896,157.57475,0.0031070967905708242
+llama,1,independent,mixed,KV write,1.509806,157.57475,0.958152242031163
+llama,1,independent,mixed,activation,5.789072,157.57475,3.6738576453397513
+llama,1,independent,mixed,attention,7.126583,157.57475,4.522668130522181
+llama,1,independent,mixed,attention reduction,0.143713,157.57475,0.09120306394266849
+llama,1,independent,mixed,copy/fill kernel,0.069695,157.57475,0.04422980204633039
+llama,1,independent,mixed,dense GEMM,136.357459,157.57475,86.53509461382613
+llama,1,independent,mixed,embedding/rope/index,1.859532,157.57475,1.1800951611854056
+llama,1,independent,mixed,memset,0.137797,157.57475,0.08744865532072874
+llama,1,independent,mixed,norm/fused norm,4.429924,157.57475,2.811315899279548
+llama,1,independent,mixed,other elementwise,0.002944,157.57475,0.0018683196387746133
+llama,1,independent,mixed,sample/select,0.007136,157.57475,0.004528644341812378
+llama,1,independent,mixed,unclassified kernel,0.132513,157.57475,0.0840953261864607
+llama,1,independent,prefill,D2D,0.001344,140.283614,0.0009580591500871941
+llama,1,independent,prefill,H2D,0.001856,140.283614,0.0013230340644061252
+llama,1,independent,prefill,KV write,1.308808,140.283614,0.9329728274608038
+llama,1,independent,prefill,activation,5.710446,140.283614,4.070643631978286
+llama,1,independent,prefill,attention,5.225646,140.283614,3.7250580099825488
+llama,1,independent,prefill,copy/fill kernel,0.052256,140.283614,0.0372502521926759
+llama,1,independent,prefill,dense GEMM,122.022688,140.283614,86.98285175344856
+llama,1,independent,prefill,embedding/rope/index,1.605741,140.283614,1.1446390310417864
+llama,1,independent,prefill,memset,0.127011,140.283614,0.09053872820812843
+llama,1,independent,prefill,norm/fused norm,4.202822,140.283614,2.995946483101013
+llama,1,independent,prefill,other elementwise,0.001057,140.283614,0.0007534736024123245
+llama,1,independent,prefill,sample/select,0.002496,140.283614,0.001779252707304789
+llama,1,independent,prefill,unclassified kernel,0.021443,140.283614,0.015285463061993826
+llama,1,prefix_cold_768,decode,D2D,0.016096,105.098621,0.015315139101587261
+llama,1,prefix_cold_768,decode,H2D,0.022654,105.098621,0.021554992619741413
+llama,1,prefix_cold_768,decode,KV write,0.953644,105.098621,0.9073801263291552
+llama,1,prefix_cold_768,decode,activation,0.630208,105.098621,0.5996348895957445
+llama,1,prefix_cold_768,decode,attention,9.781522,105.098621,9.30699366645353
+llama,1,prefix_cold_768,decode,attention reduction,1.431754,105.098621,1.3622957050977862
+llama,1,prefix_cold_768,decode,copy/fill kernel,0.032482,105.098621,0.030906209511540595
+llama,1,prefix_cold_768,decode,dense GEMM,88.11582,105.098621,83.84108103568742
+llama,1,prefix_cold_768,decode,embedding/rope/index,1.367627,105.098621,1.3012796809198857
+llama,1,prefix_cold_768,decode,norm/fused norm,1.730126,105.098621,1.6461928648902062
+llama,1,prefix_cold_768,decode,other elementwise,0.012865,105.098621,0.01224088373148112
+llama,1,prefix_cold_768,decode,sample/select,0.034305,105.098621,0.03264077080516594
+llama,1,prefix_cold_768,decode,unclassified kernel,0.969518,105.098621,0.9224840352567518
+llama,1,prefix_cold_768,prefill,D2D,0.001536,98.206554,0.0015640503993246723
+llama,1,prefix_cold_768,prefill,H2D,0.001984,98.206554,0.0020202317657943684
+llama,1,prefix_cold_768,prefill,KV write,0.956617,98.206554,0.9740867193038868
+llama,1,prefix_cold_768,prefill,activation,3.870175,98.206554,3.940852053519768
+llama,1,prefix_cold_768,prefill,attention,4.868422,98.206554,4.95732901899806
+llama,1,prefix_cold_768,prefill,copy/fill kernel,0.05459,98.206554,0.05558692141870694
+llama,1,prefix_cold_768,prefill,dense GEMM,84.311307,98.206554,85.85099829487959
+llama,1,prefix_cold_768,prefill,embedding/rope/index,1.138188,98.206554,1.158973565043327
+llama,1,prefix_cold_768,prefill,memset,0.12685,98.206554,0.12916653200151998
+llama,1,prefix_cold_768,prefill,norm/fused norm,2.848341,98.206554,2.9003573427492424
+llama,1,prefix_cold_768,prefill,other elementwise,0.00128,98.206554,0.0013033753327705603
+llama,1,prefix_cold_768,prefill,sample/select,0.00288,98.206554,0.0029325944987337606
+llama,1,prefix_cold_768,prefill,unclassified kernel,0.024384,98.206554,0.024829300089279173
+llama,1,prefix_hot_768,decode,D2D,0.016097,105.490193,0.015259238363513089
+llama,1,prefix_hot_768,decode,H2D,0.023008,105.490193,0.02181055825729696
+llama,1,prefix_hot_768,decode,KV write,0.953711,105.490193,0.9040755096542481
+llama,1,prefix_hot_768,decode,activation,0.635883,105.490193,0.602788735062794
+llama,1,prefix_hot_768,decode,attention,9.903196,105.490193,9.38778830369568
+llama,1,prefix_hot_768,decode,attention reduction,1.447441,105.490193,1.3721095381823787
+llama,1,prefix_hot_768,decode,copy/fill kernel,0.035457,105.490193,0.033611655255953506
+llama,1,prefix_hot_768,decode,dense GEMM,88.324583,105.490193,83.72776699726012
+llama,1,prefix_hot_768,decode,embedding/rope/index,1.381191,105.490193,1.3093074917400143
+llama,1,prefix_hot_768,decode,norm/fused norm,1.743596,105.490193,1.6528512749995632
+llama,1,prefix_hot_768,decode,other elementwise,0.011776,105.490193,0.011163123002343924
+llama,1,prefix_hot_768,decode,sample/select,0.034528,105.490193,0.03273100467263341
+llama,1,prefix_hot_768,decode,unclassified kernel,0.979726,105.490193,0.928736569853465
+llama,1,prefix_hot_768,prefill,D2D,0.001376,72.256378,0.001904330161691747
+llama,1,prefix_hot_768,prefill,H2D,0.001824,72.256378,0.0025243446329402228
+llama,1,prefix_hot_768,prefill,KV write,0.686213,72.256378,0.9496919427652463
+llama,1,prefix_hot_768,prefill,activation,2.706678,72.256378,3.745936448682772
+llama,1,prefix_hot_768,prefill,attention,4.37834,72.256378,6.059451250102794
+llama,1,prefix_hot_768,prefill,attention reduction,0.465093,72.256378,0.6436705144561772
+llama,1,prefix_hot_768,prefill,copy/fill kernel,0.007424,72.256378,0.010274525523546171
+llama,1,prefix_hot_768,prefill,dense GEMM,61.107487,72.256378,84.57037107506274
+llama,1,prefix_hot_768,prefill,embedding/rope/index,0.837607,72.256378,1.1592153152210314
+llama,1,prefix_hot_768,prefill,memset,0.060671,72.256378,0.08396629014534883
+llama,1,prefix_hot_768,prefill,norm/fused norm,1.977233,72.256378,2.736413109442048
+llama,1,prefix_hot_768,prefill,other elementwise,0.00112,72.256378,0.0015500361781211895
+llama,1,prefix_hot_768,prefill,sample/select,0.002624,72.256378,0.0036315133315982153
+llama,1,prefix_hot_768,prefill,unclassified kernel,0.022688,72.256378,0.031399304293940666
+llama,1,agent_review,decode,D2D,0.019296,129.936039,0.014850383425956213
+llama,1,agent_review,decode,H2D,0.026498,129.936039,0.020393110490308234
+llama,1,agent_review,decode,KV write,1.124589,129.936039,0.8654942913874726
+llama,1,agent_review,decode,activation,0.678382,129.936039,0.522089179584734
+llama,1,agent_review,decode,attention,4.853863,129.936039,3.7355787026877123
+llama,1,agent_review,decode,attention reduction,1.29793,129.936039,0.9988991583774537
+llama,1,agent_review,decode,copy/fill kernel,0.042019,129.936039,0.0323382183444887
+llama,1,agent_review,decode,dense GEMM,116.99756,129.936039,90.04242464248121
+llama,1,agent_review,decode,embedding/rope/index,1.601189,129.936039,1.2322901423830535
+llama,1,agent_review,decode,norm/fused norm,2.125806,129.936039,1.636040329042199
+llama,1,agent_review,decode,other elementwise,0.012192,129.936039,0.00938307808505691
+llama,1,agent_review,decode,sample/select,0.038528,129.936039,0.02965151184884126
+llama,1,agent_review,decode,unclassified kernel,1.118187,129.936039,0.8605672518615101
+llama,1,agent_review,prefill,D2D,0.00128,9.987566,0.01281593533399429
+llama,1,agent_review,prefill,H2D,0.001825,9.987566,0.018272720300421545
+llama,1,agent_review,prefill,KV write,0.102752,9.987566,1.0287992089363915
+llama,1,agent_review,prefill,activation,0.169347,9.987566,1.6955782820358833
+llama,1,agent_review,prefill,attention,0.470209,9.987566,4.707943857392282
+llama,1,agent_review,prefill,copy/fill kernel,0.041985,9.987566,0.42037269140449235
+llama,1,agent_review,prefill,dense GEMM,8.632297,9.987566,86.43043760611945
+llama,1,agent_review,prefill,embedding/rope/index,0.148225,9.987566,1.4840953241260182
+llama,1,agent_review,prefill,norm/fused norm,0.225436,9.987566,2.257166560901825
+llama,1,agent_review,prefill,other elementwise,0.001024,9.987566,0.010252748267195431
+llama,1,agent_review,prefill,sample/select,0.002272,9.987566,0.02274828521783986
+llama,1,agent_review,prefill,unclassified kernel,0.190914,9.987566,1.9115167799642074
+llama,1,agent_summary,decode,D2D,0.019519,129.868985,0.015029762494871273
+llama,1,agent_summary,decode,H2D,0.023073,129.868985,0.017766366619404932
+llama,1,agent_summary,decode,KV write,1.119819,129.868985,0.8622682313255933
+llama,1,agent_summary,decode,activation,0.6761,129.868985,0.520601589363311
+llama,1,agent_summary,decode,attention,4.846923,129.868985,3.732163610888312
+llama,1,agent_summary,decode,attention reduction,1.292584,129.868985,0.9952984540535217
+llama,1,agent_summary,decode,copy/fill kernel,0.042656,129.868985,0.03284540954870788
+llama,1,agent_summary,decode,dense GEMM,116.950163,129.868985,90.05241936710293
+llama,1,agent_summary,decode,embedding/rope/index,1.61207,129.868985,1.241304842722841
+llama,1,agent_summary,decode,norm/fused norm,2.124082,129.868985,1.635557558257655
+llama,1,agent_summary,decode,other elementwise,0.009665,129.868985,0.007442115605970125
+llama,1,agent_summary,decode,sample/select,0.037696,129.868985,0.029026175880253472
+llama,1,agent_summary,decode,unclassified kernel,1.114635,129.868985,0.858276516136628
+llama,1,agent_summary,prefill,D2D,0.00128,10.41287,0.012292480363242795
+llama,1,agent_summary,prefill,H2D,0.001728,10.41287,0.016594848490377772
+llama,1,agent_summary,prefill,KV write,0.101284,10.41287,0.9726809227427212
+llama,1,agent_summary,prefill,activation,0.215362,10.41287,2.0682290281161677
+llama,1,agent_summary,prefill,attention,0.474148,10.41287,4.553480452555347
+llama,1,agent_summary,prefill,copy/fill kernel,0.041504,10.41287,0.39858367577814763
+llama,1,agent_summary,prefill,dense GEMM,8.96267,10.41287,86.07300388845727
+llama,1,agent_summary,prefill,embedding/rope/index,0.162887,10.41287,1.5642853507246322
+llama,1,agent_summary,prefill,norm/fused norm,0.236709,10.41287,2.2732349486740926
+llama,1,agent_summary,prefill,other elementwise,0.001024,10.41287,0.009833984290594237
+llama,1,agent_summary,prefill,sample/select,0.00224,10.41287,0.021511840635674892
+llama,1,agent_summary,prefill,unclassified kernel,0.212034,10.41287,2.0362685791717365
+llama,2,independent,decode,D2D,0.015999,105.900967,0.015107510774665543
+llama,2,independent,decode,H2D,0.023233,105.900967,0.021938421015551254
+llama,2,independent,decode,KV write,0.92465,105.900967,0.8731270603034248
+llama,2,independent,decode,activation,0.611139,105.900967,0.577085382043773
+llama,2,independent,decode,attention,11.1889,105.900967,10.56543704648136
+llama,2,independent,decode,attention reduction,1.379118,105.900967,1.3022713947456213
+llama,2,independent,decode,copy/fill kernel,0.032546,105.900967,0.030732486134899976
+llama,2,independent,decode,dense GEMM,87.701474,105.900967,82.81461112626101
+llama,2,independent,decode,embedding/rope/index,1.33312,105.900967,1.258836475024822
+llama,2,independent,decode,norm/fused norm,1.699085,105.900967,1.6044093346192014
+llama,2,independent,decode,other elementwise,0.011907,105.900967,0.01124352339483359
+llama,2,independent,decode,sample/select,0.033088,105.900967,0.031244285049823954
+llama,2,independent,decode,unclassified kernel,0.946708,105.900967,0.8939559541510136
+llama,2,independent,mixed,D2D,0.003616,158.812331,0.002276901281676925
+llama,2,independent,mixed,H2D,0.004928,158.812331,0.003103033605117225
+llama,2,independent,mixed,KV write,1.524207,158.812331,0.9597535596905256
+llama,2,independent,mixed,activation,5.791194,158.812331,3.646564447190187
+llama,2,independent,mixed,attention,7.165058,158.812331,4.511650924637584
+llama,2,independent,mixed,attention reduction,0.14269,158.812331,0.08984818691440276
+llama,2,independent,mixed,copy/fill kernel,0.068481,158.812331,0.043120707043837796
+llama,2,independent,mixed,dense GEMM,137.503373,158.812331,86.5823026047014
+llama,2,independent,mixed,embedding/rope/index,1.876848,158.812331,1.1818024382502137
+llama,2,independent,mixed,memset,0.147101,158.812331,0.09262567904755456
+llama,2,independent,mixed,norm/fused norm,4.443618,158.812331,2.798030840564893
+llama,2,independent,mixed,other elementwise,0.002976,158.812331,0.0018739099043889734
+llama,2,independent,mixed,sample/select,0.007105,158.812331,0.004473833961923272
+llama,2,independent,mixed,unclassified kernel,0.131136,158.812331,0.08257293320630121
+llama,2,independent,prefill,D2D,0.001312,140.296941,0.0009351593774236318
+llama,2,independent,prefill,H2D,0.001856,140.296941,0.0013229083875748936
+llama,2,independent,prefill,KV write,1.299691,140.296941,0.9263858432950438
+llama,2,independent,prefill,activation,5.707769,140.296941,4.068348860150842
+llama,2,independent,prefill,attention,5.191636,140.296941,3.7004627207089285
+llama,2,independent,prefill,copy/fill kernel,0.051743,140.296941,0.0368810607210602
+llama,2,independent,prefill,dense GEMM,122.079362,140.296941,87.01498488124555
+llama,2,independent,prefill,embedding/rope/index,1.594286,140.296941,1.1363654749963508
+llama,2,independent,prefill,memset,0.138336,140.296941,0.09860229240493562
+llama,2,independent,prefill,norm/fused norm,4.206279,140.296941,2.9981259534375737
+llama,2,independent,prefill,other elementwise,0.001056,140.296941,0.0007526892549995086
+llama,2,independent,prefill,sample/select,0.002464,140.296941,0.0017562749283321865
+llama,2,independent,prefill,unclassified kernel,0.021151,140.296941,0.015075881091377466
+llama,2,prefix_hot_768,decode,D2D,0.016064,105.232473,0.015265249919575681
+llama,2,prefix_hot_768,decode,H2D,0.021824,105.232473,0.020738845508268156
+llama,2,prefix_hot_768,decode,KV write,0.94599,105.232473,0.8989525505116658
+llama,2,prefix_hot_768,decode,activation,0.632138,105.232473,0.6007062097647368
+llama,2,prefix_hot_768,decode,attention,9.828809,105.232473,9.340091247309184
+llama,2,prefix_hot_768,decode,attention reduction,1.435246,105.232473,1.3638812802584237
+llama,2,prefix_hot_768,decode,copy/fill kernel,0.034465,105.232473,0.0327512972160219
+llama,2,prefix_hot_768,decode,dense GEMM,88.196779,105.232473,83.81137160959811
+llama,2,prefix_hot_768,decode,embedding/rope/index,1.368587,105.232473,1.3005367649204633
+llama,2,prefix_hot_768,decode,norm/fused norm,1.734964,105.232473,1.6486964057187936
+llama,2,prefix_hot_768,decode,other elementwise,0.011104,105.232473,0.010551875940423828
+llama,2,prefix_hot_768,decode,sample/select,0.033696,105.232473,0.03202053419385098
+llama,2,prefix_hot_768,decode,unclassified kernel,0.972807,105.232473,0.9244361291404792
+llama,2,prefix_hot_768,prefill,D2D,0.001312,71.234974,0.0018417919265331661
+llama,2,prefix_hot_768,prefill,H2D,0.00176,71.234974,0.0024706964868127838
+llama,2,prefix_hot_768,prefill,KV write,0.686597,71.234974,0.9638481794069301
+llama,2,prefix_hot_768,prefill,activation,2.711673,71.234974,3.80665963323016
+llama,2,prefix_hot_768,prefill,attention,4.341738,71.234974,6.094952740489524
+llama,2,prefix_hot_768,prefill,attention reduction,0.463938,71.234974,0.6512784015334939
+llama,2,prefix_hot_768,prefill,copy/fill kernel,0.006784,71.234974,0.009523411912805639
+llama,2,prefix_hot_768,prefill,dense GEMM,60.129432,71.234974,84.40998658889102
+llama,2,prefix_hot_768,prefill,embedding/rope/index,0.832684,71.234974,1.1689258144461454
+llama,2,prefix_hot_768,prefill,memset,0.059843,71.234974,0.08400789196610081
+llama,2,prefix_hot_768,prefill,norm/fused norm,1.973262,71.234974,2.7700747107733905
+llama,2,prefix_hot_768,prefill,other elementwise,0.001056,71.234974,0.0014824178920876702
+llama,2,prefix_hot_768,prefill,sample/select,0.002688,71.234974,0.0037734273616777062
+llama,2,prefix_hot_768,prefill,unclassified kernel,0.022207,71.234974,0.03117429368332471
+llama,2,prefix_cold_768,decode,D2D,0.016033,105.218436,0.015237823911391345
+llama,2,prefix_cold_768,decode,H2D,0.020323,105.218436,0.01931505615612838
+llama,2,prefix_cold_768,decode,KV write,0.946465,105.218436,0.8995239199335752
+llama,2,prefix_cold_768,decode,activation,0.632234,105.218436,0.6008775876501339
+llama,2,prefix_cold_768,decode,attention,9.82412,105.218436,9.336880848523542
+llama,2,prefix_cold_768,decode,attention reduction,1.435727,105.218436,1.3645203773985008
+llama,2,prefix_cold_768,decode,copy/fill kernel,0.03709,105.218436,0.03525047644692229
+llama,2,prefix_cold_768,decode,dense GEMM,88.181233,105.218436,83.80777775484137
+llama,2,prefix_cold_768,decode,embedding/rope/index,1.370399,105.218436,1.3024323988240996
+llama,2,prefix_cold_768,decode,norm/fused norm,1.73479,105.218436,1.6487509850460047
+llama,2,prefix_cold_768,decode,other elementwise,0.011296,105.218436,0.010735761174020872
+llama,2,prefix_cold_768,decode,sample/select,0.033665,105.218436,0.03199534347763922
+llama,2,prefix_cold_768,decode,unclassified kernel,0.975061,105.218436,0.9267016666166754
+llama,2,prefix_cold_768,prefill,D2D,0.001408,97.686174,0.00144135033889238
+llama,2,prefix_cold_768,prefill,H2D,0.001695,97.686174,0.0017351483128001308
+llama,2,prefix_cold_768,prefill,KV write,0.968938,97.686174,0.9918885757568927
+llama,2,prefix_cold_768,prefill,activation,3.866979,97.686174,3.9585735029401397
+llama,2,prefix_cold_768,prefill,attention,4.83979,97.686174,4.954426815815307
+llama,2,prefix_cold_768,prefill,copy/fill kernel,0.053696,97.686174,0.054967860651395764
+llama,2,prefix_cold_768,prefill,dense GEMM,83.789815,97.686174,85.77448739061067
+llama,2,prefix_cold_768,prefill,embedding/rope/index,1.142088,97.686174,1.1691398621057674
+llama,2,prefix_cold_768,prefill,memset,0.140546,97.686174,0.14387501756389803
+llama,2,prefix_cold_768,prefill,norm/fused norm,2.855939,97.686174,2.923585685728668
+llama,2,prefix_cold_768,prefill,other elementwise,0.001056,97.686174,0.001081012754169285
+llama,2,prefix_cold_768,prefill,sample/select,0.002816,97.686174,0.00288270067778476
+llama,2,prefix_cold_768,prefill,unclassified kernel,0.021408,97.686174,0.021915076743613687
+llama,2,agent_review,decode,D2D,0.01968,129.968404,0.015142141777781622
+llama,2,agent_review,decode,H2D,0.024447,129.968404,0.018809956302918054
+llama,2,agent_review,decode,KV write,1.124748,129.968404,0.8654011016400571
+llama,2,agent_review,decode,activation,0.678439,129.968404,0.5220030246735968
+llama,2,agent_review,decode,attention,4.855754,129.968404,3.7361034301844622
+llama,2,agent_review,decode,attention reduction,1.296874,129.968404,0.9978379052804249
+llama,2,agent_review,decode,copy/fill kernel,0.042656,129.968404,0.03282028453623236
+llama,2,agent_review,decode,dense GEMM,117.023585,129.968404,90.04002618974994
+llama,2,agent_review,decode,embedding/rope/index,1.602805,129.968404,1.2332266540720158
+llama,2,agent_review,decode,norm/fused norm,2.124878,129.968404,1.6349188992118422
+llama,2,agent_review,decode,other elementwise,0.013377,129.968404,0.010292501552915891
+llama,2,agent_review,decode,sample/select,0.043552,129.968404,0.03350968286107445
+llama,2,agent_review,decode,unclassified kernel,1.117609,129.968404,0.859908228156745
+llama,2,agent_review,prefill,D2D,0.001344,9.96521,0.013486920998152572
+llama,2,agent_review,prefill,H2D,0.001791,9.96521,0.01797252641941314
+llama,2,agent_review,prefill,KV write,0.102337,9.96521,1.0269427337707886
+llama,2,agent_review,prefill,activation,0.170021,9.96521,1.7061456808235853
+llama,2,agent_review,prefill,attention,0.467234,9.96521,4.688651819680669
+llama,2,agent_review,prefill,copy/fill kernel,0.041698,9.96521,0.41843573793226635
+llama,2,agent_review,prefill,dense GEMM,8.616301,9.96521,86.46381762150521
+llama,2,agent_review,prefill,embedding/rope/index,0.147363,9.96521,1.4787746570318137
+llama,2,agent_review,prefill,norm/fused norm,0.224897,9.96521,2.256821481935654
+llama,2,agent_review,prefill,other elementwise,0.001056,9.96521,0.01059686649854845
+llama,2,agent_review,prefill,sample/select,0.002272,9.96521,0.022799318830210302
+llama,2,agent_review,prefill,unclassified kernel,0.188896,9.96521,1.8955546345736818
+llama,2,agent_summary,decode,D2D,0.019169,129.911064,0.014755479179202165
+llama,2,agent_summary,decode,H2D,0.024544,129.911064,0.01889292508604194
+llama,2,agent_summary,decode,KV write,1.120648,129.911064,0.8626270661596613
+llama,2,agent_summary,decode,activation,0.67755,129.911064,0.5215491114752167
+llama,2,agent_summary,decode,attention,4.848552,129.911064,3.7322086746976377
+llama,2,agent_summary,decode,attention reduction,1.295562,129.911064,0.9972684081780748
+llama,2,agent_summary,decode,copy/fill kernel,0.041247,129.911064,0.03175018257105492
+llama,2,agent_summary,decode,dense GEMM,116.98018,129.911064,90.04635663672187
+llama,2,agent_summary,decode,embedding/rope/index,1.610202,129.911064,1.23946486959725
+llama,2,agent_summary,decode,norm/fused norm,2.121943,129.911064,1.6333812799808953
+llama,2,agent_summary,decode,other elementwise,0.011616,129.911064,0.008941501703042013
+llama,2,agent_summary,decode,sample/select,0.044,129.911064,0.0338693246327349
+llama,2,agent_summary,decode,unclassified kernel,1.115851,129.911064,0.8589345400173153
+llama,2,agent_summary,prefill,D2D,0.00128,10.408618,0.012297501935415442
+llama,2,agent_summary,prefill,H2D,0.001696,10.408618,0.016294190064425458
+llama,2,agent_summary,prefill,KV write,0.100736,10.408618,0.9678134023171953
+llama,2,agent_summary,prefill,activation,0.215013,10.408618,2.065720924718344
+llama,2,agent_summary,prefill,attention,0.475269,10.408618,4.566110505736688
+llama,2,agent_summary,prefill,copy/fill kernel,0.041602,10.408618,0.39968802774777595
+llama,2,agent_summary,prefill,dense GEMM,8.957624,10.408618,86.05968630994047
+llama,2,agent_summary,prefill,embedding/rope/index,0.163009,10.408618,1.5660964788985434
+llama,2,agent_summary,prefill,norm/fused norm,0.237028,10.408618,2.2772283505841027
+llama,2,agent_summary,prefill,other elementwise,0.001056,10.408618,0.010145439096717739
+llama,2,agent_summary,prefill,sample/select,0.002336,10.408618,0.02244294103213318
+llama,2,agent_summary,prefill,unclassified kernel,0.211969,10.408618,2.0364759279281843

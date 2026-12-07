@@ -17,4 +17,9 @@ for name in ['torch','vllm','triton','flashinfer-python','nvidia-cuda-cupti','tr
     try:meta['packages'][name]=m.version(name)
     except m.PackageNotFoundError:pass
 meta['cpu']={i['field']:i['data'] for i in json.loads(meta['cpu'])['lscpu'] if i['field'] in ['Model name:','CPU(s):','Socket(s):','NUMA node(s):','Architecture:']}
+isolated=Path('local/ncu13-tool/installed/opt/nvidia/nsight-compute/2025.3.1/ncu')
+if isolated.is_file():
+    meta['range_ncu']=cmd([str(isolated),'--version'])
+    stamp=Path('local/ncu13-tool/SOURCE.sha')
+    if stamp.is_file():meta['range_ncu_deb_sha256']=stamp.read_text().split()[0]
 (out/'environment.json').write_text(json.dumps(meta,indent=2))

@@ -1,0 +1,3 @@
+model,family,blocks,duration_ns,duration_ns_min,duration_ns_max,hbm_read,hbm_read_min,hbm_read_max,hbm_write,hbm_write_min,hbm_write_max,l2_read_sectors,l2_read_sectors_min,l2_read_sectors_max,occupancy_pct,occupancy_pct_min,occupancy_pct_max,registers,registers_min,registers_max,waves,waves_min,waves_max,long_scoreboard,long_scoreboard_min,long_scoreboard_max
+granite,norm/elementwise,3,3840.0,3744.0,3872.0,12800.0,12544.0,12800.0,0.0,0.0,0.0,1176.0,1168.0,1185.0,5.95,5.91,6.12,30.0,30.0,30.0,0.0,0.0,0.0,22.35,22.28,23.05
+llama,KV write,3,4672.0,4672.0,4736.0,60928.0,60928.0,60928.0,15360.0,12800.0,21504.0,1603.0,1566.0,1614.0,18.33,18.12,18.35,40.0,40.0,40.0,0.02,0.02,0.02,28.28,28.16,34.14

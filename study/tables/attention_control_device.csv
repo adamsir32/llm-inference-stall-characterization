@@ -1,0 +1,16 @@
+arm,phase,family,kernel_calls,sum_us,mean_us,trace_processes
+fa3,prefill,attention,32,5214.738,162.9605625,1
+fa3,mixed,attention,64,7145.444,111.6475625,1
+fa3,mixed,attention reduction,32,191.684,5.990125,1
+fa3,decode,attention,352,11091.866,31.510982954545455,1
+fa3,decode,attention reduction,352,1355.902,3.851994318181818,1
+fi_simt,prefill,attention,32,5612.591,175.39346875,1
+fi_simt,mixed,attention,128,8822.923,68.9290859375,1
+fi_simt,mixed,attention reduction,64,311.618,4.86903125,1
+fi_simt,decode,attention,352,10113.104,28.73040909090909,1
+fi_simt,decode,attention reduction,352,1264.566,3.5925170454545454,1
+fi_tc,prefill,attention,32,5593.393,174.79353125,1
+fi_tc,mixed,attention,128,8809.125,68.8212890625,1
+fi_tc,mixed,attention reduction,64,289.187,4.518546875,1
+fi_tc,decode,attention,352,9130.408,25.93865909090909,1
+fi_tc,decode,attention reduction,352,1215.907,3.45428125,1

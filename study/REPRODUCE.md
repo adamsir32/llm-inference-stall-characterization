@@ -56,6 +56,10 @@ bash study/run_all.sh
 
 在实际 FA3 Decode 主核发现有效计算量与 Tensor 运算数量存在差距后，单独运行 `bash study/attention.sh`。每个独立批次以轮换顺序执行 FA3、FlashInfer Tensor Core 与 FlashInfer CUDA Core 三种已实现的后端；每种后端各有一个单独的 CUPTI 符号验证进程。每次新引擎记录解码包装器的实际模式。等工作量、响应 ID 摘要、完整波次、TPOT 与两轮 Agent 的结果分别比较。此项追加筛查单独记录，初始 93 项测量的定义保持一致。
 
+独立采集的 24 个模块计数进程使用 NCU 2025.1.1。27 个完整 forward 范围（含 6 个等命中页对照）使用实验目录中的 NCU 2025.3.1，安装脚本校验下载包 SHA-256。旧版采集完整范围的失败尝试留在审计记录。FlashInfer CUDA Core 路径将 vLLM 表示自动分片的 -1 传为兼容的 None，FlashInfer 在内部将它还原为 -1。每个成功进程校验运行中的 wrapper，CUPTI 另存实际核名。初次失败后补跑的进程在时间上晚于其他两臂，时钟、温度等时间漂移属于限制。[源码证据](raw/attention_source.json) · [后端适配](attention_control.py)
+
+完整发布另执行 `python study/verify.py --release`，核验 93 个原始用例、12 个追加用例、51 个非空硬件计数进程和 27 次独立整步采集。
+
 ## 导出新的原始数据
 
 ```bash

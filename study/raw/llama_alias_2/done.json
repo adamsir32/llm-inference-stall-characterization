@@ -1,0 +1,1 @@
+{"model": "llama", "kind": "alias", "block": 2, "steps": 1170, "async_scheduling": true, "graph": "FULL_AND_PIECEWISE", "torch": "2.14.0+cu130"}

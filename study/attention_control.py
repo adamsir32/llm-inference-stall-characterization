@@ -21,6 +21,16 @@ def configure(arm, options):
         instances.append({'requested_tc':kwargs['use_tensor_cores'],'actual_tc':bool(self.use_tensor_cores),
                           'backend':str(getattr(self,'_backend',None)),'graph':kwargs.get('use_cuda_graph')})
     Wrapper.__init__=initialize
+    if arm=='fi_simt':
+        from vllm.v1.attention.backends import flashinfer as serving_backend
+        native_plan=serving_backend.fast_plan_decode
+        def plan(wrapper,*args,**kwargs):
+            # vLLM supplies -1 for automatic splitting. FlashInfer tests for None
+            # in the CUDA-core path, then converts None to the same internal -1.
+            if kwargs.get('fixed_split_size')==-1:
+                kwargs['fixed_split_size']=None
+            return native_plan(wrapper,*args,**kwargs)
+        serving_backend.fast_plan_decode=plan
     return instances
 
 

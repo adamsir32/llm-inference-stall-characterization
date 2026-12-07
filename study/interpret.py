@@ -29,4 +29,10 @@ def findings(rows, rng, fmt, tab):
         worst=min(ds,key=lambda r:float(r['speed_vs_shared']))
         evidence.append(['稀疏 Indexer 跨请求',f"跨层干扰下最有利的测试点 B{best['B']}/{int(best['L'])//1024}K/{best['pct']}% 的完整单层速度比为 {rng(best,'speed_vs_shared')}×。最低为 B{worst['B']}/{int(worst['L'])//1024}K/{worst['pct']}% 的 {rng(worst,'speed_vs_shared')}×。",req+'生产轨迹出现频率和整模型收益未知。'])
     evidence.append(['投机、辅助与同步','投机测试保留拒绝的 token；辅助算子按独占时间逐符号计数，直接前驱与融合输出不足以逐次区分的部分记为 Unknown。','减少验证步、融合中间张量或降低长记分牌计数都需要完整输出与整步时延对照。当前数据没有给出新的硬件机制收益。'])
-    return tab(['方向','实测与界限','研究判断'],evidence)
+    controls=rows('attention_control')
+    target=where(controls,arm='fi_simt',reference='fi_tc',B=8,L=1024)
+    if target:
+        r=target[0]
+        evidence.insert(1,['GQA Decode 计算填充','B8/1K 同一 FlashInfer 包装器切换计算路径，整波为 '+rng(r,'speed')+'×，TPOT 为 '+rng(r,'tpot_speed')+'×。逐请求数值一致性和各形状结果见第 4 节。','比较包含后端自身的访存、归约和数值顺序。等输出且超越两种成熟路径的增量收益仍未知。'])
+    table=tab(['方向','实测与界限','研究判断'],evidence)
+    return table+'\n\n**立项判断。** 本轮没有得到一种超越受测成熟基线、保持完整输出并可重复改善真实 Agent 至少 5% 的新机制。建议停止新硬件或复杂调度器开发。若开展下一项低成本证伪，优先检查小批 GQA 在目标服务流量中占用的真实时间，再决定是否测试保持输出的分块。其次为在线 FP8 缩放，需要同一精度与融合语义的强基线。两项的可实现端到端增益均未得到验证。'

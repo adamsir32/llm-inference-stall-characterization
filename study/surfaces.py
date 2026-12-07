@@ -8,6 +8,16 @@ def main():
             ns=sum(int(r['ns']) for r in rows)
             by.append(dict(model=model,block=block,work=work,family=f,ms=ns/1e6,pct_window=100*ns/wall,pct_device=100*ns/ng if f!='no observed activity' else None,instant_oracle=wall/(wall-ns) if 0<ns<wall else None))
     write('exposure_blocks.csv',by);write('exposure.csv',stats(by,['model','work','family'],['ms','pct_window','pct_device','instant_oracle']))
+    phases=[]
+    for key,rows in group(pt,['model','block','work','phase']).items():
+        if key[3] not in ('prefill','mixed','decode'):continue
+        total=sum(int(r['ns']) for r in rows)
+        for row in rows:
+            t=int(row['ns'])
+            phases.append(dict(zip(['model','block','work','phase'],key),family=row['family'],device_ms=t/1e6,
+                               phase_device_ms=total/1e6,share_phase_device=100*t/total if total else None))
+    write('phase_family_trials.csv',phases)
+    write('phase_family.csv',stats(phases,['model','work','phase','family'],['device_ms','phase_device_ms','share_phase_device']))
     for p in complete('*_trace_*'):
         meta=data(p/'done.json');z=[r for r in pt if r['model']==meta['model'] and int(r['block'])==meta['block'] and r['work'].startswith('agent_')];acc=Counter()
         for r in z:acc[r['family']]+=int(r['ns'])

@@ -18,6 +18,15 @@ def main():
     ex=rows('exposure');agents=rows('agent');serv=rows('serving');c=rows('causal')
     out['serv']=tab(['模型','B8/1K 完整波次 ms [范围]','TTFT ms','TPOT ms','Agent ms [范围]','AST 工具 ms','命中 / 已索引函数'],[[nm(m),rng(s,'wave_ms',1),fmt(s['ttft_ms']),fmt(s['tpot_ms']),rng(a,'agent_ms',1),fmt(a['tool_ms']),fmt(a['hits'],0)+' / '+fmt(a['indexed'],0)] for m in mnames for s in where(serv,model=m,work='independent',B=8,L=1024) for a in where(agents,model=m)])
     out['ex']=tab(['B8/1K，12 个输出','Llama BF16 ms / %','Llama FP8 ms / %','Granite ms / %'],[[f,*[next((fmt(r['ms'])+' / '+fmt(r['pct_window'],1) for r in where(ex,model=m,family=f,work='independent')),'—') for m in mnames]] for f in ['dense GEMM','expert GEMM','attention','attention reduction','route/align','router/combine','KV write','quantize/scale','norm/fused norm','activation','embedding/rope/index','other elementwise','sample/select','unclassified kernel','no observed activity']])
+    phasework=where(rows('phase_family'),work='independent')
+    phase_rows=[]
+    for model in mnames:
+        for phase in ['prefill','mixed','decode']:
+            group_rows=sorted(where(phasework,model=model,phase=phase),key=lambda r:float(r['device_ms']),reverse=True)
+            if group_rows:
+                rank='，'.join(r['family']+' '+fmt(r['share_phase_device'],1)+'%' for r in group_rows[:3])
+                phase_rows.append([nm(model),phase,fmt(group_rows[0]['phase_device_ms']),rank])
+    out['phase_families']=tab(['B8/1K 短追踪','运行阶段','已归属的独占设备时间 ms','该阶段最大的三个家族及占比'],phase_rows)
     work=rows('operator_work');use=[]
     for m in mnames:
         for ph in ['prefill','mixed','decode']:
@@ -37,6 +46,8 @@ def main():
     if side:out['qkv']+='\n\n'+tab(['第一层 QKV','阶段','输入 BF16 与存储权重合计 MiB','HBM 读 MiB','HBM 写 MiB','HBM 读 / 输入与权重','L2 读请求 MiB'],side)+'\n\n输入与权重之和是逻辑字节数。硬件还可能访问量化缩放值、中间缓冲或重读部分操作数，缓存也可以提供数据。特别在 Prefill 中，计数包含大激活矩阵，不能把超过一份权重的所有流量归给权重重读。'
     wh=rows('whole_forward')
     out['full']=tab(['模型','完整 forward 范围','进程','token 行','有用线性 / Attention GFLOP','实际 BF16 / FP8 Tensor GOp','HBM 读 / 写 GiB','L2 读 / L1 返回 GiB','带宽占标称 %'],[[nm(r['model']),r['phase'],r['blocks'],fmt(r['scheduled'],0),unit(r,'linear_useful_flop',1e9,1)+' / '+unit(r,'attn_useful_flop',1e9,1),unit(r,'bf16_tensor_ops',1e9,1)+' / '+unit(r,'fp8_tensor_ops',1e9,1),unit(r,'dram_read',2**30,3)+' / '+unit(r,'dram_write',2**30,3),unit(r,'l2_read_sectors',2**30/32,3)+' / '+unit(r,'l1_return_sectors',2**30/32,3),fmt(r.get('rated_BW_pct'),1)] for r in wh if r['phase'] not in ('shared','private')])
+    if len(where(wh,phase='decode'))==3 and len(rows('alias_traffic'))==3:
+        out['full']+='\n\n![三种模型的完整 Decode 实际流量及物理页共享前后的访存差](figures/forward_traffic.png)'
     hw=rows('counter_instances');out['sampled']=tab(['路径 / 阶段','选中核','进程','SM active %','tensor %','活跃 warp %','长记分牌 %','barrier %','读 / 写 MiB','L1 LSU 读 / TMA 返回 MiB'],[
         [nm(key[0])+' / '+key[1],key[2]+' / '+key[3],len(set(r['block'] for r in z)),*[fmt(med([float(r[k]) for r in z if r[k]]),1) for k in ['sm_active','tensor_active','warp_occupancy','long_scoreboard','barrier']],fmt(med([float(r['dram_read'])/2**20 for r in z if r['dram_read']]))+' / '+fmt(med([float(r['dram_write'])/2**20 for r in z if r['dram_write']])),fmt(med([float(r['l1_lsu_ld_sectors'])*32/2**20 for r in z if r['l1_lsu_ld_sectors']]))+' / '+fmt(med([float(r['tma_return_bytes'])/2**20 for r in z if r['tma_return_bytes']]))] for key,z in sorted(group([r for r in hw if r['unit']!='forward'],['model','phase','unit','family']).items())])
     rt=rows('route_summary');out['moe']=tab(['实际 B','投影 N×K','路由行','活跃专家','活跃 tile 行 / 有效行','网格 CTA','提前退出 CTA','活跃权重 MiB','按每个行 tile 发起的权重字节 MiB'],[[r['B'],r['N']+'×'+r['K'],fmt(r['T'],0),fmt(r['active'],1),rng(r,'tile_factor',1),fmt(r['grid'],0),fmt(r['empty_ctas'],0),unit(r,'unique_weight_bytes',2**20,1),unit(r,'weight_rowtile_bytes',2**20,1)] for r in sorted(where(rt,stage='single-token'),key=lambda x:(int(x['B']),int(x['K'])))])
@@ -58,8 +69,15 @@ def main():
     steady=rows('alias_steady')
     if steady:
         out['alias']+='\n\n为检查首轮预热是否主导结果，另取每波第 16–55 步相邻引擎返回的 40 个间隔。这一列衡量主机可见的稳态推进速度。\n\n'+tab(['B / L','进程','共享 / 私有稳态间隔 ms','稳态速度比 [范围]'],[[r['B']+' / '+r['L'],r['blocks'],fmt(r['shared_midstep_ms'],3)+' / '+fmt(r['private_midstep_ms'],3),rng(r,'speed')] for r in steady])+'\n\n[逐波稳态间隔](tables/alias_midsteps.csv)'
+    source_path=R/'attention_source.json'
+    if source_path.is_file():
+        evidence=data(source_path)['sources'][0]
+        if evidence['symbol']=='common_prefix_len' and not evidence['name_load_lines']:
+            out['alias']+='\n\n本机 FA3 元数据构建方法接受 common_prefix_len，但其函数体读取该参数 0 次。结合物理页号和计数器，可确认既有路径已从物理页共享获益；这个源码检查只覆盖该方法。[实际安装源码的 SHA 与使用位置](raw/attention_source.json)'
     at=rows('alias_traffic')
     def atv(k):return med([float(r[k]) for r in at if r.get(k)])
+    if at and atv('aliased_prefix_logical_bytes'):
+        out['alias']+='\n\n按记录的共享页数、每页 token 数、32 层 BF16 KV 大小计算，别名消除的重复逻辑页足迹为 '+fmt(atv('aliased_prefix_logical_bytes')/1e9,3)+' GB。该口径与私有臂减共享臂的实际 HBM 读差 '+fmt(atv('delta_dram_read')/1e9,3)+' GB 接近。两臂实际 BF16 Tensor 运算的差为 '+fmt(atv('delta_bf16_tensor_ops'),0)+'。这支持物理共享减少实际流量的解释；硬件计数覆盖完整 forward，无法按读指令定位每一字节。'
     if at:out['alias']+='\n\nB8/3072 在完整原生 Decode forward 内，物理共享 / 私有的 HBM 读取为 '+ ' / '.join(fmt(atv(k+'_dram_read')/2**30,3) for k in ('shared','private'))+' GiB，L2 读取请求为 '+' / '.join(fmt(atv(k+'_l2_read_sectors')*32/2**30,3) for k in ('shared','private'))+' GiB。完整 forward 同时包含权重读取，差额只能解释为本次布局干预的总效应。[逐批设备对照](tables/alias_traffic.csv)'
     ds=rows('dsa_chain');dz=where(ds,selector='fi',cache='layer');out['dsa']=tab(['B / L / 共享%','A 独立页 µs','B 共享页 µs','C 连续联合 µs','D 原生 Q2 µs','D/B 加速 [范围]'],[[k[0]+' / '+k[1]+' / '+k[2],*[fmt(next((r['us'] for r in z if r['method']==m),None)) for m in 'ABCD'],rng(next((r for r in z if r['method']=='D'),{}),'speed_vs_shared')] for k,z in sorted(group(dz,['B','L','pct']).items(),key=lambda kv:int(kv[0][0]))])
     dref=where(rows('prior_dsa_traffic'),B=8,L=65536,pct=100,cache='layer')
@@ -82,7 +100,16 @@ def main():
     if ho:sm.append('Granite 逐形状用两批选择原生或调过的专家配置，保留第三批验证；B'+', '.join(r['B'] for r in sorted(ho,key=lambda v:int(v['B'])))+' 对应速度比依次为 '+', '.join(fmt(r['test_speed'],3)+'×' for r in sorted(ho,key=lambda v:int(v['B'])))+'。')
     pads=rows('attention_padding')
     if pads:
-        sm.insert(0,'Llama BF16 的 B8/1K Decode Attention 主核在 '+str(len(pads))+' 个独立进程中实发数学工作均值为有效 QK/PV 点积的 '+fmt(sum(float(r['observed_to_logical']) for r in pads)/len(pads),2)+' 倍。64×128 tile 的行列取整可逐次重建计数。能消除多少整步延迟取决于等输入后端对照。')
+        weight='Llama BF16 的 B8/1K Decode Attention 主核在 '+str(len(pads))+' 个独立进程中实发 Tensor 运算为有效 QK/PV 点积的 '+fmt(sum(float(r['observed_to_logical']) for r in pads)/len(pads),2)+' 倍。64×128 tile 的行列取整可逐次重建计数。'
+        alt=where(rows('attention_control'),arm='fi_tc',reference='fa3',B=8,L=1024)
+        if alt:weight+='同一组固定提示词切换到 FlashInfer Tensor Core 后，48 个输出的完整波次为 '+rng(alt[0],'speed')+'×。'
+        sm.insert(0,weight)
+    if al and at and atv('aliased_prefix_logical_bytes'):
+        strong=max(al,key=lambda r:float(r['speed']))
+        samples=rows('alias_pairs')
+        matched=sum(int(r['num_equal_outputs']) for r in samples)
+        total=sum(int(r['B']) for r in samples)
+        sm.insert(0,'在相同命中量下，现有物理 KV 页共享使 B'+strong['B']+'/'+strong['L']+' 整波达到 '+rng(strong,'speed')+'×。全部配对波次中 '+str(matched)+'/'+str(total)+' 个生成序列完全一致。B8/3072 每次完整 Decode forward 的 HBM 读中位数减少 '+fmt(atv('delta_dram_read')/1e9,3)+' GB。')
     out['summary']='\n\n'.join('- '+v for v in sm)
     pad=rows('attention_padding'); ctrl=rows('attention_control')
     section=[]
@@ -91,13 +118,28 @@ def main():
         section.append(f"B8 Decode 的第一层 FlashAttention 主核采用 {y['tile_m']}×{y['tile_n']}×{y['tile_k']} tile。每个 KV 头只有 {y['q_per_kv']} 个有效 Query 头。按完整 tile 计算的 Q 方向放大为 {fmt(y['query_rounding'],1)}×，实际上下文沿 K/V 序列向上取整为 {fmt(y['context_rounding'],3)}×。在 {len(pad)} 个独立进程中，计数器与几何模型之比为 {fmt(min(float(r['observed_to_model']) for r in pad),4)}–{fmt(max(float(r['observed_to_model']) for r in pad),4)}。具体长度、计数和可重算公式见[逐次核对](tables/attention_padding.csv)。")
         section.append('这个比值度量 tensor 数学工作。消除填充也可能失去 Tensor Core 吞吐、KV 复用和已有流水线。为验证净效应，在发现该现象后增加三种运行条件：原生 FA3、FlashInfer 的 Tensor Core decode、同一 FlashInfer 包装器的 CUDA Core decode。后两者共用预填充后端、输入、KV 精度与调度。每批轮换三臂顺序，并核对请求输出以及工具反馈。初始 93 个进程与这组追加验证分列。')
     if ctrl:
-        section.append(tab(['对照 / 基线','B / L','进程','整波速度比 [范围]','TPOT 速度比 [范围]','相同输出 / 每波请求'],[[r['arm']+' / '+r['reference'],r['B']+' / '+r['L'],r['blocks'],rng(r,'speed'),rng(r,'tpot_speed'),fmt(r['equal_outputs'],0)+' / '+r['B']] for r in ctrl]))
+        timing=where(rows('attention_control_trials'),rep=1)
+        results=[]
+        for r in ctrl:
+            z=where(timing,arm=r['arm'],reference=r['reference'],B=r['B'],L=r['L'])
+            matched=sum(int(x['equal_outputs']) for x in z)
+            results.append([r['arm']+' / '+r['reference'],r['B']+' / '+r['L'],r['blocks'],rng(r,'speed'),rng(r,'tpot_speed'),str(matched)+' / '+str(len(z)*int(r['B']))])
+        section.append(tab(['对照 / 基线','B / L','进程','整波速度比 [范围]','TPOT 速度比 [范围]','全部进程完整生成相同 / 请求数'],results))
     az=rows('attention_control_agent')
     if az:
         section.append(tab(['两轮 Agent 对照 / 基线','独立进程','端到端速度比 [范围]','完整输入/输出及工具结果相同的比例'],[[r['arm']+' / '+r['reference'],r['blocks'],rng(r,'speed'),fmt(r['same_io'],2)] for r in stats(az,['arm','reference'],['speed','same_io'])]))
     section.append('[成对请求计时](tables/attention_control_trials.csv) · [后端 kernel 符号](tables/attention_control_symbols.csv.gz) · [两轮 Agent 对照](tables/attention_control_agent.csv)')
+    dev=where(rows('attention_control_device'),phase='decode')
+    if dev:section.append('每个实现另开一个 CUPTI 进程，按真正的算子启动归属统计 B8/1K 稳态 Decode。下表使用设备 kernel 时长之和；普通端到端计时取自另外三个进程。不同实现可以使用不同数量的主核或归约。\n\n'+tab(['后端','kernel 家族','次数','设备总和 µs','每次均值 µs'],[[r['arm'],r['family'],r['kernel_calls'],fmt(r['sum_us']),fmt(r['mean_us'])] for r in dev])+'\n\n[设备记录](tables/attention_control_device.csv)')
+    family_time=where(ex,model='llama',work='independent',family='attention')
+    if family_time:
+        f=float(family_time[0]['pct_window'])/100
+        if 0<f<1:
+            section.append('原生 B8/1K、12 个输出的三个短追踪中，所有阶段 Attention 主核合计占整波 '+fmt(100*f,2)+'%。令这些主核全部耗时为零、固定其余时间时，整波上限为 '+fmt(1/(1-f),3)+'×。仅靠这部分要使整波达到 1.05×，需消除其 '+fmt(100*(1-1/1.05)/f,1)+'% 耗时。Decode 单层主核只是其中一部分。该界限只适用于这个短波次；普通 48 输出波次以独立实测为准。')
     if ctrl:section.append('![实发计算量与成熟 FlashInfer 两条路径的整波效果](figures/attention_control.png)')
     out['attention_test']='\n\n'.join(section)
+    prevaux=rows('prior_auxiliary_counters')
+    if prevaux:out['auxiliary']+='\n\n同机上一轮 eager 采样能进一步观察 KV 写入和归一化的物理事务。以下为三进程各一个选定核的中位数。写事务可以在计数范围结束后回写，单核 HBM 写小于逻辑写不等于跳过写入。\n\n'+tab(['既有模型 / 核','进程','核时长 µs','HBM 读 / 写 KiB','L2 读 KiB','活跃 warp %'],[[nm(r['model'])+' / '+r['family'],r['blocks'],unit(r,'duration_ns',1000),unit(r,'hbm_read',1024)+' / '+unit(r,'hbm_write',1024),unit(r,'l2_read_sectors',1024/32),fmt(r['occupancy_pct'],1)] for r in prevaux])+'\n\n[上轮逐次硬件计数](../phase2/tables/kernel_counters.csv)'
     from interpret import findings
     out['decisions']=findings(rows,rng,fmt,tab)
     cover=rows('coverage');success=sum(int(r['usable']) for r in cover)

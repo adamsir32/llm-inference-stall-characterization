@@ -75,6 +75,25 @@ def plot():
                 err(b,i+(j-.5)*.15,r,k,C[j],['Whole wave','Post-first token'][j] if i==0 else None)
         b.axhline(1,ls='--',lw=.8,color='.3');b.set_xticks(range(len(dense)),[f"{r['B']}/{int(r['L'])//1024}K" for r in dense]);b.set_ylabel('Dense shared/private page speedup');b.set_xlabel('Batch / prompt length');b.legend(fontsize=8)
         save(fig,'reuse')
+    full=read(T/'whole_forward.csv')
+    alias=read(T/'alias_traffic.csv')
+    decode=[r for model in ('llama','fp8','granite') for r in where(full,model=model,phase='decode')]
+    if len(decode)==3 and len(alias)==3:
+        fig,(a,b)=plt.subplots(1,2,figsize=(9.0,3.3),layout='constrained')
+        x=np.arange(len(decode))
+        for j,(field,scale,label) in enumerate([('dram_read',1e9,'HBM read'),('l2_read_sectors',1e9/32,'L2 read sectors')]):
+            for i,r in enumerate(decode):
+                center=float(r[field])/scale
+                bounds=[[center-float(r[field+'_min'])/scale],[float(r[field+'_max'])/scale-center]]
+                a.bar(i+(j-.5)*.34,center,width=.32,color=C[j],label=label if i==0 else None)
+                a.errorbar(i+(j-.5)*.34,center,yerr=bounds,color='black',capsize=3,fmt='none',lw=.8)
+        a.set_xticks(x,['Llama BF16','Llama FP8','Granite MoE']);a.set_ylabel('Read traffic per decode forward (GB)');a.legend(fontsize=8)
+        alias=sorted(alias,key=lambda r:int(r['block']))
+        for j,(field,scale,label) in enumerate([('aliased_prefix_logical_bytes',1,'Alias footprint'),('delta_dram_read',1,'HBM read saved'),('delta_l2_read_sectors',32,'L2 reads saved')]):
+            b.bar(x+(j-1)*.25,[float(r[field])*scale/1e9 for r in alias],width=.23,color=C[j],label=label)
+        b.set_xticks(x,['Run 1','Run 2','Run 3']);b.set_ylabel('Private minus shared, B8/3072 (GB)')
+        b.margins(y=.24);b.legend(fontsize=8,ncol=3,loc='upper center',columnspacing=.8,handlelength=1)
+        save(fig,'forward_traffic')
     controls=read(T/'attention_control.csv')
     if controls:
         fig,(a,b)=plt.subplots(1,2,figsize=(9,3.1),layout='constrained')

@@ -197,5 +197,7 @@
         ]
       ]
     }
-  }
+  },
+  "range_ncu": "NVIDIA (R) Nsight Compute Command Line Profiler\nCopyright (c) 2018-2025 NVIDIA Corporation\nVersion 2025.3.1.0 (build 36398880) (public-release)",
+  "range_ncu_deb_sha256": "e2d393e1a0ba7ae1c983b1062f6494a8e85a98c987503f71bb73cc615aafe512"
 }

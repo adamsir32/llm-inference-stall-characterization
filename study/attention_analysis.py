@@ -74,6 +74,12 @@ def comparisons():
     write('attention_control.csv',stats([r for r in pairs if r['rep']=='1'],['arm','reference','B','L'],['speed','tpot_speed','ms','tpot_ms','same_inputs','equal_outputs']))
     write('attention_control_agent.csv',agent)
     write('attention_control_symbols.csv.gz',trace)
+    local=[]
+    for (name,phase,fam),r in group([v for v in trace if v['family'] in ('attention','attention reduction') and v['work']=='independent'],['arm','phase','family']).items():
+        calls=sum(int(x['count']) for x in r)
+        total=sum(int(x['device_sum_ns']) for x in r)
+        local.append(dict(arm=name,phase=phase,family=fam,kernel_calls=calls,sum_us=total/1000,mean_us=total/(1000*calls),trace_processes=1))
+    write('attention_control_device.csv',local)
 
 
 if __name__=='__main__':

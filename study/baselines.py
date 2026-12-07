@@ -23,6 +23,11 @@ def main():
                 assert sum(tally.values())==t-start
                 for label,n in tally.items():rows.append(dict(model=model,engine=engine,block=b,corr=corr,family=label,calls=cnt[label],us=n/1e3,share=100*n/(t-start),replay_us=(t-start)/1e3))
     write('prior_replays.csv.gz',rows);write('prior_engines.csv',stats(rows,['model','engine','family'],['calls','us','share','replay_us']))
+    auxiliary=[]
+    for row in read(Path('phase2/tables/kernel_counters.csv')):
+        if row['family'] in ('KV write','norm/elementwise') and row['completed']=='1':
+            auxiliary.append(dict(row,block=int(row['run'].split('_')[-1]),model=row['run'].split('_')[2]))
+    write('prior_auxiliary_counters.csv',stats(auxiliary,['model','family'],['duration_ns','hbm_read','hbm_write','l2_read_sectors','occupancy_pct','registers','waves','long_scoreboard']))
     hardware=read(P/'reference/dsa/tables/hardware.csv')
     transfer=[]
     for r in hardware:

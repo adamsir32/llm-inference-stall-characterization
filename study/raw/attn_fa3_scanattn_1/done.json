@@ -1,0 +1,1 @@
+{"model": "llama", "kind": "scanattn", "block": 1, "steps": 518, "async_scheduling": true, "graph": "FULL_AND_PIECEWISE", "torch": "2.14.0+cu130"}

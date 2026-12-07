@@ -59,6 +59,28 @@ def main():
         ensure(0 <= int(r['num_equal_outputs']) <= int(r['B']), 'alias output comparison')
     for r in read(T/'spec_pairs.csv'):
         ensure(float(r['rejected']) == float(r['proposed']) - float(r['accepted']), 'spec proposal accounting')
+    import sys
+    if '--release' in sys.argv or len(complete()) == 105:
+        cells=read(T/'coverage.csv')
+        ensure(len(cells)==93 and all(r['usable']=='1' for r in cells), '93 original measurements')
+        ensure(len(complete('attn_*'))==12, '12 supplemental measurements')
+        hw=read(T/'counter_coverage.csv')
+        ensure(len(hw)==51 and all(int(r['timed_rows'])>=1 for r in hw), 'per-kernel and range measurements')
+        forwards=read(T/'whole_forward_trials.csv')
+        ensure(len(forwards)==27 and len({r['run'] for r in forwards})==27, 'one range per selected forward')
+        for key,z in group(forwards,['model','phase']).items():
+            ensure({r['block'] for r in z}=={'0','1','2'}, 'forward independent blocks '+str(key))
+            for r in z:
+                ensure(all(float(r[k])>0 for k in ['duration_ns','dram_read','l2_read_sectors','linear_useful_flop','attn_useful_flop']), r['run'])
+        for p in complete('attn_*'):
+            conf=data(p/'attention_control.json')
+            if conf['arm']!='fa3':
+                modes={w['actual_tc'] for w in conf['decode_wrappers']}
+                ensure(modes=={conf['arm']=='fi_tc'}, 'wrapper execution mode '+p.name)
+        traffic=read(T/'alias_traffic.csv')
+        ensure(len(traffic)==3 and all(float(r['aliased_prefix_logical_bytes'])>0 for r in traffic),'alias page footprint')
+        ensure(all(float(r['delta_kv_req_bytes_once'])==float(r['delta_scheduled'])==0 for r in traffic), 'alias logical work')
+        ensure({r['phase'] for r in read(T/'phase_family.csv')} >= {'prefill','decode'}, 'phase family coverage')
     text = (P/'REPORT.md').read_text(encoding='utf8')
     ensure('{{' not in text, 'unexpanded report fields')
     for link in re.findall(r'\]\(([^)]+)\)', text):

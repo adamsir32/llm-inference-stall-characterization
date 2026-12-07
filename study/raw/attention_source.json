@@ -1,0 +1,102 @@
+{
+  "vllm": "0.34.0",
+  "flashinfer": "0.7.3",
+  "sources": [
+    {
+      "file": "flash_attn.py",
+      "sha256": "ec52d6b0a769f9043a7bd083f0252a18e71a529ea03cbbd3e93d6581ba82d67d",
+      "class_name": "FlashAttentionMetadataBuilder",
+      "method": "build",
+      "start": 821,
+      "end": 1031,
+      "symbol": "common_prefix_len",
+      "name_load_lines": [],
+      "symbol_occurrences": [
+        [
+          823,
+          "common_prefix_len: int,"
+        ]
+      ]
+    },
+    {
+      "file": "flashinfer.py",
+      "sha256": "be0934b213f0d05d40b8a8520a8cd71965fb2fc71edd7c770dd4487c0ee42d83",
+      "class_name": "FlashInferMetadataBuilder",
+      "method": "__init__",
+      "start": 868,
+      "end": 1135,
+      "symbol": "decode_fixed_split_size",
+      "name_load_lines": [],
+      "symbol_occurrences": [
+        [
+          890,
+          "self.decode_fixed_split_size = 2048"
+        ],
+        [
+          894,
+          "self.decode_fixed_split_size = -1"
+        ]
+      ]
+    },
+    {
+      "file": "decode.py",
+      "sha256": "3f3d0b5b5d33b26cfa4ec25ee0063b9873ffee031093a3541b227576355b27ab",
+      "class_name": "BatchDecodeWithPagedKVCacheWrapper",
+      "method": "_plan_impl",
+      "start": 2278,
+      "end": 2920,
+      "symbol": "fixed_split_size",
+      "name_load_lines": [
+        2414,
+        2508,
+        2512,
+        2540,
+        2717,
+        2718,
+        2871
+      ],
+      "symbol_occurrences": [
+        [
+          2302,
+          "fixed_split_size: Optional[int] = None,"
+        ],
+        [
+          2414,
+          "fixed_split_size=fixed_split_size,"
+        ],
+        [
+          2508,
+          "if fixed_split_size is not None and not self.use_tensor_cores:"
+        ],
+        [
+          2510,
+          "\"fixed_split_size is only supported by tensor core decode for now.\""
+        ],
+        [
+          2512,
+          "if fixed_split_size is None:"
+        ],
+        [
+          2513,
+          "fixed_split_size = -1"
+        ],
+        [
+          2540,
+          "fixed_split_size,"
+        ],
+        [
+          2717,
+          "if fixed_split_size > 0:"
+        ],
+        [
+          2718,
+          "fixed_split_len = fixed_split_size * page_size"
+        ],
+        [
+          2871,
+          "args.append(fixed_split_size)"
+        ]
+      ]
+    }
+  ]
+}

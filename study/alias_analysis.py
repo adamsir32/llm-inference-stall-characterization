@@ -38,6 +38,17 @@ def main():
         for k in ['dram_read','dram_write','l2_read_sectors','l1_return_sectors','bf16_tensor_ops','duration_ns','scheduled','kv_req_bytes_once']:
             if one[k] and two[k]:
                 row['shared_'+k]=one[k];row['private_'+k]=two[k];row['delta_'+k]=float(two[k])-float(one[k])
+        # Count physical prefix-page aliases verified on the independent page-table run.
+        shared_pages=[r for r in audit if r['work']=='alias_shared' and r['step']=='5' and r['block']==int(bl) and r['B']=='8' and r['L']=='3072']
+        if shared_pages:
+            page=shared_pages[0]
+            cfg=data((R/f'range_llama_shared_{bl}')/'model.json')
+            hd=cfg.get('head_dim') or cfg['hidden_size']//cfg['num_attention_heads']
+            kv_per_token=2*2*cfg['num_hidden_layers']*cfg['num_key_value_heads']*hd
+            repeated=(page['refs']-page['unique'])*page['block_size']*kv_per_token
+            row['aliased_prefix_logical_bytes']=repeated
+            if repeated and 'delta_dram_read' in row:
+                row['saved_hbm_over_alias_bytes']=row['delta_dram_read']/repeated
         traffic.append(row)
     write('alias_pairs.csv',seen);write('alias.csv',stats(seen,['B','L'],['speed','decode_speed','shared_ms','private_ms','shared_tpot_ms','private_tpot_ms','shared_cached','private_cached','equal_cache','equal_input','num_equal_outputs']))
     write('alias_midsteps.csv',steady);write('alias_steady.csv',stats(steady,['B','L'],['speed','shared_midstep_ms','private_midstep_ms']))

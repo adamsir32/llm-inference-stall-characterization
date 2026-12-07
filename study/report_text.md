@@ -35,6 +35,10 @@ H100 PCIe，114 SM，80 GB 级显存，350 W 上限。Ryzen 9 9950X，驱动 570
 
 {{ex}}
 
+{{phase_families}}
+
+上表按实际 worker 提交划分 Prefill、混合步骤和 Decode。百分比的分母是可归属给该阶段的独占设备时间，完整波次、CPU 返回间隔以及跨阶段重叠另有账本。包含各阶段全部家族、每批毫秒数的表可用于重新选择分母。[逐阶段算子计时](tables/phase_family_trials.csv)
+
 ### 有效 FLOPs 和逻辑访问
 
 按当前请求已经计算的位置 c 和本次安排的 q 个位置计算 q·c + q(q+1)/2 个有效因果对。QK 和 PV 合计每对 4×查询头数×头维个 FLOPs，FMA 计 2 个 FLOPs。一个线性投影为 2MNK，门控 MLP 的三个矩阵合计为 6×有效行数×隐藏维度×中间维度；MoE 再乘每 token 的真实 top-k。LM head 只对需要 logits 的行计数。softmax、激活、归一化、采样、寻址与控制流保留算子时间，不虚构等价 FLOPs。逐请求核对调度行数加缓存命中是否等于提示长度加输出长度减 1。[逐调用账本](tables/useful_work_by_call.csv.gz) · [逐请求守恒检查](tables/token_account.csv)
@@ -88,6 +92,10 @@ FP8 的 `triton_red_fused…amax…scaled_mm` 执行输入缩放归约，可同�
 ### Decode 的有效点积、实际 Tensor 运算与成熟后端对照
 
 {{attention_test}}
+
+FlashInfer 的 CUDA Core 对照复用了 vLLM 的自动 split 策略。vLLM 用 `-1` 表示自动选择，所装 FlashInfer 在 CUDA Core 路径只接受 `None`，随后内部将其归一成 `-1`。最初的对照在这个参数校验处失败。重试仅转换该哨兵值，保留固定 split 的其他设置和请求语义。[适配代码](attention_control.py) · [失败记录](raw/attempts.csv)
+
+所有 Attention 后端使用同一初始输入和生成长度。若某个位置的贪心输出不同，后续 Decode 的输入 token 也随之改变，Agent 的第二轮还可能收到不同的工具反馈。完整生成相同的数量和 Agent 输入、输出、工具三项同时相同的比例见上表。首轮 CUDA Core 的自动分片参数不兼容，修复后的 CUDA Core 计时发生在另外两臂之后，三臂实际执行顺序未完全平衡。
 
 ### 共享前缀与物理页
 
