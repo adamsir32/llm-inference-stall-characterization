@@ -35,6 +35,22 @@ def main():
     rec=where(perf,interface='engine',model='granite',B=8,L=1024,kind='normal')
     out['modes']=table(['Granite 模式','框架','进程','完整波次 ms [范围]','TPOT ms'],[[r['mode'],r['framework'],r['blocks'],rng(r,'tct_ms',1),num(r['tpot_ms'])] for r in rec])
     out['control_interpretation']='在 Granite B8 上，vLLM 原生异步的完整波次为 373.9 ms，同步为 475.5 ms，禁用 Graph 为 1013.6 ms。把整个引擎固定到 1/4 个逻辑 CPU 后分别为 394.4/395.4 ms；仅发布最终输出为 392.8 ms。该工况下，增加 CPU 核数和取消中间输出都没有带来稳定的额外加速。HTTP 与 Engine 的差距在短模型上更敏感，涉及发送、逐请求到达、batch 形成和跨进程输出，差额无法全部归给网络或调度线程。'
+    fast=[]
+    for m in ['qwen0.5','granite','qwen1.5','llamafp8','llama']:
+        runs=where(perf,framework='vllm',interface='engine',model=m,kind='normal',B=8,L=1024)
+        base=next(iter(where(runs,mode='native')),{})
+        sy=next(iter(where(runs,mode='sync')),{})
+        nodes=[r for r in rows('graph_bounds.csv') if r['run'].startswith(m+'_native_node_')]
+        impact=100*(1-float(base['tct_ms'])/float(sy['tct_ms'])) if sy and base else None
+        fast.append([m,num(base.get('tpot_ms')),num(sy.get('tpot_ms')),num(impact,1),len(nodes),num(median(nodes,'outer_blank_us'),1),num(median(nodes,'pre_next_submit_us'),1)])
+    out['fast_models']=table(['原生模型 / B8','异步 TPOT ms','同步 TPOT ms','异步缩短完整波次 %','节点追踪进程','图外空窗 µs/Replay','下一活动 API 开始前空窗 µs/Replay'],fast)+'\n\n完整波次缩短取无 profiler 计时。最后一列对每个空窗定位紧随其后的设备活动与关联主机 API，计算该 API 尚未开始的区间。已提交的设备工作、不同 stream 的依赖和未插桩 CPU 逻辑仍可能阻止执行；接近零意味着该批追踪很少见到主机尚未开始提交下一个被观测活动。'
+    hashrows=rows('output_checks.csv');summary=[]
+    for arm,title in [('granite_sync_normal','同步'),('granite_full_normal','Full Graph'),('granite_piecewise_normal','Piecewise'),('granite_eager_normal','Eager'),('granite_cores1_normal','单 CPU'),('granite_cores4_normal','四 CPU'),('granite_final_normal','Final only'),('http_vllm_granite','vLLM HTTP'),('sg_granite_normal','SGLang Engine')]:
+        z=[r for r in hashrows if r['run'].startswith(arm)]
+        summary.append([title,'生成 token ID，vLLM 原生 Engine',sum(int(r['equal']) for r in z),sum(int(r['comparable']) for r in z)])
+    z=where(rows('sglang_http_checks.csv'),model='granite')
+    if z:summary.append(['SGLang HTTP','完整输出文本，SGLang Engine',sum(int(r['same_text']) for r in z),len(z)])
+    out['correctness']='Granite 各模式按相同 prompt、batch 和输出预算比较。不同 backend 和实际组批顺序会改变 BF16 数值路径；摘要匹配范围如下。Eager 与跨服务对比属于等 token 数的性能对照，输出完全一致的 CPU 和调度开关更适合判断严格等结果的增量。\n\n'+table(['运行条件','匹配口径及参考','相同','可比较'],summary)+'\n\n[逐波 token 核验](tables/output_checks.csv) · [SGLang 服务文本核验](tables/sglang_http_checks.csv)'
     cs=where(rows('cpu_exclusive.csv'),kind='hooks')
     csgrp=grouped(cs,['label'])
     out['cpu']=table(['主线程阶段','Granite µs [范围]','Llama µs [范围]'],[[key[0],*[rng(next(iter(where(rs,model=m)),{}),'exclusive_us',1) for m in ['granite','llama']]] for key,rs in sorted(csgrp.items())])
@@ -75,15 +91,30 @@ def main():
             for r in where(stepdata,model=model,kind=kind):
                 matched.append([model,{'check':'无 profiler（40 token）','graph':'Systems / Graph','node':'Systems / Node','cupti':'独立 CUPTI'}[kind],r['blocks'],rng(r,'wall_us',1)])
     out['disturbance']='同形状、同 40-token 生成预算的独立真实推理，比较第 12–23 步的引擎壁钟。仪器控制函数放在被计时的 engine.step 之外；设备已排队的工作允许重叠。单次相邻节点间隙的增幅和整步延迟的增幅并不相等。[对应进程和全部稳态步](tables/steady_steps.csv)\n\n'+table(['模型','测量方式','进程','主机 step µs [范围]'],matched)
+    paired=rows('crossover_paired.csv')
+    if paired:
+        out['disturbance']+='\n\n在同一个进程的真实第 18 步，保持 Graph 实例、指针、输入和输出不变，按“启用前 → 开启 CUPTI → 关闭后”三段执行。每段 4 次预热、16 次 CUDA Event，逐元素校验隐藏状态。每进程用开启段减去两侧正常段中位数的均值，并独立记录粗粒度 SM 时钟。该干预直接检查采集对同一工作量的净影响；关闭后可能保留状态，因此也公开前后两段。\n\n'+table(['真实冻结 Graph','进程','前 µs','跟踪 µs','后 µs','配对差 µs [范围]','跟踪显示图内空窗 µs'],[[r['model'],r['blocks'],num(r['before_us'],1),num(r['on_us'],1),num(r['after_us'],1),rng(r,'delta_us',1),num(r.get('trace_inner_blank_us'),1)] for r in paired])+'\n\n[同一实例配对](tables/crossover_paired.csv) · [主机提交和时钟](tables/crossover.csv)'
     evidence=rows('node_readiness.csv.gz')
     evidence=[r for r in evidence if '_native_cupti_' in r['run'] or r['run'].startswith('sg_granite_decode_')]
     out['witness']=table(['模型 / 采集','覆盖的实际节点观测','有普通前驱见证','特殊边','根或其他未解析'],[[fam,len(z),sum(r['dependency_class']=='default' for r in z),sum(r['dependency_class']=='programmatic or nondefault edge' for r in z),sum(r['dependency_class'] not in ('default','programmatic or nondefault edge') for r in z)] for fam,z in [(f,[r for r in evidence if r['run'].startswith(f)]) for f in ['granite','llama','sg_granite_decode']] if z])
+    ed=rows('edge_checks.csv');ea=[]
+    for prefix,label in [('granite_native','vLLM Granite'),('llama_native','vLLM Llama'),('sg_granite_decode','SGLang Granite')]:
+        x=[r for r in ed if r['run'].startswith(prefix)]
+        if not x:continue
+        types=[]
+        for typ in ['0','1']:
+            subset=where(x,edge_type=typ)
+            types.extend([str(sum(int(r['successor_started_before_parent_end']) for r in subset))+'/'+str(sum(int(r['observed_edges']) for r in subset)),num(max(float(r['largest_overlap_us']) for r in subset),3)])
+        gb=[r for r in g if r['run'].startswith(prefix) and r['known_ready_global_blank_us']]
+        ea.append([label,*types,num(median(gb,'ready_trim_256ns_us'),2),num(median(gb,'ready_trim_1000ns_us'),2)])
+    out['edgeaudit']='**用真实边检查时间戳。** 逐次连接能在同一次提交中观测到两端的每条边。SGLang 的程序化边允许后继在前驱 kernel 整体退休前启动，实测有数十微秒重叠。部分 vLLM 轨迹中，普通依赖也出现了最多约 0.26 µs 的表观逆序，不能用单个亚微秒时间戳确定硬件分派原因。进一步把每条就绪见证和每个全局空窗分别从两端各缩去 256 ns 或 1 µs，再重算交集的并集。两种缩减量用来检验结论对时间边界的敏感性。\n\n'+table(['执行路径','普通边逆序/总数','普通边最大重叠 µs','程序边提前/总数','程序边最大重叠 µs','±256 ns 后 µs/Replay','±1 µs 后 µs/Replay'],ea)+'\n\n[逐条实际边与时序](tables/actual_edges.csv.gz) · [每进程边界审计](tables/edge_checks.csv) · [各次 Replay 的敏感性](tables/replays.csv)'
     mi=[r for r in where(rows('micro.csv'),shape='chain',grid=1,rounds=8,stamps=0)]
     out['micro']=table(['节点数','仪器','进程','设备 µs [范围]','主机提交 µs [范围]'],[[r['nodes'],r['mode'],r['blocks'],rng(r,'device_us'),rng(r,'submit_us')] for r in sorted(mi,key=lambda r:(int(r['nodes']),r['mode']))])
     gpu=rows('first_kv_consumer.csv');copies=rows('physical_copies.csv')
     matched=sum(r['expected_bytes']==r['matched_h2d_bytes'] and int(r['matched_h2d_bytes'])>0 for r in copies)
     observed=[r for r in rows('restore_events.csv') if r['kind']=='cupti' and r.get('first_attention')]
-    out['consume']=f"另做 B8、128 MiB 的独立 CUPTI 追踪。{len(gpu)} 次可关联实际 FlashAttention 启动，调度返回到该 batch 首个消费 kernel 的时间为 {span(observed,'admit_to_gpu_ms')} ms。按 donor 的 job ID 与发射 API 关联，{matched}/{len(copies)} 次合计字节与 H2D activity 完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。[物理拷贝匹配](tables/physical_copies.csv) · [首次消费](tables/first_kv_consumer.csv)"
+    out['consume']=f"独立 CUPTI 追踪中，{len(gpu)} 次可关联实际 FlashAttention 启动。按 donor 的 job ID 与发射 API 关联，{matched}/{len(copies)} 个搬运作业的 H2D activity 字节合计完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。[物理拷贝匹配](tables/physical_copies.csv) · [首次消费](tables/first_kv_consumer.csv)\n\n"
+    out['consume']+=table(['策略 / 恢复量','独立追踪','准入至首个消费 ms [范围]','准入至 DMA 末端 ms','DMA 末端至首个消费 ms'],[[pol+' / '+str(int(float(size)/2**20))+' MiB',len(rs),span(rs,'admit_to_gpu_ms'),span(rs,'admit_to_dma_ms'),span(rs,'dma_to_gpu_ms')] for (pol,size),rs in sorted(grouped(observed,['policy','bytes']).items())])+'\n\n从准入到 DMA 末端的值为负表示 DMA 先完成。'
     kp=rows('restore_paired.csv')
     kvr=[]
     for (b,l,d,ph),rs in sorted(grouped(where(kp,arm='restore'),['B','L','D','phase']).items(),key=lambda item:tuple(map(int,item[0]))):
@@ -92,6 +123,11 @@ def main():
     out['kv']=table(['peer 数 / 上下文 / donor 数 / 到达步','早转发 Agent ×','原生预算 Agent ×','原生预算整波 ×','预算节省 donor TTFT ms'],kvr)
     net=where(rows('restore_net.csv'),policy='budget')
     out['negativecontrol']='**GPU 驻留负对照。** 预算对 resident 臂的 donor 首 token 影响很小，但还会改变后续汇总等请求的调度。逐重复计算“恢复臂节省 − 驻留臂节省”，再按进程汇总，避免把这些变化全部归因给首个 donor 的通知。下表以 ms 表示时间缩短，负值表示更慢。peer 的最长 ITL 只是在该波内的最大观测，不估计总体分位数。\n\n'+table(['B / 上下文 / 到达步','恢复 Agent 节省','驻留 Agent 节省','净节省 [范围]','恢复臂最长 peer ITL 节省'],[[f"{r['B']} / {r['L']} / {r['phase']}",num(r['restore_agent_ms']),num(r['resident_agent_ms']),rng(r,'net_agent_ms'),num(r['restore_max_peer_itl_ms'])] for r in net])+'\n\n各列先逐对计算，所以跨进程中位数相减可能不同于配对差中位数。此对照仍受 prefix cache 历史和后续汇总路径影响。[逐波 donor、工具、汇总和 peer](tables/peer_and_agent_phases.csv) · [配对净效应](tables/restore_net.csv)'
+    private=rows('private_summary.csv')
+    if private:
+        ps=where(private,arm='restore')
+        pairchecks=rows('private_summary_pairs.csv')
+        out['negativecontrol']+='\n\n**直接隔离后续汇总的缓存命中。** 额外的配对运行在完全相同的汇总 token 前使用逐波唯一的 cache_salt，并请求跳过 prefix cache 读取。peer 和 donor 保持原策略。这样可检验上表的多轮收益有多少能在后续请求没有重复前缀可恢复时留下。\n\n'+table(['B / 上下文 / 到达步','预算相对原生 Agent × [范围]','整波 ×','节省 Agent ms','节省 donor TTFT ms','汇总命中 token 原生/预算'],[[f"{r['B']} / {r['L']} / {r['phase']}",rng(r,'agent_speedup',3),num(r['wave_speedup'],3),num(r['agent_gain_ms']),num(r['donor_gain_ms']),num(r.get('native_summary_cached'),0)+' / '+num(r.get('budget_summary_cached'),0)] for r in ps])+f"\n\n该控制的 {sum(int(r['same_hashes']) for r in pairchecks)}/{len(pairchecks)} 对波次所有请求生成摘要一致。[逐波核对](tables/private_summary_pairs.csv) · [计时与范围](tables/private_summary.csv)"
     hot=rows('kernel_exposure.csv');fam=sorted({r['family'] for r in hot})
     out['hot']=table(['算子家族','Granite 独占暴露 % [范围]','Llama 独占暴露 % [范围]'],[[f,*[span([r for r in hot if r['family']==f and r['run'].startswith(m)],'exclusive_device_share_pct',2) for m in ['granite','llama']]] for f in fam])
     counts=[r for r in rows('kernel_counters.csv') if r.get('duration_ns') and float(r['duration_ns'])>0]

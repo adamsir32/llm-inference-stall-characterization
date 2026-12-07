@@ -1,0 +1,6 @@
+granite native probe 0 8x1024 40
+llama native probe 0 8x1024 40
+granite native probe 1 8x1024 40
+llama native probe 1 8x1024 40
+granite native probe 2 8x1024 40
+llama native probe 2 8x1024 40

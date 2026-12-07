@@ -30,6 +30,8 @@ def main():
                 owners={e['job'] for e in ev if e['name']=='job_owner' and match(e['rid'])}
                 dm=[x for x in v['dma'] if x['job'] in owners]
                 dma_end=int((v['anchor_lo']+v['anchor_hi'])/2+max(x['end_ms'] for x in dm)*1e6) if dm else None
+                event_end=dma_end
+                dma_source='same-stream event after load' if dm else 'unobserved'
                 if gpu:
                     ends=[]
                     for job in dm:
@@ -40,7 +42,8 @@ def main():
                         physical_end=max((x['end']+offset for x in h2d),default=None)
                         transfers.append(dict(key,rid=rid,job=job['job'],expected_bytes=job['bytes'],matched_h2d_bytes=count,matched_copies=len(h2d),activity_end=physical_end))
                         if count==job['bytes'] and physical_end is not None:ends.append(physical_end)
-                    if dm and len(ends)==len(dm):dma_end=max(ends)
+                    if dm and len(ends)==len(dm):
+                        dma_end=max(ends);dma_source='byte-matched activity'
                 poll=max((e['t'] for e in ev if e['name']=='polled' and int(e['rid']) in owners),default=None)
                 notice=t0('worker_notice');normal=t0('normal_receipt');early=t0('forwarded_receipt')
                 receipt=early if early is not None else normal;admit=t0('admit')
@@ -60,6 +63,7 @@ def main():
                 ticks=[e['t'] for e in ev if e['name']=='schedule_entry' and notice is not None and e['t']>=notice]
                 tick=min(ticks,default=None)
                 row.update(first_tick_after_notice=tick,notice_to_tick_ms=diff(notice,tick),tick_to_admit_ms=diff(tick,admit),prior_ticks=sum(t<legal for t in ticks) if legal is not None else None)
+                row.update(dma_source=dma_source,post_dma_event=event_end,arrival_to_admit_ms=diff(arrival,admit),admit_to_dma_ms=diff(admit,dma_end),dma_to_gpu_ms=diff(dma_end,gpu_use))
                 timeline.append(row)
     for (pol,b,B,L,D,phase,arm,r),values in hashes.items():
         other=hashes.get(('native',b,B,L,D,phase,arm,r));resident=hashes.get((pol,b,B,L,D,phase,'resident',r))

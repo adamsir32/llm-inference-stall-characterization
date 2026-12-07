@@ -6,6 +6,8 @@
 
 Granite 旧 HTTP 窗口中的 34%–38% 空窗主要落在已匹配的模型 Replay 之外。节点级测量能找到已提交、普通依赖已满足而设备无观测活动的区间，测量工具本身也会放大这些区间。此次没有证据把这些时间全部解释为硬件调度损失，或给新型 Graph 发射器、CTA 调度器承诺 5% 端到端收益。
 
+逐边检查还发现了时间戳精度的实际限制。部分 vLLM 普通依赖边出现最多 0.256 µs 的表观逆序。将就绪区间与设备空窗的两端各缩去这段时间后，每次 Replay 保留下来的见证，中位数仅为 vLLM Granite 3.12 µs、vLLM Llama 0.00 µs、SGLang Granite 3.02 µs。它们给出了结论对边界误差的敏感性，不能替代无跟踪实测。
+
 [独立 HTML](index.html) · [复现命令](REPRODUCE.md) · [原始数据](raw/) · [统计表](tables/) · [数据 SHA-256](SHA256SUMS)
 
 ## 实验对象与比较方法
@@ -41,9 +43,13 @@ B8、1024 输入、128 输出，每波 8 个请求。下面使用正常计时，
 
 {{modes}}
 
+{{fast_models}}
+
 ![请求规模、模型和接口对实际性能的影响](figures/serving.png)
 
 {{control_interpretation}}
+
+{{correctness}}
 
 Qwen 两个规模保留相同系列、同精度。Llama FP8 是成熟量化反例，本轮量化权重与 BF16 权重数值不同，性能差异涵盖算术与带宽变化。不同模型 TPOT 的排序本身不足以识别同一项控制成本。Granite 的最大上下文为 4096，因此 128-token 输出对应的最长输入是 3968；Llama 覆盖 B1/16K 与 B4/4K。比较形状和图池也会改变内核选择。[配置和运行入口](engine.py)
 
@@ -58,6 +64,10 @@ Qwen 两个规模保留相同系列、同精度。Llama FP8 是成熟量化反�
 {{threadrun}}
 
 {{aligned}}
+
+![相同 Nsight 时钟域中的实际 CPU 提交、计算与搬运轨迹](figures/aligned_timeline.png)
+
+上图是同一进程第 15–17 个 decode 步；下方放大第二次主机 Graph 提交附近的 300 µs。CPU 可以在 GPU 仍处理上一批时提交下一张图。在这个时刻观察到主机提交，并不意味着 GPU 当即切换到新批次。
 
 逐区间表保留 kernel、H2D、D2H、D2D、set、CUDA API、主线程阶段与设备空窗的交集。每个 NVTX 步骤的各行时长相加严格等于该窗口长度；采样提交与取样结果、输出状态更新、准备输入和 Graph Launch 分列。主线程运行队列与阻塞分开记录；未标记区间保留原时长。HTTP 服务内部未逐请求还原每一条 Python 线程，其网络边界和 GPU 边界独立测量。[vLLM CPU–GPU 区间账本](tables/control_path_ns.csv.gz) · [设备各态](tables/device_step_states.csv) · [SGLang Decode 的调度线程与 GPU](tables/sglang_control_ns.csv.gz)
 
@@ -78,6 +88,8 @@ Granite 两端可识别的长间隔均在图外或者进入图时发生。Llama 
 {{disturbance}}
 
 {{witness}}
+
+{{edgeaudit}}
 
 表中的“见证”说明在该仪器下，程序可见的普通前驱和提交条件均已满足。命令处理器内部的队列、记分牌、资源准入以及 profiler 自身的影响没有单独硬件计数。全图跟踪把整个 Replay 记为一个设备跨度，因此只能估计图外空窗。SGLang 首版按 replay 次数触发，进入了多个不同 Exec 的分段路径；随后按运行时 batch.forward_mode.is_decode() 重新采集，只有后者用于稳态 Decode。[采集源码](sgdecode.py)
 

@@ -79,6 +79,9 @@ def explore(p,rows,launches,nodeout,cpuout,kernels):
             nodeout.append(dict(run=p.name,corr=c,graph=r['graph'],node=r['node'],template_node=n,kernel=r['name'],submitted_start=api['start'],submitted_end=api['end'],predecessor_end=max(tt) if tt and reason=='default' else '',start=r['start'],end=r['end'],dependency_class=reason,wait_after_witness_us=max(0,(r['start']-ready)/1e3) if ready is not None else '',predecessors=len(parents)))
         vu=merge(validated);attested=sum(overlap(vu,l,h) for l,h in inner)
         launches.append(dict(run=p.name,corr=c,ordinal=ix,graph_ids='|'.join(map(str,sorted({r['graph'] for r in members}))),first=lo,last=end,successor_first=hi,window_us=(hi-lo)/1e3,graph_hull_us=(end-lo)/1e3,inner_blank_us=sum(y-x for x,y in inner)/1e3,outer_blank_us=sum(y-x for x,y in outer)/1e3,blank_us=sum(y-x for x,y in blanks)/1e3,pre_next_submit_us=causal['pre']/1e3,in_next_api_us=causal['in']/1e3,post_next_submit_us=causal['post']/1e3,unmatched_us=causal['unknown']/1e3,known_ready_global_blank_us=attested/1e3,nodes=len(desc),topology_matched=matching,max_inner_us=max((y-x for x,y in inner),default=0)/1e3,max_outer_us=max((y-x for x,y in outer),default=0)/1e3))
+        for margin in (256,1000):
+            robust=merge([(a+margin,b-margin) for a,b in validated if b-a>2*margin])
+            launches[-1]['ready_trim_'+str(margin)+'ns_us']=sum(overlap(robust,a+margin,b-margin) for a,b in inner if b-a>2*margin)/1e3
         for r in ordered:
             if r['kind']!='kernel' or r['start']<lo or r['end']>hi:continue
             kernels.append(dict(run=p.name,step=ix,kernel=r['name'],duration_us=(r['end']-r['start'])/1e3,in_graph=int(bool(r['node']))))
@@ -134,6 +137,9 @@ def main():
         else:
             row['blank_definition']='no observed kernel/copy/set'
             if not row['mapped_nodes']:row['known_ready_global_blank_us']=None
+        for margin in (256,1000):
+            k='ready_trim_'+str(margin)+'ns_us'
+            row[k]=statistics.mean(x[k] for x in z) if row['mapped_nodes'] else None
         profiles.append(row)
     write('graph_bounds.csv',profiles);micros()
 if __name__=='__main__':main()

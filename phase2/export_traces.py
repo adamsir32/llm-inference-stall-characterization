@@ -7,6 +7,15 @@ def write(path,cols,rows):
         w=csv.writer(f);w.writerow(cols);w.writerows(rows)
 def export(p):
     out=R/p.stem;out.mkdir(parents=True,exist_ok=True)
+    with p.open('rb') as stream:sha=hashlib.file_digest(stream,'sha256').hexdigest()
+    source=out/'nsys_source.json'
+    if source.is_file():
+        original=json.loads(source.read_text())
+        if original['original_sha256']!=sha:raise RuntimeError('source changed, use a new run ID: '+p.stem)
+        eventfile=out/'nsys.csv.gz'
+        if eventfile.is_file():
+            with gzip.open(eventfile,'rt',newline='') as f:header=next(csv.reader(f),[])
+            if 'dynamic_smem' in header:return
     d=sqlite3.connect('file:'+p.as_posix()+'?mode=ro',uri=True)
     tabs={r[0] for r in d.execute("select name from sqlite_master where type='table'")}
     names=dict(d.execute('select id,value from StringIds'))
@@ -35,7 +44,6 @@ def export(p):
             if tag.startswith(('P2_','p2_replay_','Scheduler.','KVCacheManager.','GPUModelRunner.','CudaGraphManager.','OutputProcessor.','AsyncOutput.')):keep.append((x[0],x[1],x[2],tag))
         write(out/'ranges.csv.gz',['start','end','thread','name'],keep)
     d.close()
-    with p.open('rb') as stream:sha=hashlib.file_digest(stream,'sha256').hexdigest()
     (out/'nsys_source.json').write_text(json.dumps(dict(original_sha256=sha,records=len(records))))
 if __name__=='__main__':
     for src in sorted(Path('local/nsys').glob('*.sqlite')):export(src)

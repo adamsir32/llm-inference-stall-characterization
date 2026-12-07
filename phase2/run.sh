@@ -17,6 +17,9 @@ python3 phase2/schedule.py phase2/host_controls.txt
 bash phase2/sgdecode.sh
 bash phase2/eager_counters.sh
 bash phase2/kv_cupti13.sh
+python3 phase2/schedule.py phase2/probes.txt
+python3 phase2/schedule.py phase2/fast_controls.txt
+bash phase2/private_summary.sh
 python3 phase2/export_traces.py
 python3 phase2/audit_runs.py > local/phase2_attempts.csv
 python3 phase2/release.py phase2/raw local/public-export --audit local/phase2_attempts.csv

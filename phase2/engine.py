@@ -48,6 +48,9 @@ if a.kind=='cta':
 if a.kind=='forward':
     from forward import install
     measure_forward=install(out)
+if a.kind=='probe':
+    from crossover import install
+    arm_probe=install(out)
 if a.kind=='fixed':
     original=torch.cuda.CUDAGraph.replay
     def replay(self):
@@ -87,6 +90,7 @@ def wave(B,L,n,traced,rep):
     while engine.has_unfinished_requests():
         armed=traced and 12<=step<24
         if traced and step==18 and a.kind=='forward':measure_forward(B,L)
+        if traced and step==18 and a.kind=='probe':arm_probe(B,L)
         if traced and step==18 and a.kind=='cta':arm_cta(B,L)
         if traced and step==12 and a.kind in ('node','graph','ncu'):torch.cuda.cudart().cudaProfilerStart()
         if traced and step==12 and a.kind=='cupti':
@@ -118,6 +122,7 @@ for b,l in shapes:
     for rep in range(1 if a.one or a.kind!='normal' else 2):
         wave(b,l,a.tokens,True,rep)
     if a.kind=='cta':measure_cta(b,l)
+    if a.kind=='probe' and not (out/'crossover.csv').exists():raise RuntimeError('no matching live decode replay')
     if a.kind=='forward' and not (out/'forward.csv').exists():raise RuntimeError('live forward hook missed')
     if a.kind=='fixed':
         # The model's real stored graph, replayed with frozen inputs; no request advances.

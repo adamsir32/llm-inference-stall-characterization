@@ -6,6 +6,8 @@
 
 Granite 旧 HTTP 窗口中的 34%–38% 空窗主要落在已匹配的模型 Replay 之外。节点级测量能找到已提交、普通依赖已满足而设备无观测活动的区间，测量工具本身也会放大这些区间。此次没有证据把这些时间全部解释为硬件调度损失，或给新型 Graph 发射器、CTA 调度器承诺 5% 端到端收益。
 
+逐边检查还发现了时间戳精度的实际限制。部分 vLLM 普通依赖边出现最多 0.256 µs 的表观逆序。将就绪区间与设备空窗的两端各缩去这段时间后，每次 Replay 保留下来的见证，中位数仅为 vLLM Granite 3.12 µs、vLLM Llama 0.00 µs、SGLang Granite 3.02 µs。它们给出了结论对边界误差的敏感性，不能替代无跟踪实测。
+
 [独立 HTML](index.html) · [复现命令](REPRODUCE.md) · [原始数据](raw/) · [统计表](tables/) · [数据 SHA-256](SHA256SUMS)
 
 ## 实验对象与比较方法
@@ -69,9 +71,36 @@ B8、1024 输入、128 输出，每波 8 个请求。下面使用正常计时，
 | piecewise | vllm | 3 | 389.1 [387.9, 389.4] | 2.83 |
 | sync | vllm | 3 | 475.5 [469.0, 508.8] | 3.48 |
 
+| 原生模型 / B8 | 异步 TPOT ms | 同步 TPOT ms | 异步缩短完整波次 % | 节点追踪进程 | 图外空窗 µs/Replay | 下一活动 API 开始前空窗 µs/Replay |
+|---|---|---|---|---|---|---|
+| qwen0.5 | 1.65 | — | — | 0 | — | — |
+| granite | 2.69 | 3.48 | 21.4 | 3 | 39.6 | 0.0 |
+| qwen1.5 | 3.17 | — | — | 0 | — | — |
+| llamafp8 | 6.99 | — | — | 0 | — | — |
+| llama | 10.71 | — | — | 1 | 39.5 | 0.0 |
+
+完整波次缩短取无 profiler 计时。最后一列对每个空窗定位紧随其后的设备活动与关联主机 API，计算该 API 尚未开始的区间。已提交的设备工作、不同 stream 的依赖和未插桩 CPU 逻辑仍可能阻止执行；接近零意味着该批追踪很少见到主机尚未开始提交下一个被观测活动。
+
 ![请求规模、模型和接口对实际性能的影响](figures/serving.png)
 
 在 Granite B8 上，vLLM 原生异步的完整波次为 373.9 ms，同步为 475.5 ms，禁用 Graph 为 1013.6 ms。把整个引擎固定到 1/4 个逻辑 CPU 后分别为 394.4/395.4 ms；仅发布最终输出为 392.8 ms。该工况下，增加 CPU 核数和取消中间输出都没有带来稳定的额外加速。HTTP 与 Engine 的差距在短模型上更敏感，涉及发送、逐请求到达、batch 形成和跨进程输出，差额无法全部归给网络或调度线程。
+
+Granite 各模式按相同 prompt、batch 和输出预算比较。不同 backend 和实际组批顺序会改变 BF16 数值路径；摘要匹配范围如下。Eager 与跨服务对比属于等 token 数的性能对照，输出完全一致的 CPU 和调度开关更适合判断严格等结果的增量。
+
+| 运行条件 | 匹配口径及参考 | 相同 | 可比较 |
+|---|---|---|---|
+| 同步 | 生成 token ID，vLLM 原生 Engine | 246 | 246 |
+| Full Graph | 生成 token ID，vLLM 原生 Engine | 48 | 48 |
+| Piecewise | 生成 token ID，vLLM 原生 Engine | 48 | 48 |
+| Eager | 生成 token ID，vLLM 原生 Engine | 36 | 48 |
+| 单 CPU | 生成 token ID，vLLM 原生 Engine | 54 | 54 |
+| 四 CPU | 生成 token ID，vLLM 原生 Engine | 54 | 54 |
+| Final only | 生成 token ID，vLLM 原生 Engine | 54 | 54 |
+| vLLM HTTP | 生成 token ID，vLLM 原生 Engine | 222 | 246 |
+| SGLang Engine | 生成 token ID，vLLM 原生 Engine | 156 | 246 |
+| SGLang HTTP | 完整输出文本，SGLang Engine | 244 | 246 |
+
+[逐波 token 核验](tables/output_checks.csv) · [SGLang 服务文本核验](tables/sglang_http_checks.csv)
 
 Qwen 两个规模保留相同系列、同精度。Llama FP8 是成熟量化反例，本轮量化权重与 BF16 权重数值不同，性能差异涵盖算术与带宽变化。不同模型 TPOT 的排序本身不足以识别同一项控制成本。Granite 的最大上下文为 4096，因此 128-token 输出对应的最长输入是 3968；Llama 覆盖 B1/16K 与 B4/4K。比较形状和图池也会改变内核选择。[配置和运行入口](engine.py)
 
@@ -136,6 +165,10 @@ Qwen 两个规模保留相同系列、同精度。Llama FP8 是成熟量化反�
 
 交集只回答空窗发生时主线程在做什么。AsyncOutput.get_output 和 process_batch_result 可能正在等待之前发射的计算；移除这一整段主机调用会改变自回归依赖。
 
+![相同 Nsight 时钟域中的实际 CPU 提交、计算与搬运轨迹](figures/aligned_timeline.png)
+
+上图是同一进程第 15–17 个 decode 步；下方放大第二次主机 Graph 提交附近的 300 µs。CPU 可以在 GPU 仍处理上一批时提交下一张图。在这个时刻观察到主机提交，并不意味着 GPU 当即切换到新批次。
+
 逐区间表保留 kernel、H2D、D2H、D2D、set、CUDA API、主线程阶段与设备空窗的交集。每个 NVTX 步骤的各行时长相加严格等于该窗口长度；采样提交与取样结果、输出状态更新、准备输入和 Graph Launch 分列。主线程运行队列与阻塞分开记录；未标记区间保留原时长。HTTP 服务内部未逐请求还原每一条 Python 线程，其网络边界和 GPU 边界独立测量。[vLLM CPU–GPU 区间账本](tables/control_path_ns.csv.gz) · [设备各态](tables/device_step_states.csv) · [SGLang Decode 的调度线程与 GPU](tables/sglang_control_ns.csv.gz)
 
 ## B　CUDA Graph 内外空窗：提交、依赖与真实设备活动
@@ -185,6 +218,16 @@ Granite 两端可识别的长间隔均在图外或者进入图时发生。Llama 
 | llama | 13794 | 11649 | 2112 | 33 |
 | sg_granite_decode | 16038 | 8052 | 7953 | 33 |
 
+**用真实边检查时间戳。** 逐次连接能在同一次提交中观测到两端的每条边。SGLang 的程序化边允许后继在前驱 kernel 整体退休前启动，实测有数十微秒重叠。部分 vLLM 轨迹中，普通依赖也出现了最多约 0.26 µs 的表观逆序，不能用单个亚微秒时间戳确定硬件分派原因。进一步把每条就绪见证和每个全局空窗分别从两端各缩去 256 ns 或 1 µs，再重算交集的并集。两种缩减量用来检验结论对时间边界的敏感性。
+
+| 执行路径 | 普通边逆序/总数 | 普通边最大重叠 µs | 程序边提前/总数 | 程序边最大重叠 µs | ±256 ns 后 µs/Replay | ±1 µs 后 µs/Replay |
+|---|---|---|---|---|---|---|
+| vLLM Granite | 335/12132 | 0.256 | 255/1728 | 0.832 | 3.12 | 0.00 |
+| vLLM Llama | 2606/12708 | 0.256 | 767/2304 | 1.024 | 0.00 | 0.00 |
+| SGLang Granite | 0/8784 | 0.000 | 2439/8676 | 34.688 | 3.02 | 0.00 |
+
+[逐条实际边与时序](tables/actual_edges.csv.gz) · [每进程边界审计](tables/edge_checks.csv) · [各次 Replay 的敏感性](tables/replays.csv)
+
 表中的“见证”说明在该仪器下，程序可见的普通前驱和提交条件均已满足。命令处理器内部的队列、记分牌、资源准入以及 profiler 自身的影响没有单独硬件计数。全图跟踪把整个 Replay 记为一个设备跨度，因此只能估计图外空窗。SGLang 首版按 replay 次数触发，进入了多个不同 Exec 的分段路径；随后按运行时 batch.forward_mode.is_decode() 重新采集，只有后者用于稳态 Decode。[采集源码](sgdecode.py)
 
 ### 因果对照与测量扰动
@@ -215,7 +258,13 @@ Llama-3.1-8B BF16，原生 OffloadingConnector，固定 6 GiB GPU KV、3 GiB CPU
 
 **原生异步，B8，单个 1 GiB donor，在第 4 步到达。** 同流 DMA 末端标记到 worker 轮询 2.55 ms，轮询到完成通知约 0.01 ms，通知随已有执行结果返回 scheduler 为 17.92 ms。scheduler 收到后到首个可合法准入的调度入口为 0.98 ms，入口到实际准入为 0.40 ms。worker 通知后有一次调度入口到达时 scheduler 尚未收到结果。早转发把通知到接收降至 8.41 ms，收到后到合法入口约 0.006 ms。单个进程的半步相位并非普适常数。[逐事件](tables/restore_events.csv) · [必要与额外边界](tables/restore_control.csv)
 
-另做 B8、128 MiB 的独立 CUPTI 追踪。1 次可关联实际 FlashAttention 启动，调度返回到该 batch 首个消费 kernel 的时间为 9.11 [9.11, 9.11] ms。按 donor 的 job ID 与发射 API 关联，0/1 次合计字节与 H2D activity 完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。[物理拷贝匹配](tables/physical_copies.csv) · [首次消费](tables/first_kv_consumer.csv)
+独立 CUPTI 追踪中，1 次可关联实际 FlashAttention 启动。按 donor 的 job ID 与发射 API 关联，0/1 个搬运作业的 H2D activity 字节合计完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。[物理拷贝匹配](tables/physical_copies.csv) · [首次消费](tables/first_kv_consumer.csv)
+
+| 策略 / 恢复量 | 独立追踪 | 准入至首个消费 ms [范围] | 准入至 DMA 末端 ms | DMA 末端至首个消费 ms |
+|---|---|---|---|---|
+| native / 128 MiB | 1 | 9.11 [9.11, 9.11] | -18.84 [-18.84, -18.84] | 27.95 [27.95, 27.95] |
+
+从准入到 DMA 末端的值为负表示 DMA 先完成。
 
 | peer 数 / 上下文 / donor 数 / 到达步 | 早转发 Agent × | 原生预算 Agent × | 原生预算整波 × | 预算节省 donor TTFT ms |
 |---|---|---|---|---|

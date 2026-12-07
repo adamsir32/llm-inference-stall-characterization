@@ -20,7 +20,10 @@ if not hasattr(os,'memfd_create'):
     os.memfd_create=memfd_create
 clock=time.perf_counter_ns
 p=argparse.ArgumentParser();p.add_argument('policy',choices=['native','sync','early','budget']);p.add_argument('block',type=int);p.add_argument('kind',choices=['timing','chain','cupti'])
-a=p.parse_args();detail=a.kind!='timing';out=Path(f'phase2/raw/restore_{a.policy}_{a.kind}_{a.block}'+os.environ.get('P2_TRACE_REV',''));out.mkdir(parents=True,exist_ok=True)
+a=p.parse_args();detail=a.kind!='timing'
+private_summary=os.environ.get('P2_PRIVATE_SUMMARY')=='1'
+name=f'summaryprivate_{a.policy}_{a.block}' if private_summary else f'restore_{a.policy}_{a.kind}_{a.block}'
+out=Path('phase2/raw')/(name+os.environ.get('P2_TRACE_REV',''));out.mkdir(parents=True,exist_ok=True)
 active=None;guard_lock=threading.Lock(); original_recv=Scheduler._update_from_kv_xfer_finished;queued=set();delivered=set()
 def log(name,rid='',**kw):
     if active is not None and detail:active['events'].append(dict(name=name,rid=str(rid),t=clock(),**kw))
@@ -124,7 +127,7 @@ if a.kind=='cupti':
 toolcode="import ast,sys;tree=ast.parse(sys.argv[1]);assert sum(isinstance(n,ast.FunctionDef) for n in ast.walk(tree))==1;print('PASS')"
 source="def square(x):\n return x*x\n";verdict=llm.get_tokenizer().encode('Python syntax check: PASS. Summarize the code review.',add_special_tokens=False)
 settings=[(8,1025,1,4),(8,8193,1,4),(1,1025,1,1),(16,4097,2,12),(8,1025,1,13)]
-if a.kind=='cupti':settings=[(8,1025,1,4)]
+if a.kind=='cupti':settings=[(8,int(os.environ.get('P2_KV_CTX','1025')),1,4)]
 order=[(cfg,arm,r) for cfg in settings for arm in ('resident','restore') for r in range(1 if a.kind!='timing' else 2)]
 random.Random(295+a.block).shuffle(order);rows=[]
 for (B,L,D,phase),arm,rep in order:
@@ -150,9 +153,14 @@ for (B,L,D,phase),arm,rep in order:
         if not follow and all(len(seen.get('p2donor'+str(j),[]))==8 for j in range(D)):
             ts=clock();res=subprocess.run([sys.executable,'-I','-S','-c',toolcode,source],capture_output=True,text=True,check=True);assert res.stdout.strip()=='PASS';rec['agent'].update(tool_start=ts,tool_end=clock())
             ids=[1101]+[tok for j in range(D) for tok in seen['p2donor'+str(j)]]+verdict
-            e.add_request('summary',prompt(ids),par(16));follow=True
+            summary_prompt=prompt(ids);params=par(16)
+            if private_summary:
+                summary_prompt['cache_salt']=f'p2-summary-{a.block}-{B}-{L}-{D}-{phase}-{arm}-{rep}'
+                params.skip_reading_prefix_cache=True
+            e.add_request('summary',summary_prompt,params);follow=True
         for x in e.step():
             t=clock();r=x.request_id;v=list(x.outputs[0].token_ids)
+            if private_summary and r=='summary':rec['summary_cached_tokens']=getattr(x,'num_cached_tokens',None)
             if len(v)>len(seen.get(r,[])):seen[r]=v;rec['pub'].append([r,len(v),t])
     rec['end']=clock();active=None
     if a.kind=='cupti' and arm=='restore':torch.cuda.synchronize();collect.finish()
