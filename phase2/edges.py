@@ -20,7 +20,7 @@ def main():
                     parent=nodes.get(par)
                     if parent is None:continue
                     delay=child['start']-parent['end']
-                    all_edges.append(dict(run=p.name,corr=cid,graph=child['graph'],parent=parent['node'],child=child['node'],type=typ,from_port=src,to_port=dst,parent_start=parent['start'],parent_end=parent['end'],child_start=child['start'],child_end=child['end'],delta_ns=delay))
+                    all_edges.append(dict(run=p.name,corr=cid,graph=child['graph'],parent=parent['node'],child=child['node'],type=typ,from_port=src,to_port=dst,parent_start=parent['start'],parent_end=parent['end'],child_start=child['start'],child_end=child['end'],delta_ns=delay,parent_stream=parent['stream'],child_stream=child['stream'],parent_kind=parent['kind'],child_kind=child['kind'],parent_name=parent['name'],child_name=child['name']))
     for (run,typ),rs in grouped(all_edges,['run','type']).items():
         neg=[r for r in rs if r['delta_ns']<0]
         summaries.append(dict(run=run,edge_type=typ,observed_edges=len(rs),successor_started_before_parent_end=len(neg),overlap_over_100ns=sum(r['delta_ns']<-100 for r in rs),largest_overlap_us=-min((r['delta_ns'] for r in neg),default=0)/1000,median_start_minus_end_us=statistics.median(r['delta_ns'] for r in rs)/1000))

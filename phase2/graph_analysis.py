@@ -74,9 +74,13 @@ def explore(p,rows,launches,nodeout,cpuout,kernels):
                 t,why=ancestors(par,{n})
                 if t is None:reason=why;break
                 tt.append(t)
-            ready=max([api['end']]+tt) if reason=='default' else None
-            if ready is not None and ready<=r['start']:validated.append((ready,r['start']))
-            nodeout.append(dict(run=p.name,corr=c,graph=r['graph'],node=r['node'],template_node=n,kernel=r['name'],submitted_start=api['start'],submitted_end=api['end'],predecessor_end=max(tt) if tt and reason=='default' else '',start=r['start'],end=r['end'],dependency_class=reason,wait_after_witness_us=max(0,(r['start']-ready)/1e3) if ready is not None else '',predecessors=len(parents)))
+            parent_end=max(tt) if tt and reason=='default' else None
+            ready=max(api['end'],parent_end) if parent_end is not None else None
+            if ready is not None:
+                if parent_end>r['start']:reason='ordinary edge timestamp inversion'
+                elif api['end']>r['start']:reason='child began before host API returned'
+                else:validated.append((ready,r['start']))
+            nodeout.append(dict(run=p.name,corr=c,graph=r['graph'],node=r['node'],template_node=n,kernel=r['name'],submitted_start=api['start'],submitted_end=api['end'],predecessor_end=parent_end if parent_end is not None else '',start=r['start'],end=r['end'],dependency_class=reason,wait_after_witness_us=(r['start']-ready)/1e3 if reason=='default' and ready is not None else '',predecessors=len(parents)))
         vu=merge(validated);attested=sum(overlap(vu,l,h) for l,h in inner)
         launches.append(dict(run=p.name,corr=c,ordinal=ix,graph_ids='|'.join(map(str,sorted({r['graph'] for r in members}))),first=lo,last=end,successor_first=hi,window_us=(hi-lo)/1e3,graph_hull_us=(end-lo)/1e3,inner_blank_us=sum(y-x for x,y in inner)/1e3,outer_blank_us=sum(y-x for x,y in outer)/1e3,blank_us=sum(y-x for x,y in blanks)/1e3,pre_next_submit_us=causal['pre']/1e3,in_next_api_us=causal['in']/1e3,post_next_submit_us=causal['post']/1e3,unmatched_us=causal['unknown']/1e3,known_ready_global_blank_us=attested/1e3,nodes=len(desc),topology_matched=matching,max_inner_us=max((y-x for x,y in inner),default=0)/1e3,max_outer_us=max((y-x for x,y in outer),default=0)/1e3))
         for margin in (256,1000):

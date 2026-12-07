@@ -24,6 +24,10 @@ def main():
         blank=float(r['blank_us']);inner=float(r['inner_blank_us']);outer=float(r['outer_blank_us'])
         require(abs(blank-inner-outer)<1e-6 and float(r['known_ready_global_blank_us'])<=inner+1e-6,r['run'])
         require(abs(blank-sum(float(r[k]) for k in ['pre_next_submit_us','in_next_api_us','post_next_submit_us','unmatched_us']))<1e-6,r['corr'])
+    for r in read(T/'node_readiness.csv.gz'):
+        if r['dependency_class']=='default':
+            require(int(r['start'])>=max(int(r['predecessor_end']),int(r['submitted_end'])) and float(r['wait_after_witness_us'])>=0,'unsatisfied graph readiness witness')
+        else:require(r['wait_after_witness_us']=='','invalid numeric wait on unknown edge')
     for r in read(T/'restore_ids.csv'):
         require(r['requests']==r['cross_policy_equal']==r['paired_resident_equal'],'KV output mismatch')
     for r in read(T/'peer_and_agent_phases.csv'):

@@ -110,6 +110,8 @@ def main():
     out['edgeaudit']='**用真实边检查时间戳。** 逐次连接能在同一次提交中观测到两端的每条边。SGLang 的程序化边允许后继在前驱 kernel 整体退休前启动，实测有数十微秒重叠。部分 vLLM 轨迹中，普通依赖也出现了最多约 0.26 µs 的表观逆序，不能用单个亚微秒时间戳确定硬件分派原因。进一步把每条就绪见证和每个全局空窗分别从两端各缩去 256 ns 或 1 µs，再重算交集的并集。两种缩减量用来检验结论对时间边界的敏感性。\n\n'+table(['执行路径','普通边逆序/总数','普通边最大重叠 µs','程序边提前/总数','程序边最大重叠 µs','±256 ns 后 µs/Replay','±1 µs 后 µs/Replay'],ea)+'\n\n[逐条实际边与时序](tables/actual_edges.csv.gz) · [每进程边界审计](tables/edge_checks.csv) · [各次 Replay 的敏感性](tables/replays.csv)'
     mi=[r for r in where(rows('micro.csv'),shape='chain',grid=1,rounds=8,stamps=0)]
     out['micro']=table(['节点数','仪器','进程','设备 µs [范围]','主机提交 µs [范围]'],[[r['nodes'],r['mode'],r['blocks'],rng(r,'device_us'),rng(r,'submit_us')] for r in sorted(mi,key=lambda r:(int(r['nodes']),r['mode']))])
+    variations=where(rows('micro.csv'),nodes=64,mode='normal',stamps=0)
+    out['micro']+='\n\n固定 64 个图节点，无 profiler，观察设备与主机提交如何分别响应拓扑。\n\n'+table(['拓扑','每计算节点 CTA','算术迭代','设备 µs [范围]','提交 µs [范围]'],[[r['shape'],r['grid'],r['rounds'],rng(r,'device_us'),rng(r,'submit_us')] for r in variations])+'\n\n在 114 CTA、8 次迭代下，每八个位置之一改成 pinned H2D 节点，主机提交从 0.98 增到 12.63 µs。单 CTA 分支图虽然主机提交稍慢，设备完成却比串行链更早。这两项证实操作种类和合法并行度都会改变代价。实际 B8 decode 的独立观测中，每次 vLLM Granite/Llama 模型 Replay 各有一次 D2D（2/8 KiB），SGLang Granite 全图未见复制节点；合成 H2D 图的现象不能直接解释真实模型空窗。'
     gpu=rows('first_kv_consumer.csv');copies=rows('physical_copies.csv')
     matched=sum(r['expected_bytes']==r['matched_h2d_bytes'] and int(r['matched_h2d_bytes'])>0 for r in copies)
     observed=[r for r in rows('restore_events.csv') if r['kind']=='cupti' and r.get('first_attention')]
