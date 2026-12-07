@@ -1,0 +1,5 @@
+Generating SQLite file $HOME/zzy/experiments/gpu_motivation_20261207/phase2/raw/d_systems_bf16/kernels.sqlite from $HOME/zzy/experiments/gpu_motivation_20261207/phase2/raw/d_systems_bf16/kernels.nsys-rep
+Processing [$HOME/zzy/experiments/gpu_motivation_20261207/phase2/raw/d_systems_bf16/kernels.sqlite] with [/usr/local/cuda-12.8/nsight-systems-2024.6.2/host-linux-x64/reports/cuda_gpu_kern_sum.py]... 
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+100.0,57697,3,19232.3,17984.0,17889,21824,2245.0,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN
+

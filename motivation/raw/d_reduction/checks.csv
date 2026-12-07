@@ -1,0 +1,5 @@
+tokens,identical_fp8_and_scale
+1,True
+16,True
+128,True
+512,True

@@ -1,0 +1,11 @@
+{
+  "enable_prefix_caching": "True",
+  "mamba_cache_mode": "align",
+  "mamba_block_size": "576",
+  "block_size": "576",
+  "mamba_cache_dtype": "auto",
+  "mamba_ssm_cache_dtype": "float32",
+  "num_gpu_blocks": "4403",
+  "use_replayssm": "False",
+  "replayssm_buffer_len": "16"
+}

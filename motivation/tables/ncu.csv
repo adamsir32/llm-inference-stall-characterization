@@ -1,0 +1,184 @@
+run,kernel,metric,value,unit
+c_counters,_copy,dram__bytes_read.sum,19543296.0,byte
+c_counters,_copy,dram__bytes_write.sum,2929152.0,byte
+c_counters,_copy,lts__t_bytes.sum,59998528.0,byte
+c_counters,_copy,gpu__time_duration.sum,19.68,us
+c_counters,_copy,launch__registers_per_thread,16.0,register/thread
+c_counters,_copy,launch__shared_mem_per_block,1024.0,byte/block
+c_counters,_copy,launch__occupancy_limit_registers,32.0,block
+c_counters,_copy,launch__occupancy_limit_shared_mem,32.0,block
+c_counters,_copy,launch__occupancy_limit_warps,16.0,block
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,dram__bytes_read.sum,17451264.0,byte
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,dram__bytes_write.sum,4864.0,byte
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,lts__t_bytes.sum,27803648.0,byte
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,gpu__time_duration.sum,15.936,us
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,launch__registers_per_thread,168.0,register/thread
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,launch__shared_mem_per_block,226676.0,byte/block
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,launch__occupancy_limit_registers,1.0,block
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,launch__occupancy_limit_shared_mem,1.0,block
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,launch__occupancy_limit_warps,5.0,block
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,sm__warps_active.avg.pct_of_peak_sustained_active,14.15722,%
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active,3.7867,%
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio,0.009711,inst
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio,12.024214,inst
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio,0.217474,inst
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio,0.264536,inst
+d_ncu_bf16_1,nvjet_sm90_tst_128x8_64x12_4x1_v_bz_TNT,smsp__average_warps_issue_stalled_wait_per_issue_active.ratio,1.910758,inst
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,dram__bytes_read.sum,18376960.0,byte
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,dram__bytes_write.sum,1490944.0,byte
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,lts__t_bytes.sum,89062112.0,byte
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,gpu__time_duration.sum,30.496,us
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,launch__registers_per_thread,168.0,register/thread
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,launch__shared_mem_per_block,212188.0,byte/block
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,launch__occupancy_limit_registers,1.0,block
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,launch__occupancy_limit_shared_mem,1.0,block
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,launch__occupancy_limit_warps,5.0,block
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,sm__warps_active.avg.pct_of_peak_sustained_active,14.01996,%
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active,77.52313,%
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio,4.010392,inst
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio,9.539047,inst
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio,0.22314,inst
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio,0.275604,inst
+d_ncu_bf16_512,nvjet_sm90_tst_176x128_64x5_1x2_h_bz_TNN,smsp__average_warps_issue_stalled_wait_per_issue_active.ratio,1.820219,inst
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",dram__bytes_read.sum,8771840.0,byte
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",dram__bytes_write.sum,0.0,byte
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",lts__t_bytes.sum,15494400.0,byte
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",gpu__time_duration.sum,14.656,us
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__registers_per_thread,34.0,register/thread
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__shared_mem_per_block,227328.0,byte/block
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__occupancy_limit_registers,6.0,block
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__occupancy_limit_shared_mem,1.0,block
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__occupancy_limit_warps,8.0,block
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",sm__warps_active.avg.pct_of_peak_sustained_active,8.335784,%
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active,4.101098,%
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio,1.205089,inst
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio,7.997071,inst
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio,0.819932,inst
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio,0.004734,inst
+d_ncu_fp8_1,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",smsp__average_warps_issue_stalled_wait_per_issue_active.ratio,1.439703,inst
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",dram__bytes_read.sum,9242880.0,byte
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",dram__bytes_write.sum,61440.0,byte
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",lts__t_bytes.sum,64810592.0,byte
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",gpu__time_duration.sum,25.28,us
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",launch__registers_per_thread,168.0,register/thread
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",launch__shared_mem_per_block,215040.0,byte/block
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",launch__occupancy_limit_registers,1.0,block
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",launch__occupancy_limit_shared_mem,1.0,block
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",launch__occupancy_limit_warps,5.0,block
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",sm__warps_active.avg.pct_of_peak_sustained_active,13.474242,%
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active,49.983072,%
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio,1.283489,inst
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio,3.755806,inst
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio,0.549574,inst
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio,0.094922,inst
+d_ncu_fp8_512,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<128>, C<128>, C<128>>, tuple<C<2>, C<1>, C<1>>, KernelTmaWarpSpecializedPingpongFP8FastAccum, TmaWarpSpecialized, 0>::GemmKernel>(Params)",smsp__average_warps_issue_stalled_wait_per_issue_active.ratio,1.331521,inst
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",dram__bytes_read.sum,43264.0,byte
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",dram__bytes_write.sum,0.0,byte
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",lts__t_bytes.sum,1552096.0,byte
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",gpu__time_duration.sum,7.744,us
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",launch__registers_per_thread,26.0,register/thread
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",launch__shared_mem_per_block,1696.0,byte/block
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",launch__occupancy_limit_registers,2.0,block
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",launch__occupancy_limit_shared_mem,4.0,block
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",launch__occupancy_limit_warps,2.0,block
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",sm__warps_active.avg.pct_of_peak_sustained_active,38.182309,%
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active,0.0,%
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio,8.812312,inst
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio,1.151247,inst
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio,2.347426,inst
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio,0.267645,inst
+d_ncu_norm_1,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",smsp__average_warps_issue_stalled_wait_per_issue_active.ratio,2.23032,inst
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",dram__bytes_read.sum,959488.0,byte
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",dram__bytes_write.sum,0.0,byte
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",lts__t_bytes.sum,3727008.0,byte
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",gpu__time_duration.sum,17.792,us
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",launch__registers_per_thread,26.0,register/thread
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",launch__shared_mem_per_block,1696.0,byte/block
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",launch__occupancy_limit_registers,2.0,block
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",launch__occupancy_limit_shared_mem,4.0,block
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",launch__occupancy_limit_warps,2.0,block
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",sm__warps_active.avg.pct_of_peak_sustained_active,70.948206,%
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active,0.0,%
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio,9.481525,inst
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio,0.774976,inst
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio,2.545656,inst
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio,0.689654,inst
+d_ncu_norm_512,"void rms_norm_dynamic_per_token_quant_kernel<BFloat16, Float8_e4m3fn, 0>(T2 *, float *, const T1 *, const T1 *, const float *, float, int, int, T1 *)",smsp__average_warps_issue_stalled_wait_per_issue_active.ratio,2.265978,inst
+d_ncu_swiglu_1,_swq,dram__bytes_read.sum,34816.0,byte
+d_ncu_swiglu_1,_swq,dram__bytes_write.sum,0.0,byte
+d_ncu_swiglu_1,_swq,lts__t_bytes.sum,1365760.0,byte
+d_ncu_swiglu_1,_swq,gpu__time_duration.sum,6.624,us
+d_ncu_swiglu_1,_swq,launch__registers_per_thread,48.0,register/thread
+d_ncu_swiglu_1,_swq,launch__shared_mem_per_block,1056.0,byte/block
+d_ncu_swiglu_1,_swq,launch__occupancy_limit_registers,5.0,block
+d_ncu_swiglu_1,_swq,launch__occupancy_limit_shared_mem,14.0,block
+d_ncu_swiglu_1,_swq,launch__occupancy_limit_warps,8.0,block
+d_ncu_swiglu_1,_swq,sm__warps_active.avg.pct_of_peak_sustained_active,12.375511,%
+d_ncu_swiglu_1,_swq,sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active,0.102145,%
+d_ncu_swiglu_1,_swq,smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio,0.213415,inst
+d_ncu_swiglu_1,_swq,smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio,0.931207,inst
+d_ncu_swiglu_1,_swq,smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio,0.54409,inst
+d_ncu_swiglu_1,_swq,smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio,0.06676,inst
+d_ncu_swiglu_1,_swq,smsp__average_warps_issue_stalled_wait_per_issue_active.ratio,1.285178,inst
+d_ncu_swiglu_512,_swq,dram__bytes_read.sum,9976832.0,byte
+d_ncu_swiglu_512,_swq,dram__bytes_write.sum,0.0,byte
+d_ncu_swiglu_512,_swq,lts__t_bytes.sum,20037056.0,byte
+d_ncu_swiglu_512,_swq,gpu__time_duration.sum,17.408,us
+d_ncu_swiglu_512,_swq,launch__registers_per_thread,48.0,register/thread
+d_ncu_swiglu_512,_swq,launch__shared_mem_per_block,1056.0,byte/block
+d_ncu_swiglu_512,_swq,launch__occupancy_limit_registers,5.0,block
+d_ncu_swiglu_512,_swq,launch__occupancy_limit_shared_mem,14.0,block
+d_ncu_swiglu_512,_swq,launch__occupancy_limit_warps,8.0,block
+d_ncu_swiglu_512,_swq,sm__warps_active.avg.pct_of_peak_sustained_active,45.306248,%
+d_ncu_swiglu_512,_swq,sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active,0.133737,%
+d_ncu_swiglu_512,_swq,smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio,1.745851,inst
+d_ncu_swiglu_512,_swq,smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio,3.8148,inst
+d_ncu_swiglu_512,_swq,smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio,0.559216,inst
+d_ncu_swiglu_512,_swq,smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio,0.459524,inst
+d_ncu_swiglu_512,_swq,smsp__average_warps_issue_stalled_wait_per_issue_active.ratio,1.294998,inst
+d_red_discover,_swq,dram__bytes_read.sum,9976832.0,byte
+d_red_discover,_swq,dram__bytes_write.sum,0.0,byte
+d_red_discover,_swq,lts__t_bytes.sum,20241152.0,byte
+d_red_discover,_swq,gpu__time_duration.sum,17.088,us
+d_red_discover,_swq,launch__registers_per_thread,48.0,register/thread
+d_red_discover,_swq,launch__shared_mem_per_block,1056.0,byte/block
+d_red_discover,_swq,launch__occupancy_limit_registers,5.0,block
+d_red_discover,_swq,launch__occupancy_limit_shared_mem,14.0,block
+d_red_discover,_swq,launch__occupancy_limit_warps,8.0,block
+d_red_discover,_swq,sm__warps_active.avg.pct_of_peak_sustained_active,45.44171,%
+d_red_discover,_swq,smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio,2.022625,inst
+d_red_discover,_swq,smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio,3.96852,inst
+d_red_discover,_swq,smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio,0.493456,inst
+d_red_discover,_swq,smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio,0.556267,inst
+d_red_discover,_swq,smsp__average_warps_issue_stalled_wait_per_issue_active.ratio,1.206216,inst
+d_red_known,_swq,dram__bytes_read.sum,9978112.0,byte
+d_red_known,_swq,dram__bytes_write.sum,768.0,byte
+d_red_known,_swq,lts__t_bytes.sum,20233920.0,byte
+d_red_known,_swq,gpu__time_duration.sum,16.384,us
+d_red_known,_swq,launch__registers_per_thread,32.0,register/thread
+d_red_known,_swq,launch__shared_mem_per_block,1024.0,byte/block
+d_red_known,_swq,launch__occupancy_limit_registers,8.0,block
+d_red_known,_swq,launch__occupancy_limit_shared_mem,32.0,block
+d_red_known,_swq,launch__occupancy_limit_warps,8.0,block
+d_red_known,_swq,sm__warps_active.avg.pct_of_peak_sustained_active,40.500428,%
+d_red_known,_swq,smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio,0.0,inst
+d_red_known,_swq,smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio,4.231169,inst
+d_red_known,_swq,smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio,0.892397,inst
+d_red_known,_swq,smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio,0.284804,inst
+d_red_known,_swq,smsp__average_warps_issue_stalled_wait_per_issue_active.ratio,1.872848,inst
+d_res_cold,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",dram__bytes_read.sum,8733184.0,byte
+d_res_cold,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",lts__t_bytes.sum,15510048.0,byte
+d_res_cold,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",gpu__time_duration.sum,14.592,us
+d_res_cold,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__registers_per_thread,34.0,register/thread
+d_res_cold,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__shared_mem_per_block,227328.0,byte/block
+d_res_cold,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__occupancy_limit_registers,6.0,block
+d_res_cold,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__occupancy_limit_shared_mem,1.0,block
+d_res_cold,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__occupancy_limit_warps,8.0,block
+d_res_hot,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",dram__bytes_read.sum,512.0,byte
+d_res_hot,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",lts__t_bytes.sum,11063936.0,byte
+d_res_hot,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",gpu__time_duration.sum,12.16,us
+d_res_hot,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__registers_per_thread,34.0,register/thread
+d_res_hot,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__shared_mem_per_block,227328.0,byte/block
+d_res_hot,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__occupancy_limit_registers,6.0,block
+d_res_hot,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__occupancy_limit_shared_mem,1.0,block
+d_res_hot,"void device_kernel<cutlass_3x_gemm_sm90_fp8<float_e4m3_t, bfloat16_t, ScaledEpilogue, tuple<C<64>, C<16>, C<256>>, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecializedFP8FastAccum, TmaWarpSpecialized, 1>::GemmKernel>(Params)",launch__occupancy_limit_warps,8.0,block

@@ -1,0 +1,7 @@
+{
+  "arm": "bf16",
+  "quant": null,
+  "graphs": "FULL_AND_PIECEWISE",
+  "passes": "PassConfig(fuse_norm_quant=False, fuse_act_quant=False, fuse_attn_quant=False, eliminate_noops=True, fuse_allreduce_rms=False, enable_qk_norm_rope_fusion=False, fuse_rope_kvcache_cat_mla=False, fuse_act_padding=False, fuse_mla_dual_rms_norm=None, fuse_rope_kvcache=None, fuse_qk_norm_rope_kvcache=False, rope_kvcache_fusion_max_token_num=256, fi_allreduce_fusion_max_size_mb=None)",
+  "engine": "Qwen2ForCausalLM"
+}

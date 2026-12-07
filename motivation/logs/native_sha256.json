@@ -1,0 +1,23 @@
+{
+  "phase2/raw/c_counters/copy.ncu-rep": "72222a4eaf6b9e6ca96dd3cea93f46da6f533669b4618f992eb755afe58af64d",
+  "phase2/raw/d_ncu_bf16_1/bf16.ncu-rep": "24c13168c226c339a28166b0b1267edd4b70df108725889b4c38a9ba3b390d9b",
+  "phase2/raw/d_ncu_bf16_512/bf16.ncu-rep": "6b23f948616f321cc830596358ed6c526181d2e0b113e0f8736f265fa9cf138c",
+  "phase2/raw/d_ncu_fp8_1/fp8.ncu-rep": "e861ced8ca661f8ef665b477c6894f3c1f1fbc7405571791f6694872079162d8",
+  "phase2/raw/d_ncu_fp8_512/fp8.ncu-rep": "e77f1aeaee4f968fd85d2d4fd618270c3d6730bc640ee0abe14da3d8592578e0",
+  "phase2/raw/d_ncu_norm_1/norm.ncu-rep": "76c15f0def53d5beca93431b0a654ab0fb672e10979f79e50d4204b32897d4e5",
+  "phase2/raw/d_ncu_norm_512/norm.ncu-rep": "7ee5bd42d92001f8cb72d355f23ef01a624d54cee14a9e4d353a725ce312a8f2",
+  "phase2/raw/d_ncu_swiglu_1/swiglu.ncu-rep": "2cc33bc9c9fb124ac1230e2668d0ae28acb847a1e1117698bf3b5d543ab43f7e",
+  "phase2/raw/d_ncu_swiglu_512/swiglu.ncu-rep": "8faa0c26f5d132d75e6d1937604be4add3af9e8dd32340f37018b1cbe65fc2d2",
+  "phase2/raw/d_nsys_bf16/kernels.nsys-rep": "e3dfc99f2a513412f6e7c4bcdba9a1f9bea2c6847e333425764196557283dd81",
+  "phase2/raw/d_nsys_bf16/kernels.sqlite": "5ee913fe8612e3165cf0cf923985735f1fdb46084d10e133722be322ea2e2605",
+  "phase2/raw/d_nsys_fp8/kernels.nsys-rep": "436f02d7b0c6846c9b7c47e8ca5b4fb1939b418eb1d277890fccaaa6338047ef",
+  "phase2/raw/d_nsys_fp8/kernels.sqlite": "b8bf81be930f223b75b36be3d63e443dbca85e0a324d1f167deba6e59bd58fb2",
+  "phase2/raw/d_red_discover/kernel.ncu-rep": "351515d9fa4ce19ba07600aaaa2f28073d7bbf9739f735c0884cfd6145af75f2",
+  "phase2/raw/d_red_known/kernel.ncu-rep": "7ab6318088a1f52322b776bf5d79966da2c60eed6abb11bf8d8ce84f2907ddef",
+  "phase2/raw/d_res_cold/residency.ncu-rep": "138e9eb8a62ed8e86331c84afef820a2575f2877ae2b09418d51d2a87a14b281",
+  "phase2/raw/d_res_hot/residency.ncu-rep": "de2f88f9308e626f940df8fbc1545d1981f059b29bf8fc94c2bb25809f99d120",
+  "phase2/raw/d_systems_bf16/kernels.nsys-rep": "9407e383c344df554ed9ad21919f2f6a5d8af32a36f5665a4f9266ff017c5f04",
+  "phase2/raw/d_systems_bf16/kernels.sqlite": "7a1acdd133c4962902fa4903e2879531c1dc7db12f6cc34ed33de0a9164ebd0f",
+  "phase2/raw/d_systems_fp8/kernels.nsys-rep": "cf3d03d5196487e3f78ed52963a305b381890aed9de659fc118acb8b8c590e14",
+  "phase2/raw/d_systems_fp8/kernels.sqlite": "c9ed4fb17ee446f27ec11865132e45145172410461f8f2a9651efb1604502219"
+}

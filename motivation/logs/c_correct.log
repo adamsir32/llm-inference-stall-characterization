@@ -1,0 +1,17 @@
+
+Loading weights:   0%|          | 0/473 [00:00<?, ?it/s]
+Loading weights:   0%|          | 1/473 [00:00<01:02,  7.54it/s]
+Loading weights: 100%|██████████| 473/473 [00:00<00:00, 2995.74it/s]
+[transformers] `causal_conv1d_fn` is falling back to its reference PyTorch implementation because `causal_conv1d` is not installed. This is correct but much slower; install `causal_conv1d` for the optimized kernel.
+[transformers] `chunk_gated_delta_rule` is falling back to its reference PyTorch implementation because `flash-linear-attention` is not installed. This is correct but much slower; install `flash-linear-attention` for the optimized kernel.
+Traceback (most recent call last):
+  File "$HOME/zzy/experiments/gpu_motivation_20261207/motivation/c_correct.py", line 57, in <module>
+    if __name__=="__main__":main()
+                            ^^^^^^
+  File "$HOME/zzy/experiments/inference_stalls_v1/local/vlatest/lib/python3.12/site-packages/torch/utils/_contextlib.py", line 124, in decorate_context
+    return func(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "$HOME/zzy/experiments/gpu_motivation_20261207/motivation/c_correct.py", line 34, in main
+    assert {k[1] for k in inv}=={"keys","values","conv_states","recurrent_states"}
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError

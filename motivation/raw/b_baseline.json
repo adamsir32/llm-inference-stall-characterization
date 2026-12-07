@@ -1,0 +1,347 @@
+{
+  "shape": [
+    896,
+    4864
+  ],
+  "layer": 23,
+  "tokens": 48,
+  "fp32_clean_accuracy": 0.4791666567325592,
+  "clean": {
+    "mx": {
+      "accuracy": 0.5,
+      "nll": 3.0420639514923096,
+      "w_global": 1.0,
+      "a_global": 1.0,
+      "vs_unquant_projection_l2": 0.15688475966453552
+    },
+    "nv": {
+      "accuracy": 0.4583333432674408,
+      "nll": 3.077641725540161,
+      "w_global": 0.0001990908668154762,
+      "a_global": 0.026536924498421804,
+      "vs_unquant_projection_l2": 0.06897701323032379
+    }
+  },
+  "direct_gemm_checks": [
+    {
+      "format": "mx",
+      "side": "weight",
+      "bits": 1,
+      "field": "data",
+      "trial": 0,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "weight",
+      "bits": 1,
+      "field": "data",
+      "trial": 1,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "weight",
+      "bits": 1,
+      "field": "scale_exp",
+      "trial": 0,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "weight",
+      "bits": 1,
+      "field": "scale_exp",
+      "trial": 1,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "weight",
+      "bits": 2,
+      "field": "data",
+      "trial": 0,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "weight",
+      "bits": 2,
+      "field": "data",
+      "trial": 1,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "weight",
+      "bits": 2,
+      "field": "scale_exp",
+      "trial": 0,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "weight",
+      "bits": 2,
+      "field": "scale_exp",
+      "trial": 1,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "activation",
+      "bits": 1,
+      "field": "data",
+      "trial": 0,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "activation",
+      "bits": 1,
+      "field": "data",
+      "trial": 1,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "activation",
+      "bits": 1,
+      "field": "scale_exp",
+      "trial": 0,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "activation",
+      "bits": 1,
+      "field": "scale_exp",
+      "trial": 1,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "activation",
+      "bits": 2,
+      "field": "data",
+      "trial": 0,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "activation",
+      "bits": 2,
+      "field": "data",
+      "trial": 1,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "activation",
+      "bits": 2,
+      "field": "scale_exp",
+      "trial": 0,
+      "relative_l2": 0.0
+    },
+    {
+      "format": "mx",
+      "side": "activation",
+      "bits": 2,
+      "field": "scale_exp",
+      "trial": 1,
+      "relative_l2": 3.8556375539265337e-10
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 1,
+      "field": "data",
+      "trial": 0,
+      "relative_l2": 2.1341793712922654e-09
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 1,
+      "field": "data",
+      "trial": 1,
+      "relative_l2": 2.701449552212852e-09
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 1,
+      "field": "scale_exp",
+      "trial": 0,
+      "relative_l2": 4.004122611252281e-09
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 1,
+      "field": "scale_exp",
+      "trial": 1,
+      "relative_l2": 3.670558917126797e-09
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 1,
+      "field": "scale_mant",
+      "trial": 0,
+      "relative_l2": 8.79945274368262e-10
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 1,
+      "field": "scale_mant",
+      "trial": 1,
+      "relative_l2": 3.3507314408372043e-09
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 2,
+      "field": "data",
+      "trial": 0,
+      "relative_l2": 8.215230826172872e-10
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 2,
+      "field": "data",
+      "trial": 1,
+      "relative_l2": 7.66363515827689e-10
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 2,
+      "field": "scale_exp",
+      "trial": 0,
+      "relative_l2": 1.1741048217890654e-09
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 2,
+      "field": "scale_exp",
+      "trial": 1,
+      "relative_l2": 7.663620356064102e-10
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 2,
+      "field": "scale_mant",
+      "trial": 0,
+      "relative_l2": 2.5621059983962495e-10
+    },
+    {
+      "format": "nv",
+      "side": "weight",
+      "bits": 2,
+      "field": "scale_mant",
+      "trial": 1,
+      "relative_l2": 1.2267828964285994e-09
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 1,
+      "field": "data",
+      "trial": 0,
+      "relative_l2": 3.909167209206633e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 1,
+      "field": "data",
+      "trial": 1,
+      "relative_l2": 2.8865925949251534e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 1,
+      "field": "scale_exp",
+      "trial": 0,
+      "relative_l2": 3.897180524766209e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 1,
+      "field": "scale_exp",
+      "trial": 1,
+      "relative_l2": 2.778432467136757e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 1,
+      "field": "scale_mant",
+      "trial": 0,
+      "relative_l2": 4.179884177023708e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 1,
+      "field": "scale_mant",
+      "trial": 1,
+      "relative_l2": 3.108846163405881e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 2,
+      "field": "data",
+      "trial": 0,
+      "relative_l2": 1.6653623140111856e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 2,
+      "field": "data",
+      "trial": 1,
+      "relative_l2": 1.863319985380371e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 2,
+      "field": "scale_exp",
+      "trial": 0,
+      "relative_l2": 1.776434373841193e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 2,
+      "field": "scale_exp",
+      "trial": 1,
+      "relative_l2": 3.4986791766285313e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 2,
+      "field": "scale_mant",
+      "trial": 0,
+      "relative_l2": 2.0133361747118646e-08
+    },
+    {
+      "format": "nv",
+      "side": "activation",
+      "bits": 2,
+      "field": "scale_mant",
+      "trial": 1,
+      "relative_l2": 3.192247285668351e-08
+    }
+  ]
+}

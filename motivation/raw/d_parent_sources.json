@@ -1,0 +1,14 @@
+{
+  "commit": "7f74416d96aff5635bc4dec14c7af6d5855634a3",
+  "sha256": {
+    "phase2/raw/llama_native_normal_0/requests.csv": "6142381d56d9a5d97e8239c0770150463c030e058d77a2621b84acaf7cbf6304",
+    "phase2/raw/llama_native_normal_1/requests.csv": "1c2babc3ff842cb61d10d78424b17e20b9b6e7fd47a1c4c1c3f248dbf501a815",
+    "phase2/raw/llama_native_normal_2/requests.csv": "5c5e55c8ac41c4401b794548f32f21255fb05bbe9ff8a35d3ed8dd63287fe762",
+    "phase2/raw/llamafp8_native_normal_0/requests.csv": "1f85707265f97d3f223e554508c1bb6bff8fe82cf894c0a77afa0722e56988a1",
+    "phase2/raw/llamafp8_native_normal_1/requests.csv": "fd7c89fe25ec4890db77b9343fda755960bf485982406f5a8172d1fc2c6474b9",
+    "phase2/raw/llamafp8_native_normal_2/requests.csv": "1ec9c741883730c03b0935efb467c19ca8c8cfd84e6342ca79ce44cb9725e5cf",
+    "study/tables/phase_family_trials.csv": "0a9182251eec34dad7f162d16e36c06554849fa9fe9d2995d531cabdfff3cb4f",
+    "study/tables/whole_forward_trials.csv": "5d61e139330b7d74638e58987b1744657520fc7da382f113e719bffd7576c7e8",
+    "study/tables/time_partitions.csv": "6b1f385fdad41bceaaafa44da98bc3c3c7668b0e3b975453c95684feadaef52d"
+  }
+}

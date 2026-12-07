@@ -1,0 +1,17 @@
+{
+  "model_path": "Qwen3.5-0.8B",
+  "dtype": "bfloat16",
+  "tp_size": 1,
+  "context_length": 97678,
+  "mem_fraction_static": 0.6,
+  "max_running_requests": 4,
+  "chunked_prefill_size": 4096,
+  "disable_cuda_graph": true,
+  "disable_radix_cache": false,
+  "skip_tokenizer_init": true,
+  "disable_custom_all_reduce": true,
+  "log_level": "info",
+  "mamba_ssm_dtype": "float32",
+  "enable_int8_mamba_checkpoint": true,
+  "sglang": "1.0.0"
+}

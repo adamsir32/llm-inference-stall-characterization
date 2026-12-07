@@ -1,0 +1,7 @@
+{
+  "cap": 97551,
+  "enforce_eager": true,
+  "actual_mode": "align",
+  "mamba_block_size": 576,
+  "block_size": 576
+}

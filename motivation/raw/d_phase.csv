@@ -1,0 +1,235 @@
+model,block,work,phase,family,device_ms,phase_device_ms,share_phase_device
+fp8,0,independent,decode,D2D,0.016448,66.910161,0.024582215547202167
+fp8,0,independent,decode,H2D,0.021535,66.910161,0.032184947216014025
+fp8,0,independent,decode,KV write,1.003375,66.910161,1.4995853918211317
+fp8,0,independent,decode,attention,11.578461,66.910161,17.304488327266167
+fp8,0,independent,decode,attention reduction,1.404066,66.910161,2.098434645823076
+fp8,0,independent,decode,copy/fill kernel,0.034881,66.910161,0.05213109560444788
+fp8,0,independent,decode,dense GEMM,45.201293,66.910161,67.55519987464983
+fp8,0,independent,decode,embedding/rope/index,1.437727,66.910161,2.1487424010233664
+fp8,0,independent,decode,norm/fused norm,0.028707,66.910161,0.04290379752635777
+fp8,0,independent,decode,other elementwise,0.013279,66.910161,0.01984601412033667
+fp8,0,independent,decode,quantize/scale,6.02437,66.910161,9.00366986114411
+fp8,0,independent,decode,sample/select,0.034784,66.910161,0.051986125096904194
+fp8,0,independent,decode,unclassified kernel,0.111235,66.910161,0.166245303161055
+fp8,0,independent,mixed,D2D,0.003841,101.028568,0.003801894925403674
+fp8,0,independent,mixed,H2D,0.005408,101.028568,0.005352941358131494
+fp8,0,independent,mixed,KV write,1.596525,101.028568,1.580270839828196
+fp8,0,independent,mixed,attention,7.338938,101.028568,7.264220551953186
+fp8,0,independent,mixed,attention reduction,0.153538,101.028568,0.15197483547425913
+fp8,0,independent,mixed,copy/fill kernel,0.073727,101.028568,0.0729763882231806
+fp8,0,independent,mixed,dense GEMM,76.780516,101.028568,75.99881649317251
+fp8,0,independent,mixed,embedding/rope/index,1.949451,101.028568,1.9296037136743343
+fp8,0,independent,mixed,norm/fused norm,0.074113,101.028568,0.07335845837189338
+fp8,0,independent,mixed,other elementwise,0.003136,101.028568,0.0031040725035318723
+fp8,0,independent,mixed,quantize/scale,13.004574,101.028568,12.872174927788741
+fp8,0,independent,mixed,sample/select,0.007839,101.028568,0.007759191439791565
+fp8,0,independent,mixed,unclassified kernel,0.036962,101.028568,0.036585691286844725
+fp8,0,independent,prefill,D2D,0.001312,87.079656,0.0015066664939512393
+fp8,0,independent,prefill,H2D,0.001888,87.079656,0.0021681298327591004
+fp8,0,independent,prefill,KV write,1.284459,87.079656,1.4750391296906364
+fp8,0,independent,prefill,attention,5.136009,87.079656,5.898058439734764
+fp8,0,independent,prefill,copy/fill kernel,0.050845,87.079656,0.05838906850987101
+fp8,0,independent,prefill,dense GEMM,67.392802,87.079656,77.39213163634913
+fp8,0,independent,prefill,embedding/rope/index,1.614607,87.079656,1.8541724602127505
+fp8,0,independent,prefill,norm/fused norm,0.071232,87.079656,0.08180096623257216
+fp8,0,independent,prefill,other elementwise,0.001089,87.079656,0.0012505791249336124
+fp8,0,independent,prefill,quantize/scale,11.503173,87.079656,13.209943089347988
+fp8,0,independent,prefill,sample/select,0.00256,87.079656,0.002939837061368272
+fp8,0,independent,prefill,unclassified kernel,0.01968,87.079656,0.02259999740926859
+fp8,1,independent,decode,D2D,0.016383,67.055326,0.02443206375583052
+fp8,1,independent,decode,H2D,0.022207,67.055326,0.0331174290316626
+fp8,1,independent,decode,KV write,1.010703,67.055326,1.5072672974552386
+fp8,1,independent,decode,attention,11.614459,67.055326,17.320710662118024
+fp8,1,independent,decode,attention reduction,1.417708,67.055326,2.1142362353141047
+fp8,1,independent,decode,copy/fill kernel,0.036,67.055326,0.05368701063357741
+fp8,1,independent,decode,dense GEMM,45.243377,67.055326,67.47171283605421
+fp8,1,independent,decode,embedding/rope/index,1.448034,67.055326,2.15946157654949
+fp8,1,independent,decode,norm/fused norm,0.028063,67.055326,0.041850516094724524
+fp8,1,independent,decode,other elementwise,0.0136,67.055326,0.020281759572684802
+fp8,1,independent,decode,quantize/scale,6.059511,67.055326,9.036584208091092
+fp8,1,independent,decode,sample/select,0.035039,67.055326,0.052253865710831085
+fp8,1,independent,decode,unclassified kernel,0.110242,67.055326,0.16440453961852336
+fp8,1,independent,mixed,D2D,0.003745,100.420936,0.0037293020252270903
+fp8,1,independent,mixed,H2D,0.00512,100.420936,0.00509853841633183
+fp8,1,independent,mixed,KV write,1.58856,100.420936,1.5819012083297053
+fp8,1,independent,mixed,attention,7.399068,100.420936,7.3680532115335
+fp8,1,independent,mixed,attention reduction,0.150979,100.420936,0.15034613897643814
+fp8,1,independent,mixed,copy/fill kernel,0.073504,100.420936,0.07319589213946383
+fp8,1,independent,mixed,dense GEMM,76.127775,100.420936,75.80866902096989
+fp8,1,independent,mixed,embedding/rope/index,1.943529,100.420936,1.9353822792490203
+fp8,1,independent,mixed,norm/fused norm,0.073889,100.420936,0.07357927832897315
+fp8,1,independent,mixed,other elementwise,0.003136,100.420936,0.0031228547800032456
+fp8,1,independent,mixed,quantize/scale,13.006641,100.420936,12.952120860534501
+fp8,1,independent,mixed,sample/select,0.007712,100.420936,0.007679673489599818
+fp8,1,independent,mixed,unclassified kernel,0.037278,100.420936,0.03712174122734725
+fp8,1,independent,prefill,D2D,0.001248,87.293954,0.0014296522758036599
+fp8,1,independent,prefill,H2D,0.001856,87.293954,0.0021261495383746738
+fp8,1,independent,prefill,KV write,1.307052,87.293954,1.4972995724308695
+fp8,1,independent,prefill,attention,5.200172,87.293954,5.957081517925056
+fp8,1,independent,prefill,copy/fill kernel,0.051649,87.293954,0.059166755122582716
+fp8,1,independent,prefill,dense GEMM,67.459808,87.293954,77.27890066704963
+fp8,1,independent,prefill,embedding/rope/index,1.619599,87.293954,1.855339259807157
+fp8,1,independent,prefill,norm/fused norm,0.070496,87.293954,0.08075702470757597
+fp8,1,independent,prefill,other elementwise,0.000992,87.293954,0.0011363902705106015
+fp8,1,independent,prefill,quantize/scale,11.555834,87.293954,13.237840045600409
+fp8,1,independent,prefill,sample/select,0.002432,87.293954,0.002785989050284055
+fp8,1,independent,prefill,unclassified kernel,0.022816,87.293954,0.026136976221743834
+fp8,2,independent,decode,D2D,0.016832,67.509135,0.024932922040846767
+fp8,2,independent,decode,H2D,0.023519,67.509135,0.03483824818670836
+fp8,2,independent,decode,KV write,1.028361,67.509135,1.5232916256444406
+fp8,2,independent,decode,attention,11.735674,67.509135,17.383831091895935
+fp8,2,independent,decode,attention reduction,1.444471,67.509135,2.1396674687062722
+fp8,2,independent,decode,copy/fill kernel,0.035711,67.509135,0.05289802631895669
+fp8,2,independent,decode,dense GEMM,45.390709,67.509135,67.23639548929194
+fp8,2,independent,decode,embedding/rope/index,1.475685,67.509135,2.1859041743017444
+fp8,2,independent,decode,norm/fused norm,0.02912,67.509135,0.043134903150514374
+fp8,2,independent,decode,other elementwise,0.01152,67.509135,0.017064357290313376
+fp8,2,independent,decode,quantize/scale,6.168761,67.509135,9.137668554040872
+fp8,2,independent,decode,sample/select,0.035648,67.509135,0.05280470561502529
+fp8,2,independent,decode,unclassified kernel,0.113124,67.509135,0.16756843351644188
+fp8,2,independent,mixed,D2D,0.003744,101.042646,0.0037053661480717756
+fp8,2,independent,mixed,H2D,0.005376,101.042646,0.005320525751077421
+fp8,2,independent,mixed,KV write,1.601578,101.042646,1.585051523690304
+fp8,2,independent,mixed,attention,7.395526,101.042646,7.3192125233933405
+fp8,2,independent,mixed,attention reduction,0.150081,101.042646,0.14853233356537396
+fp8,2,independent,mixed,copy/fill kernel,0.073823,101.042646,0.07306123000777315
+fp8,2,independent,mixed,dense GEMM,76.670374,101.042646,75.87922232361176
+fp8,2,independent,mixed,embedding/rope/index,1.954296,101.042646,1.9341298722521578
+fp8,2,independent,mixed,norm/fused norm,0.074464,101.042646,0.07369561561164976
+fp8,2,independent,mixed,other elementwise,0.003136,101.042646,0.0031036400214618292
+fp8,2,independent,mixed,quantize/scale,13.069255,101.042646,12.93439504741394
+fp8,2,independent,mixed,sample/select,0.007424,101.042646,0.00734739270386882
+fp8,2,independent,mixed,unclassified kernel,0.033569,101.042646,0.03322260582922581
+fp8,2,independent,prefill,D2D,0.001472,86.964425,0.0016926461596221674
+fp8,2,independent,prefill,H2D,0.001824,86.964425,0.0020974093717057293
+fp8,2,independent,prefill,KV write,1.292906,86.964425,1.486706776937811
+fp8,2,independent,prefill,attention,5.198068,86.964425,5.977234944059022
+fp8,2,independent,prefill,copy/fill kernel,0.051426,86.964425,0.059134525410821724
+fp8,2,independent,prefill,dense GEMM,67.104327,86.964425,77.16296290120931
+fp8,2,independent,prefill,embedding/rope/index,1.626382,86.964425,1.8701693249854754
+fp8,2,independent,prefill,norm/fused norm,0.07056,86.964425,0.08113662569493216
+fp8,2,independent,prefill,other elementwise,0.001088,86.964425,0.0012510862918946454
+fp8,2,independent,prefill,quantize/scale,11.587282,86.964425,13.324163300108061
+fp8,2,independent,prefill,sample/select,0.002465,86.964425,0.002834492380073806
+fp8,2,independent,prefill,unclassified kernel,0.026625,86.964425,0.030615967391263727
+llama,0,independent,decode,D2D,0.015681,105.399422,0.014877690695495464
+llama,0,independent,decode,H2D,0.019329,105.399422,0.01833881024508844
+llama,0,independent,decode,KV write,0.91274,105.399422,0.8659819785349487
+llama,0,independent,decode,activation,0.639914,105.399422,0.6071323616935964
+llama,0,independent,decode,attention,11.022229,105.399422,10.457580118418486
+llama,0,independent,decode,attention reduction,1.158534,105.399422,1.099184395906839
+llama,0,independent,decode,copy/fill kernel,0.035777,105.399422,0.03394420891606028
+llama,0,independent,decode,dense GEMM,87.560884,105.399422,83.07529807895911
+llama,0,independent,decode,embedding/rope/index,1.3475,105.399422,1.2784700090670327
+llama,0,independent,decode,norm/fused norm,1.703687,105.399422,1.616410192458171
+llama,0,independent,decode,other elementwise,0.009504,105.399422,0.009017127247623805
+llama,0,independent,decode,sample/select,0.035328,105.399422,0.033518210375005665
+llama,0,independent,decode,unclassified kernel,0.938315,105.399422,0.8902468174825475
+llama,0,independent,mixed,D2D,0.003488,156.259058,0.00223219059723245
+llama,0,independent,mixed,H2D,0.005152,156.259058,0.0032970888638020586
+llama,0,independent,mixed,KV write,1.508269,156.259058,0.9652362040989649
+llama,0,independent,mixed,activation,5.79739,156.259058,3.710114520209126
+llama,0,independent,mixed,attention,7.096503,156.259058,4.541498643873816
+llama,0,independent,mixed,attention reduction,0.141924,156.259058,0.0908260947022988
+llama,0,independent,mixed,copy/fill kernel,0.068927,156.259058,0.04411072284846361
+llama,0,independent,mixed,dense GEMM,135.056209,156.259058,86.43096325334305
+llama,0,independent,mixed,embedding/rope/index,1.866702,156.259058,1.194620026443523
+llama,0,independent,mixed,memset,0.142366,156.259058,0.09110895830435635
+llama,0,independent,mixed,norm/fused norm,4.431647,156.259058,2.8360896684786105
+llama,0,independent,mixed,other elementwise,0.002944,156.259058,0.0018840507793154622
+llama,0,independent,mixed,sample/select,0.007008,156.259058,0.0044848600072835455
+llama,0,independent,mixed,unclassified kernel,0.130529,156.259058,0.08353371745015896
+llama,0,independent,prefill,D2D,0.00128,140.633141,0.000910169531092248
+llama,0,independent,prefill,H2D,0.001856,140.633141,0.0013197458200837596
+llama,0,independent,prefill,KV write,1.301544,140.633141,0.9254888220124444
+llama,0,independent,prefill,activation,5.712429,140.633141,4.061936581506062
+llama,0,independent,prefill,attention,5.260202,140.633141,3.7403715529613324
+llama,0,independent,prefill,copy/fill kernel,0.051839,140.633141,0.03686115493928988
+llama,0,independent,prefill,dense GEMM,122.337584,140.633141,86.99057926893633
+llama,0,independent,prefill,embedding/rope/index,1.60407,140.633141,1.1406059685462049
+llama,0,independent,prefill,memset,0.130853,140.633141,0.09304563566563588
+llama,0,independent,prefill,norm/fused norm,4.208476,140.633141,2.9925208027601404
+llama,0,independent,prefill,other elementwise,0.001056,140.633141,0.0007508898631511047
+llama,0,independent,prefill,sample/select,0.002784,140.633141,0.0019796187301256395
+llama,0,independent,prefill,unclassified kernel,0.019168,140.633141,0.013629788728106414
+llama,1,independent,decode,D2D,0.015614,105.979438,0.01473304661230606
+llama,1,independent,decode,H2D,0.022592,105.979438,0.02131734270944143
+llama,1,independent,decode,KV write,0.922211,105.979438,0.8701791757001014
+llama,1,independent,decode,activation,0.610373,105.979438,0.5759353054882212
+llama,1,independent,decode,attention,11.197375,105.979438,10.56561084990845
+llama,1,independent,decode,attention reduction,1.375112,105.979438,1.297527167486961
+llama,1,independent,decode,copy/fill kernel,0.033854,105.979438,0.03194393236922053
+llama,1,independent,decode,dense GEMM,87.789923,105.979438,82.83675084217752
+llama,1,independent,decode,embedding/rope/index,1.330571,105.979438,1.2554992035341799
+llama,1,independent,decode,norm/fused norm,1.693363,105.979438,1.597822211512388
+llama,1,independent,decode,other elementwise,0.010112,105.979438,0.009541473507342055
+llama,1,independent,decode,sample/select,0.033631,105.979438,0.03173351419357404
+llama,1,independent,decode,unclassified kernel,0.944707,105.979438,0.8914059348002958
+llama,1,independent,mixed,D2D,0.00368,157.57475,0.0023353995484682666
+llama,1,independent,mixed,H2D,0.004896,157.57475,0.0031070967905708242
+llama,1,independent,mixed,KV write,1.509806,157.57475,0.958152242031163
+llama,1,independent,mixed,activation,5.789072,157.57475,3.6738576453397513
+llama,1,independent,mixed,attention,7.126583,157.57475,4.522668130522181
+llama,1,independent,mixed,attention reduction,0.143713,157.57475,0.09120306394266849
+llama,1,independent,mixed,copy/fill kernel,0.069695,157.57475,0.04422980204633039
+llama,1,independent,mixed,dense GEMM,136.357459,157.57475,86.53509461382613
+llama,1,independent,mixed,embedding/rope/index,1.859532,157.57475,1.1800951611854056
+llama,1,independent,mixed,memset,0.137797,157.57475,0.08744865532072874
+llama,1,independent,mixed,norm/fused norm,4.429924,157.57475,2.811315899279548
+llama,1,independent,mixed,other elementwise,0.002944,157.57475,0.0018683196387746133
+llama,1,independent,mixed,sample/select,0.007136,157.57475,0.004528644341812378
+llama,1,independent,mixed,unclassified kernel,0.132513,157.57475,0.0840953261864607
+llama,1,independent,prefill,D2D,0.001344,140.283614,0.0009580591500871941
+llama,1,independent,prefill,H2D,0.001856,140.283614,0.0013230340644061252
+llama,1,independent,prefill,KV write,1.308808,140.283614,0.9329728274608038
+llama,1,independent,prefill,activation,5.710446,140.283614,4.070643631978286
+llama,1,independent,prefill,attention,5.225646,140.283614,3.7250580099825488
+llama,1,independent,prefill,copy/fill kernel,0.052256,140.283614,0.0372502521926759
+llama,1,independent,prefill,dense GEMM,122.022688,140.283614,86.98285175344856
+llama,1,independent,prefill,embedding/rope/index,1.605741,140.283614,1.1446390310417864
+llama,1,independent,prefill,memset,0.127011,140.283614,0.09053872820812843
+llama,1,independent,prefill,norm/fused norm,4.202822,140.283614,2.995946483101013
+llama,1,independent,prefill,other elementwise,0.001057,140.283614,0.0007534736024123245
+llama,1,independent,prefill,sample/select,0.002496,140.283614,0.001779252707304789
+llama,1,independent,prefill,unclassified kernel,0.021443,140.283614,0.015285463061993826
+llama,2,independent,decode,D2D,0.015999,105.900967,0.015107510774665543
+llama,2,independent,decode,H2D,0.023233,105.900967,0.021938421015551254
+llama,2,independent,decode,KV write,0.92465,105.900967,0.8731270603034248
+llama,2,independent,decode,activation,0.611139,105.900967,0.577085382043773
+llama,2,independent,decode,attention,11.1889,105.900967,10.56543704648136
+llama,2,independent,decode,attention reduction,1.379118,105.900967,1.3022713947456213
+llama,2,independent,decode,copy/fill kernel,0.032546,105.900967,0.030732486134899976
+llama,2,independent,decode,dense GEMM,87.701474,105.900967,82.81461112626101
+llama,2,independent,decode,embedding/rope/index,1.33312,105.900967,1.258836475024822
+llama,2,independent,decode,norm/fused norm,1.699085,105.900967,1.6044093346192014
+llama,2,independent,decode,other elementwise,0.011907,105.900967,0.01124352339483359
+llama,2,independent,decode,sample/select,0.033088,105.900967,0.031244285049823954
+llama,2,independent,decode,unclassified kernel,0.946708,105.900967,0.8939559541510136
+llama,2,independent,mixed,D2D,0.003616,158.812331,0.002276901281676925
+llama,2,independent,mixed,H2D,0.004928,158.812331,0.003103033605117225
+llama,2,independent,mixed,KV write,1.524207,158.812331,0.9597535596905256
+llama,2,independent,mixed,activation,5.791194,158.812331,3.646564447190187
+llama,2,independent,mixed,attention,7.165058,158.812331,4.511650924637584
+llama,2,independent,mixed,attention reduction,0.14269,158.812331,0.08984818691440276
+llama,2,independent,mixed,copy/fill kernel,0.068481,158.812331,0.043120707043837796
+llama,2,independent,mixed,dense GEMM,137.503373,158.812331,86.5823026047014
+llama,2,independent,mixed,embedding/rope/index,1.876848,158.812331,1.1818024382502137
+llama,2,independent,mixed,memset,0.147101,158.812331,0.09262567904755456
+llama,2,independent,mixed,norm/fused norm,4.443618,158.812331,2.798030840564893
+llama,2,independent,mixed,other elementwise,0.002976,158.812331,0.0018739099043889734
+llama,2,independent,mixed,sample/select,0.007105,158.812331,0.004473833961923272
+llama,2,independent,mixed,unclassified kernel,0.131136,158.812331,0.08257293320630121
+llama,2,independent,prefill,D2D,0.001312,140.296941,0.0009351593774236318
+llama,2,independent,prefill,H2D,0.001856,140.296941,0.0013229083875748936
+llama,2,independent,prefill,KV write,1.299691,140.296941,0.9263858432950438
+llama,2,independent,prefill,activation,5.707769,140.296941,4.068348860150842
+llama,2,independent,prefill,attention,5.191636,140.296941,3.7004627207089285
+llama,2,independent,prefill,copy/fill kernel,0.051743,140.296941,0.0368810607210602
+llama,2,independent,prefill,dense GEMM,122.079362,140.296941,87.01498488124555
+llama,2,independent,prefill,embedding/rope/index,1.594286,140.296941,1.1363654749963508
+llama,2,independent,prefill,memset,0.138336,140.296941,0.09860229240493562
+llama,2,independent,prefill,norm/fused norm,4.206279,140.296941,2.9981259534375737
+llama,2,independent,prefill,other elementwise,0.001056,140.296941,0.0007526892549995086
+llama,2,independent,prefill,sample/select,0.002464,140.296941,0.0017562749283321865
+llama,2,independent,prefill,unclassified kernel,0.021151,140.296941,0.015075881091377466

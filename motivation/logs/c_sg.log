@@ -1,0 +1,24 @@
+Traceback (most recent call last):
+  File "$HOME/zzy/experiments/work_accounting_20261207/phase2/guarded.py", line 64, in <module>
+    if __name__=='__main__':run(sys.argv[1],sys.argv[2:])
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$HOME/zzy/experiments/work_accounting_20261207/phase2/guarded.py", line 62, in run
+    if job.returncode:raise RuntimeError(f'{label} failed; see {entry}/log.txt')
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: c_sg_restart failed; see local/attempts/c_sg_restart_1796655084694072205/log.txt
+Traceback (most recent call last):
+  File "$HOME/zzy/experiments/work_accounting_20261207/phase2/guarded.py", line 64, in <module>
+    if __name__=='__main__':run(sys.argv[1],sys.argv[2:])
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$HOME/zzy/experiments/work_accounting_20261207/phase2/guarded.py", line 62, in run
+    if job.returncode:raise RuntimeError(f'{label} failed; see {entry}/log.txt')
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: c_sg_unified failed; see local/attempts/c_sg_unified_1796655112144167102/log.txt
+Traceback (most recent call last):
+  File "$HOME/zzy/experiments/work_accounting_20261207/phase2/guarded.py", line 64, in <module>
+    if __name__=='__main__':run(sys.argv[1],sys.argv[2:])
+                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "$HOME/zzy/experiments/work_accounting_20261207/phase2/guarded.py", line 62, in run
+    if job.returncode:raise RuntimeError(f'{label} failed; see {entry}/log.txt')
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: c_sg_int8 failed; see local/attempts/c_sg_int8_1796655135946726348/log.txt

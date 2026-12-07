@@ -1,0 +1,25 @@
+{
+  "shape": [
+    896,
+    4864
+  ],
+  "layer": 23,
+  "tokens": 48,
+  "bf32_clean_accuracy": 0.4791666567325592,
+  "clean": {
+    "mx": {
+      "accuracy": 0.5,
+      "nll": 3.0420639514923096,
+      "w_global": 1.0,
+      "a_global": 1.0,
+      "vs_unquant_projection_l2": 0.15688475966453552
+    },
+    "nv": {
+      "accuracy": 0.4583333432674408,
+      "nll": 3.077641725540161,
+      "w_global": 0.0001990908668154762,
+      "a_global": 0.026536924498421804,
+      "vs_unquant_projection_l2": 0.06897701323032379
+    }
+  }
+}
