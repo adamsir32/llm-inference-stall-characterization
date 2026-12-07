@@ -23,5 +23,15 @@ python3 phase2/schedule.py phase2/fast_controls.txt
 bash phase2/private_summary.sh
 python3 phase2/export_traces.py
 python3 phase2/audit_runs.py > local/phase2_attempts.csv
-python3 phase2/release.py phase2/raw local/public-export --audit local/phase2_attempts.csv
-bash phase2/analysis.sh
+# Validate the sanitized export in a separate report tree and preserve all native traces.
+report_root=$(mktemp -d "$PWD/local/public-report-XXXXXXXX")
+python3 phase2/release.py phase2/raw "$report_root/phase2" --audit local/phase2_attempts.csv
+cp phase2/*.py phase2/*.sh phase2/*.md "$report_root/phase2/"
+ln -s "$PWD/results" "$report_root/results"
+ln -s "$PWD/tables" "$report_root/tables"
+(
+  cd "$report_root"
+  bash phase2/analysis.sh
+  python3 phase2/verify.py
+)
+echo "Verified report: $report_root/phase2/REPORT.md"

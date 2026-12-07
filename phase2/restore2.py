@@ -123,7 +123,10 @@ def align():
     _,lo,hi,ev=min(pairs,key=lambda v:v[0]);return lo,hi,ev
 if a.kind=='cupti':
     import ctypes
-    collect=ctypes.CDLL(str(Path(os.environ.get('P2_COLLECTOR','local/collector.so')).resolve()))
+    # Block 0 retains the legacy activity control. CUDA 13 reports native batched H2D copies.
+    default_collector='local/collector.so' if a.block==0 else 'local/collector13.so'
+    collector_path=Path(os.environ.get('P2_COLLECTOR',default_collector)).resolve()
+    collect=ctypes.CDLL(str(collector_path))
 toolcode="import ast,sys;tree=ast.parse(sys.argv[1]);assert sum(isinstance(n,ast.FunctionDef) for n in ast.walk(tree))==1;print('PASS')"
 source="def square(x):\n return x*x\n";verdict=llm.get_tokenizer().encode('Python syntax check: PASS. Summarize the code review.',add_special_tokens=False)
 settings=[(8,1025,1,4),(8,8193,1,4),(1,1025,1,1),(16,4097,2,12),(8,1025,1,13)]
@@ -172,4 +175,6 @@ for (B,L,D,phase),arm,rep in order:
         if a.policy!='budget':assert any(ev['name']=='worker_notice' for ev in rec['events'])
     rows.append(rec)
     (out/'waves.json').write_text(json.dumps(rows,separators=(',',':')))
-(out/'done.json').write_text(json.dumps({'waves':len(rows),'async':e.vllm_config.scheduler_config.async_scheduling}))
+meta={'waves':len(rows),'async':e.vllm_config.scheduler_config.async_scheduling}
+if a.kind=='cupti':meta['collector']=collector_path.name
+(out/'done.json').write_text(json.dumps(meta))

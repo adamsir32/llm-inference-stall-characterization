@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>H100 推理停顿 · Phase 2</title><style>body{max-width:1050px;margin:2.5rem auto;padding:0 1.3rem;font:16px/1.7 system-ui,sans-serif;color:#182738}h1,h2,h3{line-height:1.35}h2{margin-top:2.4em;border-bottom:1px solid #b9c7cf}table{display:block;overflow-x:auto;border-collapse:collapse;font-size:.88rem}th,td{border-bottom:1px solid #ccd4d9;padding:.4em .65em;text-align:left}th{background:#edf3f6}img{max-width:100%;height:auto}a{color:#075f9e}code{overflow-wrap:anywhere}@media print{body{max-width:none;font-size:10pt}img,table{break-inside:avoid}}</style><main><h1>H100 上的 LLM 推理停顿：从请求边界追到 CUDA Graph 节点</h1>
 <p><strong>Phase 2 根因分析 · 单卡 H100 PCIe · 2026 年 12 月 7 日</strong></p>
-<p>本轮发现了一个可以在真实模型上改善任务完成时间的等待：CPU 卸载的 KV 恢复后，完成通知跟随执行结果返回，可能错过一次调度机会。vLLM 已提供同轮加载预算。启用 1 GiB 预算后，五种配置的恢复型 Agent 完成时间获得 <strong>1.21–1.30×</strong> 加速，整波请求时间略有上升。单独缩短通知路径只得到 <strong>1.019–1.027×</strong>。最值得继续验证的是混合负载下的收益与代价；当前证据支持优先使用成熟策略。</p>
+<p>CPU 卸载的 KV 恢复后，完成通知随执行结果返回，可能错过一次调度机会。在允许后续汇总请求复用前缀的五种工况下，启用 vLLM 原生的 1 GiB 同轮加载预算，使恢复型 Agent 获得 <strong>1.21–1.30×</strong> 加速，整波请求时间略有上升。单独缩短通知路径带来 <strong>1.019–1.027×</strong> 加速。</p>
 <p>Granite 旧 HTTP 窗口中的 34%–38% 空窗主要落在已匹配的模型 Replay 之外。节点级测量能找到已提交、普通依赖已满足而设备无观测活动的区间，测量工具本身也会放大这些区间。此次没有证据把这些时间全部解释为硬件调度损失，或给新型 Graph 发射器、CTA 调度器承诺 5% 端到端收益。</p>
 <p>逐边检查还发现了时间戳精度的实际限制。部分 vLLM 普通依赖边出现最多 0.256 µs 的表观逆序。将就绪区间与设备空窗的两端各缩去这段时间后，每次 Replay 保留下来的见证，中位数仅为 vLLM Granite 3.12 µs、vLLM Llama 0.00 µs、SGLang Granite 3.02 µs。它们给出了结论对边界误差的敏感性，不能替代无跟踪实测。</p>
 <p><a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/index.html">独立 HTML</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/REPRODUCE.md">复现命令</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/tree/experiment/phase2-stall-causes/phase2/raw">原始数据</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/tree/experiment/phase2-stall-causes/phase2/tables">统计表</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/SHA256SUMS">数据 SHA-256</a></p>
@@ -1139,7 +1139,7 @@
 </tr>
 </tbody>
 </table>
-<p>从准入到 DMA 末端的值为负表示 DMA 先完成。 其中逐字节匹配到物理 H2D 的原生 128 MiB 追踪，从最后一笔 DMA 实际结束到该 batch 首个 attention 为 26.88 [26.88, 26.88] ms。该数字包含实际调度和消费前的必要工作。</p>
+<p>从准入到 DMA 末端的值为负表示 DMA 先完成。 其中逐字节匹配到物理 H2D 的原生 128 MiB 追踪，从最后一笔 DMA 实际结束到该 batch 首个 attention 为 26.88 [26.88, 26.88] ms。该数字包含实际调度和消费前的必要工作。 同流后置 Event 与字节匹配 activity 尾部的带符号差中位数为 1.87 µs；相同样本的主机时钟锚半宽中位数为 3.92 µs。</p>
 <table>
 <thead>
 <tr>

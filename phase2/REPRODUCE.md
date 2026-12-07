@@ -23,7 +23,7 @@ python phase2/verify.py
 repo=$(git rev-parse --show-toplevel)
 mkdir -p ~/zzy
 run=$(mktemp -d ~/zzy/stall-phase2-XXXXXXXX)
-git -C "$repo" archive HEAD -- guard.py 'phase2/*.py' 'phase2/*.cc' 'phase2/*.cu' 'phase2/*.sh' 'phase2/*.txt' 'phase2/sgsite/*.py' phase2/report_text.md results tables/gaps_over20us.csv.gz | tar -x -C "$run"
+git -C "$repo" archive HEAD -- guard.py 'phase2/*.py' 'phase2/*.cc' 'phase2/*.cu' 'phase2/*.sh' 'phase2/*.txt' 'phase2/sgsite/*.py' phase2/report_text.md phase2/REPRODUCE.md results tables/gaps_over20us.csv.gz tables/warp.csv | tar -x -C "$run"
 cd "$run"
 export BASE=/path/to/existing/phase1/environment
 export GRANITE=/models/granite-moe-1b
@@ -46,6 +46,8 @@ bash phase2/run.sh
 | collector.cc、topology.py、sgdecode.py | GPU 活动、Graph Exec/Node/Clone、带类型的依赖边、SGLang 解码门控 |
 | graph.cu、micro.sh | 自建 CUDA Graph；独立 CUDA Event、Systems 图/节点跟踪和 CTA 计时 |
 | restore2.py、extra.sh、final.sh | 原生 KV 卸载、成对 resident/restore、异步、同步与同轮加载预算 |
+| kv_cupti13.sh、private_summary.sh | CUDA 13 的 H2D 活动字节对账，以及汇总请求独立缓存命名空间的任务对照 |
+| probes.txt、crossover.py、fast_controls.txt | 冻结同一步的真实 Graph 并分三段测量追踪扰动，以及小 Dense 和 FP8 模型的对照 |
 | cta.py、cta_jobs.txt、ncu.sh、eager_counters.sh | 真正 MoE 投影的 CTA 原位标记，以及独立 NCU 作业 |
 | export_traces.py、release.py | SQLite 事件导出、原始数据压缩、SHA-256 和失败审计 |
 

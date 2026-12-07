@@ -120,6 +120,8 @@ def main():
     exact=[r for r in observed if r.get('dma_source')=='byte-matched activity']
     if exact:
         out['consume']+=' 其中逐字节匹配到物理 H2D 的原生 128 MiB 追踪，从最后一笔 DMA 实际结束到该 batch 首个 attention 为 '+span(where(exact,policy='native',bytes=134217728),'dma_to_gpu_ms')+' ms。该数字包含实际调度和消费前的必要工作。'
+        deltas=[(int(r['post_dma_event'])-int(r['physical_marker']))/1000 for r in exact]
+        out['consume']+=f" 同流后置 Event 与字节匹配 activity 尾部的带符号差中位数为 {num(statistics.median(deltas),2)} µs；相同样本的主机时钟锚半宽中位数为 {num(median(exact,'anchor_uncertainty_us'),2)} µs。"
     kp=rows('restore_paired.csv')
     kvr=[]
     for (b,l,d,ph),rs in sorted(grouped(where(kp,arm='restore'),['B','L','D','phase']).items(),key=lambda item:tuple(map(int,item[0]))):
@@ -129,9 +131,17 @@ def main():
     net=where(rows('restore_net.csv'),policy='budget')
     out['negativecontrol']='**GPU 驻留负对照。** 预算对 resident 臂的 donor 首 token 影响很小，但还会改变后续汇总等请求的调度。逐重复计算“恢复臂节省 − 驻留臂节省”，再按进程汇总，避免把这些变化全部归因给首个 donor 的通知。下表以 ms 表示时间缩短，负值表示更慢。peer 的最长 ITL 只是在该波内的最大观测，不估计总体分位数。\n\n'+table(['B / 上下文 / 到达步','恢复 Agent 节省','驻留 Agent 节省','净节省 [范围]','恢复臂最长 peer ITL 节省'],[[f"{r['B']} / {r['L']} / {r['phase']}",num(r['restore_agent_ms']),num(r['resident_agent_ms']),rng(r,'net_agent_ms'),num(r['restore_max_peer_itl_ms'])] for r in net])+'\n\n各列先逐对计算，所以跨进程中位数相减可能不同于配对差中位数。此对照仍受 prefix cache 历史和后续汇总路径影响。[逐波 donor、工具、汇总和 peer](tables/peer_and_agent_phases.csv) · [配对净效应](tables/restore_net.csv)'
     private=rows('private_summary.csv')
+    out['contrast_summary']=''
     if private:
         ps=where(private,arm='restore')
         pairchecks=rows('private_summary_pairs.csv')
+        paired_units=[r for r in ps if int(r['blocks'])>=3]
+        if paired_units:
+            ratios=[float(r['agent_speedup']) for r in paired_units]
+            waves=[float(r['wave_speedup']) for r in paired_units]
+            proved=all(r.get('native_summary_cached') and r.get('budget_summary_cached') and float(r['native_summary_cached'])==float(r['budget_summary_cached'])==0 for r in pairchecks)
+            condition='汇总请求实际命中 0 个前缀 token 时' if proved else '为每个汇总请求使用独立前缀命名空间时'
+            out['contrast_summary']=f"{condition}，完成三个独立进程对照的 {len(paired_units)} 个工况中，Agent 加速为 **{min(ratios):.3f}–{max(ratios):.3f}×**，整波加速为 {min(waves):.3f}–{max(waves):.3f}×。"
         out['negativecontrol']+='\n\n**直接隔离后续汇总的缓存命中。** 额外的配对运行在完全相同的汇总 token 前使用逐波唯一的 cache_salt，并请求跳过 prefix cache 读取。peer 和 donor 保持原策略。这样可检验上表的多轮收益有多少能在后续请求没有重复前缀可恢复时留下。\n\n'+table(['B / 上下文 / 到达步','预算相对原生 Agent × [范围]','整波 ×','节省 Agent ms','节省 donor TTFT ms','汇总命中 token 原生/预算'],[[f"{r['B']} / {r['L']} / {r['phase']}",rng(r,'agent_speedup',3),num(r['wave_speedup'],3),num(r['agent_gain_ms']),num(r['donor_gain_ms']),num(r.get('native_summary_cached'),0)+' / '+num(r.get('budget_summary_cached'),0)] for r in ps])+f"\n\n该控制的 {sum(int(r['same_hashes']) for r in pairchecks)}/{len(pairchecks)} 对波次所有请求生成摘要一致。[逐波核对](tables/private_summary_pairs.csv) · [计时与范围](tables/private_summary.csv)"
     hot=rows('kernel_exposure.csv');fam=sorted({r['family'] for r in hot})
     out['hot']=table(['算子家族','Granite 独占暴露 % [范围]','Llama 独占暴露 % [范围]'],[[f,*[span([r for r in hot if r['family']==f and r['run'].startswith(m)],'exclusive_device_share_pct',2) for m in ['granite','llama']]] for f in fam])
