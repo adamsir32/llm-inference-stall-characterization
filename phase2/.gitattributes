@@ -1,0 +1,7 @@
+raw/** -text
+tables/** -text
+figures/** -text
+SHA256SUMS text eol=lf
+*.cu text eol=lf
+*.cc text eol=lf
+*.txt text eol=lf

@@ -1,5 +1,7 @@
 # H100 上的 LLM 与 Agent 推理停顿
 
+**Phase 2 根因分析**跟踪真实 CUDA Graph 的前驱、KV 恢复准入与热点 CTA，包含三批独立测量、反例及适用边界。[中文报告](phase2/REPORT.md) · [独立 HTML](phase2/index.html) · [复现说明](phase2/REPRODUCE.md)
+
 [中文实验报告](REPORT.md) · [独立 HTML](https://adamsir32.github.io/llm-inference-stall-characterization/) · [复现与数据字典](REPRODUCE.md)
 
 在同一张 H100 PCIe 上对 Llama-3.1-8B 与 Granite MoE 1B 运行 vLLM 和 SGLang。原始记录包括真实 HTTP 流、引擎 step、CPU 线程计数、设备活动、KV 恢复与调度通知以及 NCU 计数。REPORT.md 区分请求损失、必要依赖和未知空窗，保留失败的对照。

@@ -1,0 +1,7 @@
+run,kernel,family,grid,cta,duration_ns,sm_pct,sm_cycles_min,sm_cycles_max,occupancy_pct,tensor_pct,hbm_read,hbm_write,l2_read_sectors,l2_hit,l1_hit,waves,registers,smem,long_scoreboard,short_scoreboard,barrier
+ncu_granite_1,nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT,dense GEMM,"(0, 0, 0)","(0, 0, 0)",,,,,,,,,,,,,,,,,
+ncu_granite_32,nvjet_sm90_tst_64x16_64x16_4x2_h_bz_TNT,dense GEMM,"(0, 0, 0)","(0, 0, 0)",,,,,,,,,,,,,,,,,
+ncu_granite_8,nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT,dense GEMM,"(0, 0, 0)","(0, 0, 0)",,,,,,,,,,,,,,,,,
+ncu_llama_1,nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT,dense GEMM,"(0, 0, 0)","(0, 0, 0)",,,,,,,,,,,,,,,,,
+ncu_llama_32,nvjet_sm90_tst_64x32_64x16_4x1_v_bz_TNT,dense GEMM,"(0, 0, 0)","(0, 0, 0)",,,,,,,,,,,,,,,,,
+ncu_llama_8,nvjet_sm90_tst_64x8_64x16_4x1_v_bz_TNT,dense GEMM,"(0, 0, 0)","(0, 0, 0)",,,,,,,,,,,,,,,,,

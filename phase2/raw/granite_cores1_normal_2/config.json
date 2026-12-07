@@ -1,0 +1,1 @@
+{"family": "granite", "mode": "cores1", "kind": "normal", "block": 2, "async_scheduling": true, "graphs": "FULL_AND_PIECEWISE", "quant": null, "torch": "2.14.0+cu130"}

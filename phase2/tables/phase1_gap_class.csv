@@ -1,0 +1,8 @@
+model,classification,count,sum_ms,max_us,pre_next_api_ms
+granite,unmatched boundary,16,71.27283800000001,63690.806,0.0
+granite,outside graph nodes,1674,105.921254,2662.36,97.369118
+granite,entering a replay,135,42.263173,620.55,4.110955
+llama,unmatched boundary,16,244.12810000000002,237306.386,0.0
+llama,outside graph nodes,616,85.53720600000001,10271.486,81.686612
+llama,entering a replay,135,42.872427,1066.762,4.350049
+llama,within same submitted replay,1,0.307363,307.363,0.0

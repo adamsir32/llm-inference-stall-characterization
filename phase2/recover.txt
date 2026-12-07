@@ -1,0 +1,12 @@
+granite native cupti 0 8x1024 40
+llama native cupti 0 8x1024 40
+granite native check 0 8x1024 40
+granite native check 1 8x1024 40
+granite native check 2 8x1024 40
+llama native check 0 8x1024 40
+granite piecewise normal 1 8x1024 128
+granite piecewise normal 2 8x1024 128
+granite full normal 1 8x1024 128
+granite full normal 2 8x1024 128
+granite eager normal 1 8x1024 128
+granite eager normal 2 8x1024 128

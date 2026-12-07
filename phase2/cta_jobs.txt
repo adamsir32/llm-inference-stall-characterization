@@ -1,0 +1,3 @@
+granite eager cta 0 1x1024,8x1024,32x1024 32
+granite eager cta 1 1x1024,8x1024,32x1024 32
+granite eager cta 2 1x1024,8x1024,32x1024 32

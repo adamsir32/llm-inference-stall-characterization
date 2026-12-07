@@ -1,0 +1,5 @@
+framework,model,window_ms,total_blank_ms,before_first_ms,after_last_ms,in_graph_hull_ms,between_activities_outside_hulls_ms,matched_graph_submissions
+latest,granite,87.701383,29.958629,4.039729,2.553873,1.006752,22.358275,23
+latest,llama,251.728505,15.761458,2.929389,4.514474,4.591361,3.726234,23
+sglatest,granite,86.479002,32.927205,4.085947,4.100631,5.732759,19.007868,73
+sglatest,llama,252.744975,18.897494,2.741678,4.716227,4.889639,6.54995,89

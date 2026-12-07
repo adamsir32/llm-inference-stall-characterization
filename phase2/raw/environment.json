@@ -1,0 +1,110 @@
+{
+  "kernel": "6.14.0-32-generic",
+  "machine": "x86_64",
+  "cpu": "# The following is the parsable format, which can be fed to other\n# programs. Each different item in every column has an unique ID\n# starting usually from zero.\n# CPU,Core,Node\n0,0,0\n1,1,0\n2,2,0\n3,3,0\n4,4,0\n5,5,0\n6,6,0\n7,7,0\n8,8,0\n9,9,0\n10,10,0\n11,11,0\n12,12,0\n13,13,0\n14,14,0\n15,15,0\n16,0,0\n17,1,0\n18,2,0\n19,3,0\n20,4,0\n21,5,0\n22,6,0\n23,7,0\n24,8,0\n25,9,0\n26,10,0\n27,11,0\n28,12,0\n29,13,0\n30,14,0\n31,15,0",
+  "allowed_cpus": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31
+  ],
+  "gpu": "name, driver_version, memory.total [MiB], pcie.link.gen.max, pcie.link.width.max, power.limit [W], mig.mode.current\nNVIDIA H100 PCIe, 570.124.06, 81559 MiB, 5, 16, 350.00 W, Disabled",
+  "nsys": "NVIDIA Nsight Systems version 2024.6.2.225-246235244400v0",
+  "ncu": "Version 2025.1.1.0 (build 35528883) (public-release)",
+  "versions": {
+    "vllm": {
+      "torch": "2.14.0",
+      "triton": "3.8.0",
+      "vllm": "0.34.0"
+    },
+    "sglang": {
+      "torch": "2.14.1",
+      "triton": "3.8.0",
+      "sglang": "1.0.0"
+    }
+  },
+  "source_sha256": {
+    "vllm/v1/core/sched/scheduler.py": "8f5bd5d0a4ee344d23466fdb842716042673f6c9a081d5c80bae565a9d514b41",
+    "vllm/v1/core/sched/async_scheduler.py": "b797541a3f4eada0d3efaa5c143901f2e579c9d32a57fba22cefd6ee9a5733ee",
+    "vllm/v1/engine/core.py": "246bfaa944c6229aa5c75a66a0cfa94152014cfc1cb696a61e4bdbb1f5ac5bae",
+    "vllm/v1/worker/gpu/model_runner.py": "25d555c2d2b7d25bea48bba4696d47f343a228eab29ef2631f231d60128817f2",
+    "vllm/v1/worker/gpu/cudagraph_utils.py": "e2f3ad9e831fa261291a04062f15d611fc8e1d2dbefa58786fb5b1158c90ecfc",
+    "vllm/v1/worker/gpu/async_utils.py": "0e254a57005742254c36f159fd2d9fef0abd93dfaab45316cbbce3db6f61ff9c",
+    "vllm/v1/kv_offload/cpu/gpu_worker.py": "4791ba53822fa9640a1ff3e2c7abf4e840b6a77c2461b6c76141596c368cad94",
+    "vllm/distributed/kv_transfer/kv_connector/v1/offloading/worker.py": "cd2392d38b1333a2c4627b03d9175a35865f413f1eff429bd6c162a0307a4b54",
+    "vllm/distributed/kv_transfer/kv_connector/v1/offloading/scheduler.py": "740f3ba14e6803f047a384adcf57f78c3cc8a468798862312ab7e9fd73ea5b02",
+    "vllm/config/vllm.py": "d1bbad8d631ad301d32b8b7fe85128124fe8ab2b63bb831c66c0685696098fdc",
+    "vllm/model_executor/layers/fused_moe/fused_moe.py": "31b3d0b8eec45f1efc6555dfde354279187aefd45afbd509853a85f3ae2a5c8c",
+    "sglang/srt/managers/scheduler.py": "d7e82ea07e4a9a3c93ff8add1d3abdbedf59c7f437027696c3ec4c411d04b21b",
+    "sglang/srt/server_args.py": "c5203f2918ffc07554bf8f22f483e23f8bc788458fe2498f1d9d89738cca7619",
+    "sglang/srt/model_executor/runner_backend/full_cuda_graph_backend.py": "df43a1efae95fc6d7c39e124f0080b203f40a5d4883660cbff2c5935331f900e"
+  },
+  "models": {
+    "GRANITE": {
+      "arch": [
+        "GraniteMoeForCausalLM"
+      ],
+      "layers": 24,
+      "config_sha256": "ca4bb3a5c1bdef988ab413e0d731640446da65316e4ed16de3666cd96ecc3a0b",
+      "weights": [
+        {
+          "file": "model.safetensors",
+          "bytes": 2669283096
+        }
+      ]
+    },
+    "LLAMA": {
+      "arch": [
+        "LlamaForCausalLM"
+      ],
+      "layers": 32,
+      "config_sha256": "54acfad3cffe057640904ca8a1e83525e6551c70c7a04c641f5a9eda0bbf64bd",
+      "weights": [
+        {
+          "file": "model-00001-of-00004.safetensors",
+          "bytes": 4976698672
+        },
+        {
+          "file": "model-00002-of-00004.safetensors",
+          "bytes": 4999802720
+        },
+        {
+          "file": "model-00003-of-00004.safetensors",
+          "bytes": 4915916176
+        },
+        {
+          "file": "model-00004-of-00004.safetensors",
+          "bytes": 1168138808
+        }
+      ]
+    }
+  }
+}

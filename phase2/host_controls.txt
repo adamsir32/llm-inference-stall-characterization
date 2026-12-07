@@ -1,0 +1,9 @@
+granite final normal 0 1x1024,8x1024 128
+granite cores1 normal 0 1x1024,8x1024 128
+granite cores4 normal 0 1x1024,8x1024 128
+granite final normal 1 1x1024,8x1024 128
+granite cores1 normal 1 1x1024,8x1024 128
+granite cores4 normal 1 1x1024,8x1024 128
+granite final normal 2 1x1024,8x1024 128
+granite cores1 normal 2 1x1024,8x1024 128
+granite cores4 normal 2 1x1024,8x1024 128

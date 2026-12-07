@@ -1,0 +1,7 @@
+granite native cupti 0 8x1024 40
+granite native node 0 8x1024 40
+granite native graph 0 8x1024 40
+llama native cupti 0 8x1024 40
+llama native node 0 8x1024 40
+granite native cupti 1 8x1024 40
+granite native cupti 2 8x1024 40
