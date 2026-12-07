@@ -975,6 +975,7 @@
 </tbody>
 </table>
 <p><a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/actual_edges.csv.gz">逐条实际边与时序</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/edge_checks.csv">每进程边界审计</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/replays.csv">各次 Replay 的敏感性</a></p>
+<p>CUDA 的程序化边可以让下游 kernel 在前驱全部退休前开始执行；下游首次读取依赖数据仍需满足同步语义。SGLang 观测到的约 34 µs 重叠说明 kernel 已开始，单凭这个时间戳无法断定结果已经可消费。<a href="https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/programmatic-dependent-launch.html">CUDA Programmatic Dependent Launch</a></p>
 <p>表中的“见证”说明在该仪器下，程序可见的普通前驱和提交条件均已满足。命令处理器内部的队列、记分牌、资源准入以及 profiler 自身的影响没有单独硬件计数。全图跟踪把整个 Replay 记为一个设备跨度，因此只能估计图外空窗。SGLang 首版按 replay 次数触发，进入了多个不同 Exec 的分段路径；随后按运行时 batch.forward_mode.is_decode() 重新采集，只有后者用于稳态 Decode。<a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/sgdecode.py">采集源码</a></p>
 <h3>因果对照与测量扰动</h3>
 <p>合成图比较 8/64/256 节点串行链、分支汇合、计算加 H2D；每节点 grid 取 1 或 114 CTA，循环 8 或 256 次。每个输出元素及所有中间节点逐值 CPU 校验。CUDA Event 测量整图设备时长，主机时钟测提交。另一次运行由 CTA globaltimer 标记首尾，涉及访存和打点自身开销；其遮盖范围是 CTA 本体。各模式独立启动，正常性能不混用重型 profiler。<a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/micro.csv">完整矩阵</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/micro_body.csv">CTA 本体见证</a></p>
@@ -1117,7 +1118,7 @@
 <p>Llama-3.1-8B BF16，原生 OffloadingConnector，固定 6 GiB GPU KV、3 GiB CPU KV。先预置 donor 的前缀，成对测 GPU 驻留和实际 CPU 恢复；在线 peer 各生成 64 token，donor 各生成 8 token。收到 donor 输出后启动真实 Python AST 工具进程，汇总调用实际读取 donor 输出 token 和工具判定，再生成 16 token。Agent TCT 从 donor 到达到汇总完成，整波时间从 peer 到达并覆盖所有请求。这是固定依赖的可复现工作流，仅检验该恢复路径。<a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/restore2.py">运行代码</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/raw/restore_native_timing_0/waves.json">原始波次</a></p>
 <p>改变 B=1/8/16、上下文 1025/4097/8193、donor 数 1/2、到达相位为 peer 输出步 1/4/12/13。单卡本机支持的执行深度为同步 1、异步 2。early 在已有 worker 完成通知后，在下一调度入口转发一次就绪集合，保留失败检查和去重；没有另开可抢占的 GPU 批次。budget 使用原生 1 GiB sync_load_budget_bytes，允许负载合格的请求同轮调度并在消费前等待数据。这两种干预走不同的路径。</p>
 <p><strong>原生异步，B8，单个 1 GiB donor，在第 4 步到达。</strong> 同流 DMA 末端标记到 worker 轮询 2.55 ms，轮询到完成通知约 0.01 ms，通知随已有执行结果返回 scheduler 为 17.92 ms。scheduler 收到后到首个可合法准入的调度入口为 0.98 ms，入口到实际准入为 0.40 ms。worker 通知后有一次调度入口到达时 scheduler 尚未收到结果。早转发把通知到接收降至 8.41 ms，收到后到合法入口约 0.006 ms。单个进程的半步相位并非普适常数。<a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/restore_events.csv">逐事件</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/restore_control.csv">必要与额外边界</a></p>
-<p>独立 CUPTI 追踪中，1 次可关联实际 FlashAttention 启动。按 donor 的 job ID 与发射 API 关联，0/1 个搬运作业的 H2D activity 字节合计完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。<a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/physical_copies.csv">物理拷贝匹配</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/first_kv_consumer.csv">首次消费</a></p>
+<p>独立 CUPTI 追踪中，2 次可关联实际 FlashAttention 启动。按 donor 的 job ID 与发射 API 关联，1/2 个搬运作业的 H2D activity 字节合计完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。<a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/physical_copies.csv">物理拷贝匹配</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/first_kv_consumer.csv">首次消费</a></p>
 <table>
 <thead>
 <tr>
@@ -1131,14 +1132,14 @@
 <tbody>
 <tr>
   <td>native / 128 MiB</td>
-  <td>1</td>
-  <td>9.11 [9.11, 9.11]</td>
-  <td>-18.84 [-18.84, -18.84]</td>
-  <td>27.95 [27.95, 27.95]</td>
+  <td>2</td>
+  <td>9.05 [8.98, 9.11]</td>
+  <td>-18.37 [-18.84, -17.91]</td>
+  <td>27.42 [26.88, 27.95]</td>
 </tr>
 </tbody>
 </table>
-<p>从准入到 DMA 末端的值为负表示 DMA 先完成。</p>
+<p>从准入到 DMA 末端的值为负表示 DMA 先完成。 其中逐字节匹配到物理 H2D 的原生 128 MiB 追踪，从最后一笔 DMA 实际结束到该 batch 首个 attention 为 26.88 [26.88, 26.88] ms。该数字包含实际调度和消费前的必要工作。</p>
 <table>
 <thead>
 <tr>
@@ -1302,7 +1303,6 @@
 </tr>
 </tbody>
 </table>
-<p>本轮 Graph 的 NCU 重放未获得有效硬件计数，逐家族 eager 补测仍在等待共享 GPU 空闲。</p>
 <table>
 <thead>
 <tr>
@@ -1319,9 +1319,137 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+  <td>KV write</td>
+  <td>3</td>
+  <td>4.67</td>
+  <td>3.71</td>
+  <td>18.33</td>
+  <td>0.00</td>
+  <td>0.06</td>
+  <td>—</td>
+  <td>28.28</td>
+  <td>0.00</td>
+</tr>
+<tr>
+  <td>attention</td>
+  <td>3</td>
+  <td>36.26</td>
+  <td>70.67</td>
+  <td>12.42</td>
+  <td>8.92</td>
+  <td>32.44</td>
+  <td>4.78</td>
+  <td>29.92</td>
+  <td>14.82</td>
+</tr>
+<tr>
+  <td>dense GEMM</td>
+  <td>2</td>
+  <td>33.81</td>
+  <td>71.12</td>
+  <td>14.04</td>
+  <td>1.60</td>
+  <td>48.02</td>
+  <td>3.92</td>
+  <td>78.43</td>
+  <td>0.02</td>
+</tr>
+<tr>
+  <td>expert GEMM</td>
+  <td>3</td>
+  <td>39.49</td>
+  <td>81.93</td>
+  <td>17.74</td>
+  <td>4.52</td>
+  <td>52.04</td>
+  <td>3.33</td>
+  <td>61.21</td>
+  <td>14.28</td>
+</tr>
+<tr>
+  <td>norm/elementwise</td>
+  <td>3</td>
+  <td>3.84</td>
+  <td>2.98</td>
+  <td>5.95</td>
+  <td>0.00</td>
+  <td>0.01</td>
+  <td>—</td>
+  <td>22.35</td>
+  <td>8.17</td>
+</tr>
 </tbody>
 </table>
 <p>Graph 下 NCU 遇到部分库 kernel 的 LaunchFailed 或缺失指标。改在真实模型 eager decode 上按家族分别过滤；不同路径的计数不回填 Graph。SM 活动、warp occupancy、寄存器、共享内存、wave 数和片上/片外流量覆盖情况可查逐 kernel CSV。warp 等待是在 active warp 口径下统计，不能乘以 TCT 得到可消除时间。<a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/kernel_counters.csv">所有 NCU 数据</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/eager_counters.sh">逐项重放方法</a></p>
+<table>
+<thead>
+<tr>
+  <th>算子</th>
+  <th>waves / SM</th>
+  <th>寄存器 / 线程</th>
+  <th>共享内存 / CTA KiB</th>
+  <th>SM 活动周期最小 / 最大</th>
+  <th>HBM 写 MiB</th>
+  <th>L1 hit %</th>
+  <th>短记分牌 %</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>KV write</td>
+  <td>0.02</td>
+  <td>40</td>
+  <td>1.00</td>
+  <td>0 / 4520</td>
+  <td>0.01</td>
+  <td>5.51</td>
+  <td>1.91</td>
+</tr>
+<tr>
+  <td>attention</td>
+  <td>1.00</td>
+  <td>255</td>
+  <td>148.00</td>
+  <td>37212 / 54542</td>
+  <td>3.72</td>
+  <td>1.20</td>
+  <td>3.11</td>
+</tr>
+<tr>
+  <td>dense GEMM</td>
+  <td>0.89</td>
+  <td>168</td>
+  <td>161.50</td>
+  <td>0 / 49961</td>
+  <td>4.12</td>
+  <td>0.00</td>
+  <td>0.33</td>
+</tr>
+<tr>
+  <td>expert GEMM</td>
+  <td>1.59</td>
+  <td>64</td>
+  <td>61.00</td>
+  <td>42594 / 58989</td>
+  <td>6.18</td>
+  <td>0.42</td>
+  <td>5.90</td>
+</tr>
+<tr>
+  <td>norm/elementwise</td>
+  <td>0.00</td>
+  <td>30</td>
+  <td>1.25</td>
+  <td>0 / 2878</td>
+  <td>0.00</td>
+  <td>25.00</td>
+  <td>9.29</td>
+</tr>
+</tbody>
+</table>
+<p>6 个单 kernel 观测含超出 0–100% 的缓存命中率。短 kernel 的多遍重放并未给出可解释的比率，表中留空，原值保留在 reported 字段和 NCU 原始 CSV。不能据此判定缓存层次瓶颈。</p>
+<p>在这组独立运行中，Granite 专家投影每次 HBM 读取约 52.0 MiB，L2 命中 3.3%，long scoreboard 为 61.2%。这些量支持访存等待的解释；能从请求上拿回多少还取决于命中、算术强度和下一消费者。 KV 写入仅 0.02 waves/SM，低 SM 活动率与小 grid 相符。即使将该类写入全部消除，也受前面原生 trace 中相应算子家族占比的限制。</p>
 <p>同机第一阶段的独立 B8 对照测得 Granite fused MoE 18.464 µs、SM active 82.63%、长期记分牌 6.62%、barrier 8.62%；Llama KV 写入为 5.920 µs，约 0.04 waves/SM；单独 eager 的 Llama GEMM 为 35.68 µs。这些数值仅作历史交叉核验，软件版本与本轮实例分列。<a href="https://github.com/adamsir32/llm-inference-stall-characterization/tree/experiment/phase2-stall-causes/results/ncu">第一阶段单 kernel 计数器</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/tables/warp.csv">第一阶段原始统计</a></p>
 <table>
 <thead>
@@ -1484,6 +1612,41 @@
 <p>NanoFlow 已展示将操作分成 nano-batch 后重叠计算与通信，本文保留原生 batch，测到的控制区间尚未证明值得改变这一边界。Mooncake 的跨级 KV 缓存和全局调度表明“恢复 KV 并安排请求”已有系统先例。FlashInfer 已支持根据请求长度安排 CTA 与归约工作；本轮 split 对照和逐 CTA 标记进一步约束了可能的剩余收益。<a href="https://www.usenix.org/conference/osdi25/presentation/zhu-kan">NanoFlow，OSDI 2025</a> · <a href="https://www.usenix.org/conference/fast25/presentation/qin">Mooncake，FAST 2025</a> · <a href="https://proceedings.mlsys.org/paper_files/paper/2025/file/dbf02b21d77409a2db30e56866a8ab3a-Paper-Conference.pdf">FlashInfer，MLSys 2025</a></p>
 <h3>负结论与未决项</h3>
 <p>单卡、固定输入、贪心解码和有限并发支撑机制推断，尚不能回答全服务生产负载的尾分布。模型精度、接口、Graph 执行模式均可能改变数值路径；固定 token 数只保证工作量。没有匹配 ID 的接口仅能确认等量生成。split 和不同后端的实际摘要差异保留在表中。主机调度用每线程 schedstat，系统 perf 权限限制了全机抢占分析。没有直接读出 GPU 命令处理器的调度决策；局部空闲、warp stall 及同一秒内多个层级的等待严格分账。<a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/tables/output_checks.csv">跨模式输出摘要</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/raw/attempts.csv">所有运行及失败</a></p>
-<p>运行审计收录 164 次启动及 22 次非零退出。包括 CUPTI 多订阅器冲突、Graph v2 特殊依赖、早期 clone 解析修复、守卫识别服务子进程及 NCU 失败。失败样本未参与延迟估计，成功的对应重测具有独立记录。仅保留实际成功采集的硬件指标。</p>
+<p>运行审计收录 181 次启动及 23 次非零退出；另按独立标记识别到 3 次有外部上下文的尝试（可与非零退出重合）。包括 CUPTI 多订阅器冲突、Graph v2 特殊依赖、早期 clone 解析修复、守卫识别服务子进程及 NCU 失败。失败样本未参与延迟估计，成功的对应重测具有独立记录。仅保留实际成功采集的硬件指标。 源码索引列出了基线中实际执行的调度、结果同步、同步加载预算和 FlashAttention split 配置的匹配行、相对路径与文件校验值。实测版本的 split 上限默认是 32。<a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/experiment/phase2-stall-causes/phase2/raw/source_index.csv">运行环境源码定位</a></p>
+<p>本次发布还记录了加强验证的覆盖度。下表按成功退出且有完成标记的进程计数，候选工况和异常退出均保留。结论只使用已取得的观测。</p>
+<table>
+<thead>
+<tr>
+  <th>加强验证</th>
+  <th>已取得 / 配置进程数</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>eager 路径 NCU 五类算子</td>
+  <td>14 / 15</td>
+</tr>
+<tr>
+  <td>128 MiB CUPTI 13 字节匹配补测</td>
+  <td>1 / 3</td>
+</tr>
+<tr>
+  <td>1 GiB native / budget 最早 GPU 消费</td>
+  <td>0 / 6</td>
+</tr>
+<tr>
+  <td>真实 Graph 同实例关闭 / 开启 / 关闭追踪</td>
+  <td>0 / 6</td>
+</tr>
+<tr>
+  <td>小 Dense 和 FP8 的节点、同步消融</td>
+  <td>0 / 18</td>
+</tr>
+<tr>
+  <td>隔离后续汇总的前缀缓存</td>
+  <td>0 / 6</td>
+</tr>
+</tbody>
+</table>
 <p><strong>结论。</strong> 本轮可用于工程部署的是 KV 恢复的原生准入策略及其代价曲线。最有价值的下一项研究是检验这种代价能否在真实恢复分布下转化为稳定的系统级改进。本轮证据尚不足以立项开发新的 GPU Graph 调度器或 CTA 调度硬件。</p>
 </main></html>

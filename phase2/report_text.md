@@ -91,6 +91,8 @@ Granite 两端可识别的长间隔均在图外或者进入图时发生。Llama 
 
 {{edgeaudit}}
 
+CUDA 的程序化边可以让下游 kernel 在前驱全部退休前开始执行；下游首次读取依赖数据仍需满足同步语义。SGLang 观测到的约 34 µs 重叠说明 kernel 已开始，单凭这个时间戳无法断定结果已经可消费。[CUDA Programmatic Dependent Launch](https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/programmatic-dependent-launch.html)
+
 表中的“见证”说明在该仪器下，程序可见的普通前驱和提交条件均已满足。命令处理器内部的队列、记分牌、资源准入以及 profiler 自身的影响没有单独硬件计数。全图跟踪把整个 Replay 记为一个设备跨度，因此只能估计图外空窗。SGLang 首版按 replay 次数触发，进入了多个不同 Exec 的分段路径；随后按运行时 batch.forward_mode.is_decode() 重新采集，只有后者用于稳态 Decode。[采集源码](sgdecode.py)
 
 ### 因果对照与测量扰动
@@ -153,5 +155,7 @@ NanoFlow 已展示将操作分成 nano-batch 后重叠计算与通信，本文�
 单卡、固定输入、贪心解码和有限并发支撑机制推断，尚不能回答全服务生产负载的尾分布。模型精度、接口、Graph 执行模式均可能改变数值路径；固定 token 数只保证工作量。没有匹配 ID 的接口仅能确认等量生成。split 和不同后端的实际摘要差异保留在表中。主机调度用每线程 schedstat，系统 perf 权限限制了全机抢占分析。没有直接读出 GPU 命令处理器的调度决策；局部空闲、warp stall 及同一秒内多个层级的等待严格分账。[跨模式输出摘要](tables/output_checks.csv) · [所有运行及失败](raw/attempts.csv)
 
 {{audit}}
+
+{{supplement_status}}
 
 **结论。** 本轮可用于工程部署的是 KV 恢复的原生准入策略及其代价曲线。最有价值的下一项研究是检验这种代价能否在真实恢复分布下转化为稳定的系统级改进。本轮证据尚不足以立项开发新的 GPU Graph 调度器或 CTA 调度硬件。

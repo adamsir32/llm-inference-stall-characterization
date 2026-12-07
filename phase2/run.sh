@@ -3,6 +3,7 @@
 set -euo pipefail
 source phase2/env.sh
 "$VP" phase2/environment.py
+"$VP" phase2/source_index.py
 "$VP" phase2/fetch_dense.py
 bash phase2/build_collector.sh
 printf '%s\n' 'granite native normal 0 1x1024,4x1024,8x1024,16x1024,32x1024,4x3968 128' > local/granite_first.txt

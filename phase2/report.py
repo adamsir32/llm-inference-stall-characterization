@@ -117,6 +117,9 @@ def main():
     observed=[r for r in rows('restore_events.csv') if r['kind']=='cupti' and r.get('first_attention')]
     out['consume']=f"独立 CUPTI 追踪中，{len(gpu)} 次可关联实际 FlashAttention 启动。按 donor 的 job ID 与发射 API 关联，{matched}/{len(copies)} 个搬运作业的 H2D activity 字节合计完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。[物理拷贝匹配](tables/physical_copies.csv) · [首次消费](tables/first_kv_consumer.csv)\n\n"
     out['consume']+=table(['策略 / 恢复量','独立追踪','准入至首个消费 ms [范围]','准入至 DMA 末端 ms','DMA 末端至首个消费 ms'],[[pol+' / '+str(int(float(size)/2**20))+' MiB',len(rs),span(rs,'admit_to_gpu_ms'),span(rs,'admit_to_dma_ms'),span(rs,'dma_to_gpu_ms')] for (pol,size),rs in sorted(grouped(observed,['policy','bytes']).items())])+'\n\n从准入到 DMA 末端的值为负表示 DMA 先完成。'
+    exact=[r for r in observed if r.get('dma_source')=='byte-matched activity']
+    if exact:
+        out['consume']+=' 其中逐字节匹配到物理 H2D 的原生 128 MiB 追踪，从最后一笔 DMA 实际结束到该 batch 首个 attention 为 '+span(where(exact,policy='native',bytes=134217728),'dma_to_gpu_ms')+' ms。该数字包含实际调度和消费前的必要工作。'
     kp=rows('restore_paired.csv')
     kvr=[]
     for (b,l,d,ph),rs in sorted(grouped(where(kp,arm='restore'),['B','L','D','phase']).items(),key=lambda item:tuple(map(int,item[0]))):
@@ -132,10 +135,24 @@ def main():
         out['negativecontrol']+='\n\n**直接隔离后续汇总的缓存命中。** 额外的配对运行在完全相同的汇总 token 前使用逐波唯一的 cache_salt，并请求跳过 prefix cache 读取。peer 和 donor 保持原策略。这样可检验上表的多轮收益有多少能在后续请求没有重复前缀可恢复时留下。\n\n'+table(['B / 上下文 / 到达步','预算相对原生 Agent × [范围]','整波 ×','节省 Agent ms','节省 donor TTFT ms','汇总命中 token 原生/预算'],[[f"{r['B']} / {r['L']} / {r['phase']}",rng(r,'agent_speedup',3),num(r['wave_speedup'],3),num(r['agent_gain_ms']),num(r['donor_gain_ms']),num(r.get('native_summary_cached'),0)+' / '+num(r.get('budget_summary_cached'),0)] for r in ps])+f"\n\n该控制的 {sum(int(r['same_hashes']) for r in pairchecks)}/{len(pairchecks)} 对波次所有请求生成摘要一致。[逐波核对](tables/private_summary_pairs.csv) · [计时与范围](tables/private_summary.csv)"
     hot=rows('kernel_exposure.csv');fam=sorted({r['family'] for r in hot})
     out['hot']=table(['算子家族','Granite 独占暴露 % [范围]','Llama 独占暴露 % [范围]'],[[f,*[span([r for r in hot if r['family']==f and r['run'].startswith(m)],'exclusive_device_share_pct',2) for m in ['granite','llama']]] for f in fam])
-    counts=[r for r in rows('kernel_counters.csv') if r.get('duration_ns') and float(r['duration_ns'])>0]
+    counts=[r for r in rows('kernel_counters.csv') if r.get('completed')=='1' and r.get('duration_ns') and float(r['duration_ns'])>0]
     out['counter']=table(['B8 实际 kernel 家族 / eager','样本','NCU 耗时 µs','SM active %','active-warps %','tensor %','HBM 读 MiB','L2 hit %','long scoreboard %','barrier %'],[[f,len(z),num(median(z,'duration_ns')/1000),*[num(median(z,k)) for k in ['sm_pct','occupancy_pct','tensor_pct']],num(median(z,'hbm_read')/2**20) if median(z,'hbm_read') is not None else '—',*[num(median(z,k)) for k in ['l2_hit','long_scoreboard','barrier']]] for (f,),z in sorted(grouped([r for r in counts if '_eager_' in r['run']],['family']).items())])+'\n\nGraph 下 NCU 遇到部分库 kernel 的 LaunchFailed 或缺失指标。改在真实模型 eager decode 上按家族分别过滤；不同路径的计数不回填 Graph。SM 活动、warp occupancy、寄存器、共享内存、wave 数和片上/片外流量覆盖情况可查逐 kernel CSV。warp 等待是在 active warp 口径下统计，不能乘以 TCT 得到可消除时间。[所有 NCU 数据](tables/kernel_counters.csv) · [逐项重放方法](eager_counters.sh)'
+    inst=grouped([r for r in counts if '_eager_' in r['run']],['family'])
+    if inst:
+        out['counter']+='\n\n'+table(['算子','waves / SM','寄存器 / 线程','共享内存 / CTA KiB','SM 活动周期最小 / 最大','HBM 写 MiB','L1 hit %','短记分牌 %'],[[fam,num(median(z,'waves')),num(median(z,'registers'),0),num(median(z,'smem')/1024) if median(z,'smem') is not None else '—',' / '.join(num(median(z,j),0) for j in ['sm_cycles_min','sm_cycles_max']),num(median(z,'hbm_write')/2**20) if median(z,'hbm_write') is not None else '—',num(median(z,'l1_hit')),num(median(z,'short_scoreboard'))] for (fam,),z in sorted(inst.items())])
+        invalid=[r for r in counts if any(r.get(k+'_reported') and not r.get(k) for k in ('l2_hit','l1_hit'))]
+        if invalid:
+            out['counter']+=f'\n\n{len(invalid)} 个单 kernel 观测含超出 0–100% 的缓存命中率。短 kernel 的多遍重放并未给出可解释的比率，表中留空，原值保留在 reported 字段和 NCU 原始 CSV。不能据此判定缓存层次瓶颈。'
+        if ('expert GEMM',) in inst:
+            z=inst['expert GEMM',]
+            out['counter']+=f"\n\n在这组独立运行中，Granite 专家投影每次 HBM 读取约 {num(median(z,'hbm_read')/2**20,1)} MiB，L2 命中 {num(median(z,'l2_hit'),1)}%，long scoreboard 为 {num(median(z,'long_scoreboard'),1)}%。这些量支持访存等待的解释；能从请求上拿回多少还取决于命中、算术强度和下一消费者。"
+        if ('KV write',) in inst:
+            z=inst['KV write',]
+            out['counter']+=f" KV 写入仅 {num(median(z,'waves'))} waves/SM，低 SM 活动率与小 grid 相符。即使将该类写入全部消除，也受前面原生 trace 中相应算子家族占比的限制。"
     if not counts:
-        out['counter']='本轮 Graph 的 NCU 重放未获得有效硬件计数，逐家族 eager 补测仍在等待共享 GPU 空闲。\n\n'+out['counter']
+        tried=list(R.glob('ncu_eager_*/counters.csv'))
+        status=f'逐家族 eager 对照已有 {len(tried)} 份 profiler 输出，其中没有可用的时长计数。' if tried else '逐家族 eager 补测仍在等待共享 GPU 空闲。'
+        out['counter']='本轮 Graph 的 NCU 重放未获得有效硬件计数。'+status+'\n\n'+out['counter']
     out['counter']+='\n\n同机第一阶段的独立 B8 对照测得 Granite fused MoE 18.464 µs、SM active 82.63%、长期记分牌 6.62%、barrier 8.62%；Llama KV 写入为 5.920 µs，约 0.04 waves/SM；单独 eager 的 Llama GEMM 为 35.68 µs。这些数值仅作历史交叉核验，软件版本与本轮实例分列。[第一阶段单 kernel 计数器](../results/ncu/) · [第一阶段原始统计](../tables/warp.csv)'
     cta=rows('cta.csv');cost=rows('cta_cost.csv')
     out['cta']=table(['B / 专家投影','CTA / 参与 SM','提前返回','CTA 本体跨度 µs','末次 CTA 启动后 µs','SM 时面积覆盖 %','原生 / 打点 Event µs'],[[r['B']+' / '+r['proj'],num(r['tiles'],0)+' / '+num(r['sms'],0),num(r['early_returns'],0),num(r['span_us']),num(r['remaining_after_last_start_us']),num(r['sm_body_area_pct']), ' / '.join(num(where(cost,B=r['B'],proj=r['proj'],method=x)[0]['us']) for x in ('native','marks'))] for r in sorted(cta,key=lambda t:(int(t['B']),t['proj']))])+'\n\n这里使用真实路由、两次真实专家投影，固定 tile 及数学路径。每个 CTA 用 %globaltimer 与 %smid 记录 body 起止和早退分支，并逐元素比较两个实现的输出。SM 时面积为每个 SM 至少一个 CTA body 运行的并集，只能观察被打点部分。最后一次启动之后仍有 CTA 在做必要计算。Event 包含提交和调度边界，与设备内 body 跨度不同；即使尾部消失，后继还受完整投影、Combine 和下一层约束。[逐 CTA 计时统计](tables/cta.csv) · [寄存器与打点成本](tables/cta_cost.csv)\n\n![真实专家投影的逐 CTA 观测](figures/ctas.png)'
@@ -150,8 +167,19 @@ def main():
         timings=[where(split,B=b,L=l,mode=m)[0] for m in ('native','split1','split8')]
         srows.append([f'{b} / {l}',*[rng(v,'tpot_ms') for v in timings],*['%d/%d'%(sum(int(x['equal']) for x in checks if x['run'].startswith('llama_'+m+'_normal') and x['B']==str(b) and x['L']==str(l)),sum(int(x['comparable']) for x in checks if x['run'].startswith('llama_'+m+'_normal') and x['B']==str(b) and x['L']==str(l))) for m in ('split1','split8')]])
     out['split']=table(['Llama B / 输入','原生 TPOT ms','split≤1 TPOT ms','split≤8 TPOT ms','split≤1 相同生成序列','split≤8 相同生成序列'],srows)+'\n\n改变 FlashAttention 在 Graph 下允许的最大 split 改变 KV 序列方向的并行度和归约。B1/16K 降为 1 后 TPOT 明显增加；B8/1K 的小幅变化不能推广到长上下文。不同归约顺序可以影响 BF16 贪心轨迹，表中摘要按完整 128-token 序列计数。输出不一致的单元未作为等结果加速证据。[输出逐波核对](tables/output_checks.csv)'
-    attempts=read(R/'attempts.csv') if (R/'attempts.csv').exists() else []
-    out['audit']=f"运行审计收录 {len(attempts)} 次启动及 {sum(r['code']!='0' for r in attempts)} 次非零退出。包括 CUPTI 多订阅器冲突、Graph v2 特殊依赖、早期 clone 解析修复、守卫识别服务子进程及 NCU 失败。失败样本未参与延迟估计，成功的对应重测具有独立记录。仅保留实际成功采集的硬件指标。"
+    audit=R/'attempts.csv' if (R/'attempts.csv').exists() else Path('local/phase2_attempts.csv')
+    attempts=read(audit) if audit.exists() else []
+    out['audit']=f"运行审计收录 {len(attempts)} 次启动及 {sum(r['code']!='0' for r in attempts)} 次非零退出；另按独立标记识别到 {sum(r['foreign'].lower()=='true' for r in attempts)} 次有外部上下文的尝试（可与非零退出重合）。包括 CUPTI 多订阅器冲突、Graph v2 特殊依赖、早期 clone 解析修复、守卫识别服务子进程及 NCU 失败。失败样本未参与延迟估计，成功的对应重测具有独立记录。仅保留实际成功采集的硬件指标。"
+    if (R/'source_index.csv').is_file():
+        out['audit']+=' 源码索引列出了基线中实际执行的调度、结果同步、同步加载预算和 FlashAttention split 配置的匹配行、相对路径与文件校验值。实测版本的 split 上限默认是 32。[运行环境源码定位](raw/source_index.csv)'
+    schedules=[
+        ('eager 路径 NCU 五类算子', [f'ncu_eager_{m}_{op}_{b}' for m,op in [('granite','expert'),('granite','norm'),('llama','dense'),('llama','attention'),('llama','kv')] for b in range(3)]),
+        ('128 MiB CUPTI 13 字节匹配补测',[f'restore_native_cupti_{b}' for b in [1,2,3]]),
+        ('1 GiB native / budget 最早 GPU 消费',[f'restore_{p}_cupti_{b}' for p in ['native','budget'] for b in [4,5,6]]),
+        ('真实 Graph 同实例关闭 / 开启 / 关闭追踪',[f'{m}_native_probe_{b}' for m in ['granite','llama'] for b in range(3)]),
+        ('小 Dense 和 FP8 的节点、同步消融',[f'{m}_native_node_{b}' for m in ['qwen0.5','qwen1.5','llamafp8'] for b in range(3)]+[f'{m}_sync_normal_{b}' for m in ['qwen0.5','llamafp8','llama'] for b in range(3)]),
+        ('隔离后续汇总的前缀缓存',[f'summaryprivate_{p}_{b}' for p in ['native','budget'] for b in range(3)])]
+    out['supplement_status']='本次发布还记录了加强验证的覆盖度。下表按成功退出且有完成标记的进程计数，候选工况和异常退出均保留。结论只使用已取得的观测。\n\n'+table(['加强验证','已取得 / 配置进程数'],[[label,f'{sum(complete(R/n) for n in expected)} / {len(expected)}'] for label,expected in schedules])
     md=(P/'report_text.md').read_text(encoding='utf8')
     for k,v in out.items():md=md.replace('{{'+k+'}}',v)
     assert '{{' not in md

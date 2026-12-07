@@ -9,6 +9,7 @@ for entry in granite:expert:fused_moe_kernel llama:dense:nvjet llama:attention:F
  model=$LLAMA; [[ $fam != granite ]] || model=$GRANITE
  for block in 0 1 2;do
   n=ncu_eager_${fam}_${class}_$block
+  [[ -z ${P2_NCU_ONLY:-} || $n == "$P2_NCU_ONLY" ]] || continue
   dir=phase2/raw/$n
   [[ ! -f $dir/done.json ]] || continue
   mkdir -p "$dir"

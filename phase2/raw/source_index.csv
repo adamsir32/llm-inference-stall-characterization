@@ -1,0 +1,29 @@
+wheel,file,line,pattern,source_line,file_sha256
+vllm,config/attention.py,66,flash_attn_max_num_splits_for_cuda_graph:,flash_attn_max_num_splits_for_cuda_graph: int = 32,9f1b9707e4b20356c35162ce482286744b2ae25efb8350c8006090a3a159e6e0
+vllm,v1/attention/backends/flash_attn.py,778,self.attention_config.flash_attn_max_num_splits_for_cuda_graph,self.attention_config.flash_attn_max_num_splits_for_cuda_graph,ec52d6b0a769f9043a7bd083f0252a18e71a529ea03cbbd3e93d6581ba82d67d
+vllm,config/vllm.py,560,def max_concurrent_batches,def max_concurrent_batches(self) -> int:,d1bbad8d631ad301d32b8b7fe85128124fe8ab2b63bb831c66c0685696098fdc
+vllm,v1/worker/gpu/async_utils.py,178,def get_output,def get_output(self) -> ModelRunnerOutput:,0e254a57005742254c36f159fd2d9fef0abd93dfaab45316cbbce3db6f61ff9c
+vllm,v1/worker/gpu/async_utils.py,263,def get_output,def get_output(self) -> ModelRunnerOutput:,0e254a57005742254c36f159fd2d9fef0abd93dfaab45316cbbce3db6f61ff9c
+vllm,v1/worker/gpu/async_utils.py,80,synchronize(),timed[-1][0].drafter_end.synchronize(),0e254a57005742254c36f159fd2d9fef0abd93dfaab45316cbbce3db6f61ff9c
+vllm,v1/worker/gpu/async_utils.py,179,synchronize(),self.copy_event.synchronize(),0e254a57005742254c36f159fd2d9fef0abd93dfaab45316cbbce3db6f61ff9c
+vllm,v1/worker/gpu/async_utils.py,268,synchronize(),self.copy_event.synchronize(),0e254a57005742254c36f159fd2d9fef0abd93dfaab45316cbbce3db6f61ff9c
+vllm,v1/worker/gpu/model_runner.py,1826,def execute_model,def execute_model(,25d555c2d2b7d25bea48bba4696d47f343a228eab29ef2631f231d60128817f2
+vllm,v1/worker/gpu/model_runner.py,1458,def prepare_inputs,def prepare_inputs(,25d555c2d2b7d25bea48bba4696d47f343a228eab29ef2631f231d60128817f2
+vllm,v1/worker/gpu/model_runner.py,2216,def sample_tokens,def sample_tokens(,25d555c2d2b7d25bea48bba4696d47f343a228eab29ef2631f231d60128817f2
+vllm,v1/worker/gpu/cudagraph_utils.py,604,def run_fullgraph,"def run_fullgraph(self, desc: BatchExecutionDescriptor):",e2f3ad9e831fa261291a04062f15d611fc8e1d2dbefa58786fb5b1158c90ecfc
+vllm,v1/worker/gpu/cudagraph_utils.py,849,def run_fullgraph,def run_fullgraph(,e2f3ad9e831fa261291a04062f15d611fc8e1d2dbefa58786fb5b1158c90ecfc
+vllm,v1/core/sched/scheduler.py,716,def schedule(,"def schedule(self, throttle_prefills: bool = False) -> SchedulerOutput:",8f5bd5d0a4ee344d23466fdb842716042673f6c9a081d5c80bae565a9d514b41
+vllm,v1/core/sched/scheduler.py,3706,def _update_from_kv_xfer_finished,"def _update_from_kv_xfer_finished(self, kv_connector_output: KVConnectorOutput):",8f5bd5d0a4ee344d23466fdb842716042673f6c9a081d5c80bae565a9d514b41
+vllm,v1/kv_offload/cpu/gpu_worker.py,543,def transfer_async,def transfer_async(,4791ba53822fa9640a1ff3e2c7abf4e840b6a77c2461b6c76141596c368cad94
+vllm,v1/kv_offload/cpu/gpu_worker.py,686,def get_finished,def get_finished(self) -> list[TransferResult]:,4791ba53822fa9640a1ff3e2c7abf4e840b6a77c2461b6c76141596c368cad94
+vllm,v1/kv_offload/cpu/gpu_worker.py,870,def get_finished,def get_finished(self) -> list[TransferResult]:,4791ba53822fa9640a1ff3e2c7abf4e840b6a77c2461b6c76141596c368cad94
+vllm,distributed/kv_transfer/kv_connector/v1/offloading/worker.py,250,def start_kv_transfers,"def start_kv_transfers(self, metadata: OffloadingConnectorMetadata):",cd2392d38b1333a2c4627b03d9175a35865f413f1eff429bd6c162a0307a4b54
+vllm,distributed/kv_transfer/kv_connector/v1/offloading/worker.py,291,def get_finished,"def get_finished(self, finished_req_ids: set[str]) -> tuple[set[str], set[str]]:",cd2392d38b1333a2c4627b03d9175a35865f413f1eff429bd6c162a0307a4b54
+vllm,distributed/kv_transfer/kv_connector/v1/offloading/scheduler.py,1359,def get_num_new_matched_tokens,def get_num_new_matched_tokens(,740f3ba14e6803f047a384adcf57f78c3cc8a468798862312ab7e9fd73ea5b02
+vllm,distributed/kv_transfer/kv_connector/v1/offloading/scheduler.py,1450,budget = self.config.sync_load_budget_bytes,budget = self.config.sync_load_budget_bytes,740f3ba14e6803f047a384adcf57f78c3cc8a468798862312ab7e9fd73ea5b02
+vllm,model_executor/layers/fused_moe/fused_moe.py,298,def fused_moe_kernel(,def fused_moe_kernel(,31b3d0b8eec45f1efc6555dfde354279187aefd45afbd509853a85f3ae2a5c8c
+sglang,srt/managers/scheduler.py,2225,def event_loop_overlap,def event_loop_overlap(self):,d7e82ea07e4a9a3c93ff8add1d3abdbedf59c7f437027696c3ec4c411d04b21b
+sglang,srt/managers/scheduler.py,5354,def run_batch(,def run_batch(,d7e82ea07e4a9a3c93ff8add1d3abdbedf59c7f437027696c3ec4c411d04b21b
+sglang,srt/managers/scheduler.py,4316,def get_next_batch_to_run(,def get_next_batch_to_run(,d7e82ea07e4a9a3c93ff8add1d3abdbedf59c7f437027696c3ec4c411d04b21b
+sglang,srt/managers/scheduler.py,5841,def process_batch_result(,def process_batch_result(,d7e82ea07e4a9a3c93ff8add1d3abdbedf59c7f437027696c3ec4c411d04b21b
+sglang,srt/model_executor/runner_backend/full_cuda_graph_backend.py,233,def replay(,def replay(,df43a1efae95fc6d7c39e124f0080b203f40a5d4883660cbff2c5935331f900e

@@ -22,7 +22,7 @@ for line in Path(a.list).read_text().splitlines():
     if kind in ('node','graph'):
         prefix=str(Path('local/nsys')/name)
         base=[os.environ['NSYS'],'profile','-f','true','-t','cuda,nvtx','-s','none','--cpuctxsw=none','--capture-range=cudaProfilerApi','--capture-range-end=stop','--cuda-graph-trace='+kind,'-o',prefix]+base
-    res=subprocess.run(['python3','guard.py',name]+base,env=dict(os.environ,OUT=str(out)))
+    res=subprocess.run(['python3','phase2/guarded.py',name]+base,env=dict(os.environ,OUT=str(out)))
     if res.returncode:print('FAILED:',name,flush=True);continue
     if kind in ('node','graph'):
         subprocess.run([os.environ['NSYS'],'export','-f','true','-t','sqlite','-o',prefix+'.sqlite',prefix+'.nsys-rep'],check=True)

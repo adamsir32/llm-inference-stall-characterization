@@ -228,6 +228,8 @@ Granite 两端可识别的长间隔均在图外或者进入图时发生。Llama 
 
 [逐条实际边与时序](tables/actual_edges.csv.gz) · [每进程边界审计](tables/edge_checks.csv) · [各次 Replay 的敏感性](tables/replays.csv)
 
+CUDA 的程序化边可以让下游 kernel 在前驱全部退休前开始执行；下游首次读取依赖数据仍需满足同步语义。SGLang 观测到的约 34 µs 重叠说明 kernel 已开始，单凭这个时间戳无法断定结果已经可消费。[CUDA Programmatic Dependent Launch](https://docs.nvidia.com/cuda/cuda-programming-guide/04-special-topics/programmatic-dependent-launch.html)
+
 表中的“见证”说明在该仪器下，程序可见的普通前驱和提交条件均已满足。命令处理器内部的队列、记分牌、资源准入以及 profiler 自身的影响没有单独硬件计数。全图跟踪把整个 Replay 记为一个设备跨度，因此只能估计图外空窗。SGLang 首版按 replay 次数触发，进入了多个不同 Exec 的分段路径；随后按运行时 batch.forward_mode.is_decode() 重新采集，只有后者用于稳态 Decode。[采集源码](sgdecode.py)
 
 ### 因果对照与测量扰动
@@ -271,13 +273,13 @@ Llama-3.1-8B BF16，原生 OffloadingConnector，固定 6 GiB GPU KV、3 GiB CPU
 
 **原生异步，B8，单个 1 GiB donor，在第 4 步到达。** 同流 DMA 末端标记到 worker 轮询 2.55 ms，轮询到完成通知约 0.01 ms，通知随已有执行结果返回 scheduler 为 17.92 ms。scheduler 收到后到首个可合法准入的调度入口为 0.98 ms，入口到实际准入为 0.40 ms。worker 通知后有一次调度入口到达时 scheduler 尚未收到结果。早转发把通知到接收降至 8.41 ms，收到后到合法入口约 0.006 ms。单个进程的半步相位并非普适常数。[逐事件](tables/restore_events.csv) · [必要与额外边界](tables/restore_control.csv)
 
-独立 CUPTI 追踪中，1 次可关联实际 FlashAttention 启动。按 donor 的 job ID 与发射 API 关联，0/1 个搬运作业的 H2D activity 字节合计完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。[物理拷贝匹配](tables/physical_copies.csv) · [首次消费](tables/first_kv_consumer.csv)
+独立 CUPTI 追踪中，2 次可关联实际 FlashAttention 启动。按 donor 的 job ID 与发射 API 关联，1/2 个搬运作业的 H2D activity 字节合计完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。[物理拷贝匹配](tables/physical_copies.csv) · [首次消费](tables/first_kv_consumer.csv)
 
 | 策略 / 恢复量 | 独立追踪 | 准入至首个消费 ms [范围] | 准入至 DMA 末端 ms | DMA 末端至首个消费 ms |
 |---|---|---|---|---|
-| native / 128 MiB | 1 | 9.11 [9.11, 9.11] | -18.84 [-18.84, -18.84] | 27.95 [27.95, 27.95] |
+| native / 128 MiB | 2 | 9.05 [8.98, 9.11] | -18.37 [-18.84, -17.91] | 27.42 [26.88, 27.95] |
 
-从准入到 DMA 末端的值为负表示 DMA 先完成。
+从准入到 DMA 末端的值为负表示 DMA 先完成。 其中逐字节匹配到物理 H2D 的原生 128 MiB 追踪，从最后一笔 DMA 实际结束到该 batch 首个 attention 为 26.88 [26.88, 26.88] ms。该数字包含实际调度和消费前的必要工作。
 
 | peer 数 / 上下文 / donor 数 / 到达步 | 早转发 Agent × | 原生预算 Agent × | 原生预算整波 × | 预算节省 donor TTFT ms |
 |---|---|---|---|---|
@@ -320,12 +322,27 @@ Llama-3.1-8B BF16，原生 OffloadingConnector，固定 6 GiB GPU KV、3 GiB CPU
 | routing/combine | 5.27 [4.96, 5.28] | — |
 | set | — | 0.01 [0.01, 0.01] |
 
-本轮 Graph 的 NCU 重放未获得有效硬件计数，逐家族 eager 补测仍在等待共享 GPU 空闲。
-
 | B8 实际 kernel 家族 / eager | 样本 | NCU 耗时 µs | SM active % | active-warps % | tensor % | HBM 读 MiB | L2 hit % | long scoreboard % | barrier % |
 |---|---|---|---|---|---|---|---|---|---|
+| KV write | 3 | 4.67 | 3.71 | 18.33 | 0.00 | 0.06 | — | 28.28 | 0.00 |
+| attention | 3 | 36.26 | 70.67 | 12.42 | 8.92 | 32.44 | 4.78 | 29.92 | 14.82 |
+| dense GEMM | 2 | 33.81 | 71.12 | 14.04 | 1.60 | 48.02 | 3.92 | 78.43 | 0.02 |
+| expert GEMM | 3 | 39.49 | 81.93 | 17.74 | 4.52 | 52.04 | 3.33 | 61.21 | 14.28 |
+| norm/elementwise | 3 | 3.84 | 2.98 | 5.95 | 0.00 | 0.01 | — | 22.35 | 8.17 |
 
 Graph 下 NCU 遇到部分库 kernel 的 LaunchFailed 或缺失指标。改在真实模型 eager decode 上按家族分别过滤；不同路径的计数不回填 Graph。SM 活动、warp occupancy、寄存器、共享内存、wave 数和片上/片外流量覆盖情况可查逐 kernel CSV。warp 等待是在 active warp 口径下统计，不能乘以 TCT 得到可消除时间。[所有 NCU 数据](tables/kernel_counters.csv) · [逐项重放方法](eager_counters.sh)
+
+| 算子 | waves / SM | 寄存器 / 线程 | 共享内存 / CTA KiB | SM 活动周期最小 / 最大 | HBM 写 MiB | L1 hit % | 短记分牌 % |
+|---|---|---|---|---|---|---|---|
+| KV write | 0.02 | 40 | 1.00 | 0 / 4520 | 0.01 | 5.51 | 1.91 |
+| attention | 1.00 | 255 | 148.00 | 37212 / 54542 | 3.72 | 1.20 | 3.11 |
+| dense GEMM | 0.89 | 168 | 161.50 | 0 / 49961 | 4.12 | 0.00 | 0.33 |
+| expert GEMM | 1.59 | 64 | 61.00 | 42594 / 58989 | 6.18 | 0.42 | 5.90 |
+| norm/elementwise | 0.00 | 30 | 1.25 | 0 / 2878 | 0.00 | 25.00 | 9.29 |
+
+6 个单 kernel 观测含超出 0–100% 的缓存命中率。短 kernel 的多遍重放并未给出可解释的比率，表中留空，原值保留在 reported 字段和 NCU 原始 CSV。不能据此判定缓存层次瓶颈。
+
+在这组独立运行中，Granite 专家投影每次 HBM 读取约 52.0 MiB，L2 命中 3.3%，long scoreboard 为 61.2%。这些量支持访存等待的解释；能从请求上拿回多少还取决于命中、算术强度和下一消费者。 KV 写入仅 0.02 waves/SM，低 SM 活动率与小 grid 相符。即使将该类写入全部消除，也受前面原生 trace 中相应算子家族占比的限制。
 
 同机第一阶段的独立 B8 对照测得 Granite fused MoE 18.464 µs、SM active 82.63%、长期记分牌 6.62%、barrier 8.62%；Llama KV 写入为 5.920 µs，约 0.04 waves/SM；单独 eager 的 Llama GEMM 为 35.68 µs。这些数值仅作历史交叉核验，软件版本与本轮实例分列。[第一阶段单 kernel 计数器](../results/ncu/) · [第一阶段原始统计](../tables/warp.csv)
 
@@ -372,6 +389,17 @@ NanoFlow 已展示将操作分成 nano-batch 后重叠计算与通信，本文�
 
 单卡、固定输入、贪心解码和有限并发支撑机制推断，尚不能回答全服务生产负载的尾分布。模型精度、接口、Graph 执行模式均可能改变数值路径；固定 token 数只保证工作量。没有匹配 ID 的接口仅能确认等量生成。split 和不同后端的实际摘要差异保留在表中。主机调度用每线程 schedstat，系统 perf 权限限制了全机抢占分析。没有直接读出 GPU 命令处理器的调度决策；局部空闲、warp stall 及同一秒内多个层级的等待严格分账。[跨模式输出摘要](tables/output_checks.csv) · [所有运行及失败](raw/attempts.csv)
 
-运行审计收录 164 次启动及 22 次非零退出。包括 CUPTI 多订阅器冲突、Graph v2 特殊依赖、早期 clone 解析修复、守卫识别服务子进程及 NCU 失败。失败样本未参与延迟估计，成功的对应重测具有独立记录。仅保留实际成功采集的硬件指标。
+运行审计收录 181 次启动及 23 次非零退出；另按独立标记识别到 3 次有外部上下文的尝试（可与非零退出重合）。包括 CUPTI 多订阅器冲突、Graph v2 特殊依赖、早期 clone 解析修复、守卫识别服务子进程及 NCU 失败。失败样本未参与延迟估计，成功的对应重测具有独立记录。仅保留实际成功采集的硬件指标。 源码索引列出了基线中实际执行的调度、结果同步、同步加载预算和 FlashAttention split 配置的匹配行、相对路径与文件校验值。实测版本的 split 上限默认是 32。[运行环境源码定位](raw/source_index.csv)
+
+本次发布还记录了加强验证的覆盖度。下表按成功退出且有完成标记的进程计数，候选工况和异常退出均保留。结论只使用已取得的观测。
+
+| 加强验证 | 已取得 / 配置进程数 |
+|---|---|
+| eager 路径 NCU 五类算子 | 14 / 15 |
+| 128 MiB CUPTI 13 字节匹配补测 | 1 / 3 |
+| 1 GiB native / budget 最早 GPU 消费 | 0 / 6 |
+| 真实 Graph 同实例关闭 / 开启 / 关闭追踪 | 0 / 6 |
+| 小 Dense 和 FP8 的节点、同步消融 | 0 / 18 |
+| 隔离后续汇总的前缀缓存 | 0 / 6 |
 
 **结论。** 本轮可用于工程部署的是 KV 恢复的原生准入策略及其代价曲线。最有价值的下一项研究是检验这种代价能否在真实恢复分布下转化为稳定的系统级改进。本轮证据尚不足以立项开发新的 GPU Graph 调度器或 CTA 调度硬件。

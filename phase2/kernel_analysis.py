@@ -18,13 +18,16 @@ def family(name):
 def main():
     cnt=[];cta=[];over=[];hot=[];metrics={'duration_ns':'gpu__time_duration.sum','sm_pct':'sm__cycles_active.avg.pct_of_peak_sustained_elapsed','sm_cycles_min':'sm__cycles_active.min','sm_cycles_max':'sm__cycles_active.max','occupancy_pct':'sm__warps_active.avg.pct_of_peak_sustained_active','tensor_pct':'sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed','hbm_read':'dram__bytes_read.sum','hbm_write':'dram__bytes_write.sum','l2_read_sectors':'lts__t_sectors_op_read.sum','l2_hit':'lts__t_sector_hit_rate.pct','l1_hit':'l1tex__t_sector_hit_rate.pct','waves':'launch__waves_per_multiprocessor','registers':'launch__registers_per_thread','smem':'launch__shared_mem_per_block_allocated','long_scoreboard':'smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct','short_scoreboard':'smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct','barrier':'smsp__warp_issue_stalled_barrier_per_warp_active.pct'}
     for path in sorted(R.glob('ncu*/*.csv')):
-        if path.name!='counters.csv':continue
+        if path.name!='counters.csv' or '_partial_' in path.parent.name:continue
         lines=path.read_text(errors='replace').splitlines();i=next((i for i,l in enumerate(lines) if l.startswith('"ID"')),None)
         if i is None:continue
         for r in csv.DictReader(lines[i:]):
             if not (r.get('ID') or '').isdigit():continue
             m={key:metric(r.get(field)) for key,field in metrics.items()}
-            cnt.append(dict(run=path.parent.name,kernel=r['Kernel Name'],family=family(r['Kernel Name']),grid=r.get('Grid Size'),cta=r.get('Block Size'),**m))
+            for k in ('l2_hit','l1_hit'):
+                m[k+'_reported']=m[k]
+                if m[k] is not None and not 0<=m[k]<=100:m[k]=None
+            cnt.append(dict(run=path.parent.name,completed=int(complete(path.parent)),kernel=r['Kernel Name'],family=family(r['Kernel Name']),grid=r.get('Grid Size'),cta=r.get('Block Size'),**m))
     write('kernel_counters.csv',cnt)
     for p in R.glob('*_cta_*'):
         if not complete(p):continue
