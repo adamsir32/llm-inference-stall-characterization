@@ -36,6 +36,7 @@ export P2="$run"
 (cd "$LLAMA" && sha256sum --quiet -c "$repo/results/software/llama_weights.sha256")
 source phase2/env.sh
 bash phase2/build_collector.sh
+bash study/install_range_tool.sh
 bash study/run_all.sh
 ```
 

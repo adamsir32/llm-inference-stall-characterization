@@ -40,6 +40,10 @@ def main():
     hw=rows('counter_instances');out['sampled']=tab(['路径 / 阶段','选中核','进程','SM active %','tensor %','活跃 warp %','长记分牌 %','barrier %','读 / 写 MiB','L1 LSU 读 / TMA 返回 MiB'],[
         [nm(key[0])+' / '+key[1],key[2]+' / '+key[3],len(set(r['block'] for r in z)),*[fmt(med([float(r[k]) for r in z if r[k]]),1) for k in ['sm_active','tensor_active','warp_occupancy','long_scoreboard','barrier']],fmt(med([float(r['dram_read'])/2**20 for r in z if r['dram_read']]))+' / '+fmt(med([float(r['dram_write'])/2**20 for r in z if r['dram_write']])),fmt(med([float(r['l1_lsu_ld_sectors'])*32/2**20 for r in z if r['l1_lsu_ld_sectors']]))+' / '+fmt(med([float(r['tma_return_bytes'])/2**20 for r in z if r['tma_return_bytes']]))] for key,z in sorted(group([r for r in hw if r['unit']!='forward'],['model','phase','unit','family']).items())])
     rt=rows('route_summary');out['moe']=tab(['实际 B','投影 N×K','路由行','活跃专家','活跃 tile 行 / 有效行','网格 CTA','提前退出 CTA','活跃权重 MiB','按每个行 tile 发起的权重字节 MiB'],[[r['B'],r['N']+'×'+r['K'],fmt(r['T'],0),fmt(r['active'],1),rng(r,'tile_factor',1),fmt(r['grid'],0),fmt(r['empty_ctas'],0),unit(r,'unique_weight_bytes',2**20,1),unit(r,'weight_rowtile_bytes',2**20,1)] for r in sorted(where(rt,stage='single-token'),key=lambda x:(int(x['B']),int(x['K'])))])
+    em=rows('matched_experts')
+    if em:
+        es=stats(em,['operator','phase'],['active_experts','routed','padded','tile_m','tile_flop','tensor_ops','issued_to_tile','hbm_to_distinct_weight'])
+        out['moe']+='\n\n把同一输入、同一步、第一层的路由快照和独立 NCU 进程配对，得到以下结果。全层中位数与这里的单层数值可以不同。例如同一 B8 在第一层激活 28 个专家，每个活跃专家至少占一个 16 行 tile。[按层计数配对](tables/matched_experts.csv)\n\n'+tab(['第一层','阶段','进程','有效行 / tile 行','实发 / tile 模型','HBM 读 / 单次活跃权重'],[[r['operator'],r['phase'],r['blocks'],fmt(r['routed'],0)+' / '+fmt(r['padded'],0),rng(r,'issued_to_tile'),rng(r,'hbm_to_distinct_weight')] for r in es])
     er=rows('expert_replay');vals=[]
     for key,z in sorted(group(where(er,stage='single-token',B=8),['mode','N','K']).items()):
         by={r['policy']:r for r in z}
@@ -50,7 +54,10 @@ def main():
     ac=rows('agent_causal');out['agent_ablate']=tab(['Agent 策略','独立进程','端到端速度比 [范围]','输入、工具返回、两轮完整输出相同比例'],[[r['policy'],r['blocks'],rng(r,'speed'),fmt(r['same_io'],2)] for r in stats(ac,['policy'],['speed','same_io'])])
     out['prefix']=tab(['模型','长度 / 共享输入','按需 / 提前预热命中 token 合计','TTFT 减少 ms','整波加速 [范围]','相同生成 / 每波请求'],[[nm(r['model']),r['L']+' / '+r['work'].split('_')[-1],fmt(r['baseline_cached'],0)+' / '+fmt(r['method_cached'],0),fmt(r['ttft_gain_ms']),rng(r,'speed'),fmt(r['equal_output'],0)+' / '+r['B']] for r in c if r['method']=='cached prefix'])
     al=rows('alias');pg=where(rows('alias_pages'),step=5)
-    out['alias']=tab(['B / L','共享 / 私有命中 token 合计','共享 / 私有实际页数','整波速度比 [范围]','TPOT 速度比 [范围]','输出相同 / 每波请求'],[[r['B']+' / '+r['L'],fmt(r['shared_cached'],0)+' / '+fmt(r['private_cached'],0),' / '.join(fmt(med([int(x['unique']) for x in where(pg,work='alias_'+k,B=r['B'],L=r['L'])]),0) for k in ('shared','private')),rng(r,'speed'),rng(r,'decode_speed'),fmt(r['num_equal_outputs'],0)+' / '+r['B']] for r in al])
+    out['alias']=tab(['B / L','独立进程','共享 / 私有命中 token 合计','共享 / 私有实际页数','整波速度比 [范围]','TPOT 速度比 [范围]','输出相同 / 每波请求'],[[r['B']+' / '+r['L'],r['blocks'],fmt(r['shared_cached'],0)+' / '+fmt(r['private_cached'],0),' / '.join(fmt(med([int(x['unique']) for x in where(pg,work='alias_'+k,B=r['B'],L=r['L'])]),0) for k in ('shared','private')),rng(r,'speed'),rng(r,'decode_speed'),fmt(r['num_equal_outputs'],0)+' / '+r['B']] for r in al])
+    steady=rows('alias_steady')
+    if steady:
+        out['alias']+='\n\n为检查首轮预热是否主导结果，另取每波第 16–55 步相邻引擎返回的 40 个间隔。这一列衡量主机可见的稳态推进速度。\n\n'+tab(['B / L','进程','共享 / 私有稳态间隔 ms','稳态速度比 [范围]'],[[r['B']+' / '+r['L'],r['blocks'],fmt(r['shared_midstep_ms'],3)+' / '+fmt(r['private_midstep_ms'],3),rng(r,'speed')] for r in steady])+'\n\n[逐波稳态间隔](tables/alias_midsteps.csv)'
     at=rows('alias_traffic')
     def atv(k):return med([float(r[k]) for r in at if r.get(k)])
     if at:out['alias']+='\n\nB8/3072 在完整原生 Decode forward 内，物理共享 / 私有的 HBM 读取为 '+ ' / '.join(fmt(atv(k+'_dram_read')/2**30,3) for k in ('shared','private'))+' GiB，L2 读取请求为 '+' / '.join(fmt(atv(k+'_l2_read_sectors')*32/2**30,3) for k in ('shared','private'))+' GiB。完整 forward 同时包含权重读取，差额只能解释为本次布局干预的总效应。[逐批设备对照](tables/alias_traffic.csv)'
@@ -89,6 +96,7 @@ def main():
     if az:
         section.append(tab(['两轮 Agent 对照 / 基线','独立进程','端到端速度比 [范围]','完整输入/输出及工具结果相同的比例'],[[r['arm']+' / '+r['reference'],r['blocks'],rng(r,'speed'),fmt(r['same_io'],2)] for r in stats(az,['arm','reference'],['speed','same_io'])]))
     section.append('[成对请求计时](tables/attention_control_trials.csv) · [后端 kernel 符号](tables/attention_control_symbols.csv.gz) · [两轮 Agent 对照](tables/attention_control_agent.csv)')
+    if ctrl:section.append('![实发计算量与成熟 FlashInfer 两条路径的整波效果](figures/attention_control.png)')
     out['attention_test']='\n\n'.join(section)
     from interpret import findings
     out['decisions']=findings(rows,rng,fmt,tab)
@@ -105,7 +113,9 @@ def main():
             pp={r['method']:float(r['us']) for r in z}
             if 'B' in pp and 'D' in pp:old.append(['/'.join(k),fmt(pp['B']),fmt(pp['D']),fmt(pp['B']/pp['D'],3)])
         out['dsa']='本次新种子的跨层干扰对照仍在队列中。以下仅为已归档同机冷缓存、精确 FlashInfer 选择的链时间；21 次测量按归档统计口径汇总。\n\n'+tab(['上轮 B/L/共享%/组','共享 Q1 µs','共享 Q2 µs','单层速度比'],old)
+    crashed=[r for r in attempt if r['attempt'].startswith('range_') and 'profiler process segfault' in r.get('reason','')]
     if not wh:out['full']='尚无可用的完整 forward application-range 计数，下节单核计数不能覆盖整步。'
+    if crashed:out['full']+='\n\n原版 NCU 2025.1.1 的 '+str(len(crashed))+' 个范围采集尝试在引擎初始化时发生段错误，栈中首个 CUDA 驱动调用为 cuOccupancyMaxActiveBlocksPerMultiprocessorWithFlags。发生时尚未到达选定 forward。仅在实验目录解包 CUDA 13 对应的 NCU 2025.3.1 进行复核。单核三批数据来自成功运行的独立进程。[逐次审计](raw/attempts.csv) · [工具安装与校验](install_range_tool.sh)'
     if not sample:out['sampled_math']='专家和 Attention 的新 NCU 计数仍待采集。'
     if not al:out['alias']='等命中量的共享页与私有页对照仍待采集，提前预热实验不能回答 Decode 的物理别名收益。'
     if not er:out['oracle']='首轮已写出完整路由表并通过 24 层、有效行及启动上界核对。随后在独立回放中给 inference tensor 写入 NaN 时失败，未产生可用的正确性或时延结果。修复版本把回放置于 inference_mode。'

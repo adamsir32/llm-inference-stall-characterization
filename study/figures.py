@@ -75,4 +75,24 @@ def plot():
                 err(b,i+(j-.5)*.15,r,k,C[j],['Whole wave','Post-first token'][j] if i==0 else None)
         b.axhline(1,ls='--',lw=.8,color='.3');b.set_xticks(range(len(dense)),[f"{r['B']}/{int(r['L'])//1024}K" for r in dense]);b.set_ylabel('Dense shared/private page speedup');b.set_xlabel('Batch / prompt length');b.legend(fontsize=8)
         save(fig,'reuse')
+    controls=read(T/'attention_control.csv')
+    if controls:
+        fig,(a,b)=plt.subplots(1,2,figsize=(9,3.1),layout='constrained')
+        mathrows=read(T/'selected_math.csv')
+        codes=[('expert gate/up','MoE gate/up'),('expert down','MoE down'),('attention main (one selected kernel)','FA3 main')]
+        for i,(op,title) in enumerate(codes):
+            for j,phase in enumerate(('prefill','decode')):
+                sel=where(mathrows,operator=op,phase=phase)
+                if sel:err(a,i+(j-.5)*.14,sel[0],'ops_per_logical',C[j],phase if i==0 else None)
+        a.axhline(1,color='.4',ls='--',lw=.8);a.set_xticks(range(len(codes)),[x[1] for x in codes])
+        a.set_ylabel('Issued tensor ops / useful dot FLOPs');a.legend(fontsize=8)
+        shapes=[('1','1024'),('8','1024'),('8','3072'),('16','1024')]
+        for i,(bs,length) in enumerate(shapes):
+            for j,field in enumerate(('speed','tpot_speed')):
+                sel=where(controls,arm='fi_simt',reference='fi_tc',B=bs,L=length)
+                if sel:err(b,i+(j-.5)*.14,sel[0],field,C[j],('Whole wave','TPOT')[j] if i==0 else None)
+        b.axhline(1,color='.4',ls='--',lw=.8);b.set_xticks(range(4),[bs+'/'+str(int(l)//1024)+'K' for bs,l in shapes])
+        b.set_xlabel('Batch / context');b.set_ylabel('FlashInfer CUDA-core / Tensor-core speedup')
+        b.legend(fontsize=8);save(fig,'attention_control')
+
 if __name__=='__main__':plot()

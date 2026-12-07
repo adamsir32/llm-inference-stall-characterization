@@ -1,10 +1,21 @@
 """Compare already-warm equal logical requests with either identical or private physical page IDs."""
 from common import *
 def main():
-    seen=[];audit=[];traffic=[]
+    seen=[];audit=[];traffic=[];steady=[]
     for p in complete('llama_alias*'):
         meta=data(p/'done.json');ws=read(p/'waves.csv');rq=group(read(p/'requests.csv'),['work','rep','B','L'])
         if meta['kind']=='alias':
+            bystep=group(read(p/'steps.csv'),['rep','B','L','work'])
+            for (rep,bs,length,arm),events in bystep.items():
+                if arm!='alias_shared':continue
+                private=bystep.get((rep,bs,length,'alias_private'),[])
+                def intervals(ret):
+                    ends={int(r['step']):int(r['end']) for r in ret}
+                    return [(ends[j]-ends[j-1])/1e6 for j in range(16,56) if j in ends and j-1 in ends]
+                a,b=intervals(events),intervals(private)
+                if len(a)==len(b)==40:
+                    steady.append(dict(block=meta['block'],rep=rep,B=bs,L=length,step_first=16,step_last=55,
+                                       shared_midstep_ms=med(a),private_midstep_ms=med(b),speed=med(b)/med(a)))
             for key,z in group(ws,['rep','B','L']).items():
                 results={}
                 for w in z:
@@ -29,5 +40,6 @@ def main():
                 row['shared_'+k]=one[k];row['private_'+k]=two[k];row['delta_'+k]=float(two[k])-float(one[k])
         traffic.append(row)
     write('alias_pairs.csv',seen);write('alias.csv',stats(seen,['B','L'],['speed','decode_speed','shared_ms','private_ms','shared_tpot_ms','private_tpot_ms','shared_cached','private_cached','equal_cache','equal_input','num_equal_outputs']))
+    write('alias_midsteps.csv',steady);write('alias_steady.csv',stats(steady,['B','L'],['speed','shared_midstep_ms','private_midstep_ms']))
     write('alias_pages.csv',audit);write('alias_traffic.csv',traffic)
 if __name__=='__main__':main()

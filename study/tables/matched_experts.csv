@@ -1,0 +1,13 @@
+run,route_run,operator,phase,block,active_experts,routed,padded,tile_m,tile_flop,tensor_ops,issued_to_tile,distinct_expert_weight_bytes,hbm_read,hbm_to_distinct_weight
+ncu_granite_decode_expert_0,granite_routes_0,expert gate/up,decode,0,28,64,448,16,939524096,939524096.0,1.0,58720256,58760192.0,1.0006801060267858
+ncu_granite_decode_expert_0,granite_routes_0,expert down,decode,0,28,64,448,16,469762048,469762048.0,1.0,29360128,29380608.0,1.0006975446428572
+ncu_granite_decode_expert_1,granite_routes_1,expert gate/up,decode,1,28,64,448,16,939524096,939524096.0,1.0,58720256,58760192.0,1.0006801060267858
+ncu_granite_decode_expert_1,granite_routes_1,expert down,decode,1,28,64,448,16,469762048,469762048.0,1.0,29360128,29380608.0,1.0006975446428572
+ncu_granite_decode_expert_2,granite_routes_2,expert gate/up,decode,2,28,64,448,16,939524096,939524096.0,1.0,58720256,58759424.0,1.0006670270647322
+ncu_granite_decode_expert_2,granite_routes_2,expert down,decode,2,28,64,448,16,469762048,469762048.0,1.0,29360128,29380864.0,1.0007062639508928
+ncu_granite_prefill_expert_0,granite_routes_0,expert gate/up,prefill,0,32,32768,35200,128,73819750400,73819750400.0,1.0,67108864,93146624.0,1.3879928588867188
+ncu_granite_prefill_expert_0,granite_routes_0,expert down,prefill,0,32,32768,35200,128,36909875200,36909875200.0,1.0,33554432,67443712.0,2.009979248046875
+ncu_granite_prefill_expert_1,granite_routes_1,expert gate/up,prefill,1,32,32768,35200,128,73819750400,73819750400.0,1.0,67108864,93171200.0,1.3883590698242188
+ncu_granite_prefill_expert_1,granite_routes_1,expert down,prefill,1,32,32768,35200,128,36909875200,36909875200.0,1.0,33554432,67463424.0,2.0105667114257812
+ncu_granite_prefill_expert_2,granite_routes_2,expert gate/up,prefill,2,32,32768,35200,128,73819750400,73819750400.0,1.0,67108864,92797952.0,1.3827972412109375
+ncu_granite_prefill_expert_2,granite_routes_2,expert down,prefill,2,32,32768,35200,128,36909875200,36909875200.0,1.0,33554432,67464960.0,2.0106124877929688
