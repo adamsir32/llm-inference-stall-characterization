@@ -4,7 +4,7 @@
 
 CPU 卸载的 KV 恢复后，完成通知随执行结果返回，可能错过一次调度机会。在允许后续汇总请求复用前缀的五种工况下，启用 vLLM 原生的 1 GiB 同轮加载预算，使恢复型 Agent 获得 **1.21–1.30×** 加速，整波请求时间略有上升。单独缩短通知路径带来 **1.019–1.027×** 加速。{{contrast_summary}}
 
-Granite 旧 HTTP 窗口中的 34%–38% 空窗主要落在已匹配的模型 Replay 之外。节点级测量能找到已提交、普通依赖已满足而设备无观测活动的区间，测量工具本身也会放大这些区间。此次没有证据把这些时间全部解释为硬件调度损失，或给新型 Graph 发射器、CTA 调度器承诺 5% 端到端收益。
+Granite 旧 HTTP 窗口中，vLLM 的 29.96 ms 空窗只有 1.01 ms 位于已匹配 Replay 内，SGLang 的 32.93 ms 空窗中有 5.73 ms 位于 Replay 内。节点级跟踪能看到已提交且普通依赖已满足的空窗。{{crossover_summary}}真实工作流尚未证实新的 Graph 发射器或 CTA 调度器能获得 5% 端到端收益。
 
 逐边检查还发现了时间戳精度的实际限制。部分 vLLM 普通依赖边出现最多 0.256 µs 的表观逆序。将就绪区间与设备空窗的两端各缩去这段时间后，每次 Replay 保留下来的见证，中位数仅为 vLLM Granite 3.12 µs、vLLM Llama 0.00 µs、SGLang Granite 3.02 µs。它们给出了结论对边界误差的敏感性，不能替代无跟踪实测。
 
@@ -137,12 +137,14 @@ Llama-3.1-8B BF16，原生 OffloadingConnector，固定 6 GiB GPU KV、3 GiB CPU
 
 ## 已有机制、证据边界与立项判断
 
+{{intervention_figure}}
+
 | 候选问题 | 根因证据、已有机制 | 剩余损失与实际端到端价值 | 判断 |
 |---|---|---|---|
-| 小模型控制路径 | 异步组批重叠、整图 replay、GPU-native 输入准备已经生效。三批单核/多核及输出发布干预见 A | 可以测得框架与服务边界的剩余耗时。更换接口会同时改变服务语义，仅部分开销可由相同语义的干预确认 | 保留 CPU 饱和部署作为适用条件；缺少新硬件机制可额外收回的证据 |
-| Graph 就绪后发射 | 提交、普通前驱和全局空窗可共同观测；无法分离设备调度和跟踪扰动 | B 中给出每次 Replay 的观察值。无 profiler 状态下未证实移除这些区间能让真实任务快 5% | 停止以长 kernel 间隔为依据的硬件调度器开发 |
-| 恢复任务优先准入 | 完成通知被执行结果流水线延后，一次准入机会可错过；同步加载预算已可在同轮使用 KV | 早转发对 Agent 约 2%–3%；更强的内置方案大幅改善 Agent，整波仍有代价。更强策略之上的剩余收益未知 | 优先研究混合负载下 Agent 尾延迟与在线 goodput 的权衡，先击败调优预算 |
-| CTA 尾部与 split | 特定形状有早退、有限并行度或归约开销；FlashAttention 的原生分片和成熟 MoE GEMM 已组织这些工作 | CTA/warp 指标不能直接兑换成延迟。调小分片的收益不普适，长上下文可显著退化 | 当前不投入通用 CTA 重排、切分或新 kernel |
+| 小模型控制路径 | 异步调度覆盖跨步准备，Graph 复用模型执行。三批 CPU 亲和性和输出发布干预见 A | B8/1K 打开原生异步，Qwen 0.5B 完整波次缩短 29.1%，Llama 8B BF16 缩短 12.0%。在已启用异步和 Graph 的 Granite 上，增加 CPU 核或取消中间输出都未提速 | 保留 CPU 饱和部署这一条件。现有异步基线之上的额外可回收时间仍未知 |
+| Graph 就绪后发射 | 同步记录提交、普通前驱和全局空窗。在同一实例上开关跟踪会改变设备端完成时间 | 将就绪与空窗边界各缩去 256 ns 后，三个框架／模型组合每 Replay 剩余见证的中位数落在 0–3.12 µs。无跟踪硬件发射损失仍未知 | 停止以长 kernel 间隔为依据的硬件调度器开发 |
+| 恢复任务准入 | 完成通知随执行结果返回，可能错过一个调度轮次。内置预算可提前准入，设备仍等待 KV 就绪 | 1 GiB 实际 DMA 结束到首个 Attention 的中位数从 31.15 ms 降至 0.46 ms。汇总命中 0 个缓存 token 时，Agent 获得 1.139–1.149× 加速，整波为 0.972–0.997×。预算之上的净增益尚未测得 | 用调优预算作基线，优先检验混合流量下恢复任务尾延迟与在线 goodput 的权衡 |
+| CTA 尾部与 split | 特定形状有早退和有限并行度。FlashAttention 已支持原生分片，MoE 按专家分组 | 保持 CTA 本体时长，假设无限 SM，两个 B8 专家投影重排上限分别为 4.75 和 4.30 µs。B1/16K 限制 Attention split 后 TPOT 从 10.40 增到 14.34 ms | 当前不投入通用 CTA 重排或新 kernel。端到端剩余收益尚未证实 |
 
 vLLM MRv2 的设计已经覆盖 GPU 原生输入准备、采样和异步调度，SGLang 的 overlap scheduler 已覆盖跨步提前准备。CUDA 对直线图的重复提交已有优化；CUDA Graph 的拓扑、节点与程序化依赖各有不同执行语义。Nsight 的图级和节点级跟踪也只有不同的可见性。将“CPU 少做工作”“Graph launch 变快”和“单个 GPU 节点更早启动”作为同一个贡献会高估新意。[vLLM MRv2](https://vllm-project.github.io/2026/03/24/mrv2.html) · [SGLang overlap](https://www.lmsys.org/blog/2024-12-04-sglang-v0-4/) · [NVIDIA 复用 Graph 的提交改进](https://developer.nvidia.com/blog/constant-time-launch-for-straight-line-cuda-graphs-and-other-performance-enhancements/) · [CUPTI](https://docs.nvidia.com/cupti/main/main.html)
 

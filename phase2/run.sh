@@ -21,6 +21,7 @@ bash phase2/kv_cupti13.sh
 python3 phase2/schedule.py phase2/probes.txt
 python3 phase2/schedule.py phase2/fast_controls.txt
 bash phase2/private_summary.sh
+python3 phase2/schedule.py phase2/coverage.txt
 python3 phase2/export_traces.py
 python3 phase2/audit_runs.py > local/phase2_attempts.csv
 # Validate the sanitized export in a separate report tree and preserve all native traces.

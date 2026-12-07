@@ -1,0 +1,1 @@
+{"family": "llamafp8", "mode": "native", "kind": "node", "block": 1, "async_scheduling": true, "graphs": "FULL_AND_PIECEWISE", "quant": "fp8", "torch": "2.14.0+cu130"}

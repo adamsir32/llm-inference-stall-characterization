@@ -1,0 +1,1 @@
+{"family": "llama", "mode": "native", "kind": "check", "block": 2, "async_scheduling": true, "graphs": "FULL_AND_PIECEWISE", "quant": null, "torch": "2.14.0+cu130"}

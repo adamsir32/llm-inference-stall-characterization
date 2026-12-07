@@ -36,6 +36,8 @@ bash phase2/run.sh
 
 `BASE/local/{vlatest,sglatest,toolkit,compat}` 来自上一阶段环境。Qwen 通过 `fetch_dense.py` 获取，并记录 revision、文件大小与 SHA-256。复跑后应与发布的 [Qwen 清单](raw/dense_checkpoints.json) 比较。下载信息与实际模型输入分开。所有对模型源码的拦截都限于当前 Python 进程。CTA 插桩将带计时的源码副本写在新目录的 `local/`。脚本不重配系统或 GPU。运行前、运行期间的守卫会检测外部 GPU 作业；GPU 有外部工作时保留失败记录并在可用时重跑。
 
+新采集结束后，脚本在 `local/public-report-*/` 中创建可复核的报告树，保留 `phase2/raw/` 内的原始测量。脚本会验证清单、时间分区、生成结果和物理拷贝字节。报告表格和图表从该次数据重算；正文中引用的具体实验数字对应本分支发布的数据，换机器或版本复跑时应对照新表重新解读。
+
 ## 单独重跑
 
 先执行 `source phase2/env.sh`。直接引擎用例文件每行依次为模型、执行模式、仪器、独立批号、B×上下文列表、输出长度。例如 `granite native normal 0 8x1024 128`。运行 `python3 phase2/schedule.py 自定义列表.txt` 前在新运行目录执行 `bash phase2/build_collector.sh`。按 run 名跳过已成功的用例；中途失败目录以时间戳保留。

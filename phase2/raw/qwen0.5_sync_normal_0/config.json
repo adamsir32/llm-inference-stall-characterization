@@ -1,0 +1,1 @@
+{"family": "qwen0.5", "mode": "sync", "kind": "normal", "block": 0, "async_scheduling": false, "graphs": "FULL_AND_PIECEWISE", "quant": null, "torch": "2.14.0+cu130"}

@@ -1,0 +1,12 @@
+llama native graph 0 8x1024 40
+qwen1.5 sync normal 0 8x1024 128
+llama native hooks 1 8x1024 40
+llama native check 1 8x1024 40
+llama native node 1 8x1024 40
+llama native graph 1 8x1024 40
+qwen1.5 sync normal 1 8x1024 128
+llama native check 2 8x1024 40
+llama native hooks 2 8x1024 40
+llama native graph 2 8x1024 40
+llama native node 2 8x1024 40
+qwen1.5 sync normal 2 8x1024 128

@@ -74,4 +74,29 @@ def figures():
             z=sorted(sel(cta,proj=pr),key=lambda r:int(r['B']))
             axs[1].plot([int(r['B']) for r in z],[float(r['sm_body_area_pct']) for r in z],'o-',label='Projection '+pr,color=colors[j])
         axs[1].set_xticks([1,8,32]);axs[1].set_xlabel('Decode requests');axs[1].set_ylabel('SM time covered by CTA bodies (%)');axs[1].legend();save(fig,'ctas')
+    crossover=table('crossover_paired_blocks')
+    loads=[r for r in table('restore_events') if r['dma_source']=='byte-matched activity' and r['bytes']==str(2**30) and r['dma_to_gpu_ms']]
+    if crossover and loads:
+        fig,(replay,consume)=plt.subplots(1,2,figsize=(8.3,3.1),layout='constrained')
+        for j,(model,label) in enumerate([('granite','Granite 1B'),('llama','Llama 8B')]):
+            for n,r in enumerate(sel(crossover,model=model)):
+                reference=float(r['before_us'])
+                replay.plot(range(3),[100*(float(r[k])/reference-1) for k in ('before_us','on_us','after_us')],
+                            color=colors[j],marker='o',ms=4,lw=1.1,alpha=.78,label=label if n==0 else None)
+        replay.axhline(0,color='.6',lw=.7,ls='--')
+        replay.set_xticks(range(3),['Before','CUPTI on','After'])
+        replay.set_ylabel('Graph latency vs. before (%)')
+        replay.set_title('Same frozen decode graph')
+        replay.legend(loc='upper right',fontsize=8)
+        for (b,),rr in sorted(grouped(loads,['block']).items()):
+            by={r['policy']:r for r in rr}
+            if not all(k in by for k in ('native','budget')):continue
+            consume.plot([0,1],[float(by[k]['dma_to_gpu_ms']) for k in ('native','budget')],
+                         'o-',color=colors[2],lw=1.1,ms=4,alpha=.72)
+        consume.set_xticks([0,1],['Native async','1 GiB budget'])
+        consume.set_xlim(-.24,1.24)
+        consume.set_ylim(bottom=0)
+        consume.set_ylabel('Last H2D end to first attention (ms)')
+        consume.set_title('1 GiB KV restore · 8 online peers')
+        save(fig,'causal_controls')
 if __name__=='__main__':figures()

@@ -2,9 +2,9 @@
 
 **Phase 2 根因分析 · 单卡 H100 PCIe · 2026 年 12 月 7 日**
 
-CPU 卸载的 KV 恢复后，完成通知随执行结果返回，可能错过一次调度机会。在允许后续汇总请求复用前缀的五种工况下，启用 vLLM 原生的 1 GiB 同轮加载预算，使恢复型 Agent 获得 **1.21–1.30×** 加速，整波请求时间略有上升。单独缩短通知路径带来 **1.019–1.027×** 加速。
+CPU 卸载的 KV 恢复后，完成通知随执行结果返回，可能错过一次调度机会。在允许后续汇总请求复用前缀的五种工况下，启用 vLLM 原生的 1 GiB 同轮加载预算，使恢复型 Agent 获得 **1.21–1.30×** 加速，整波请求时间略有上升。单独缩短通知路径带来 **1.019–1.027×** 加速。汇总请求实际命中 0 个前缀 token 时，完成三个独立进程对照的 5 个工况中，Agent 加速为 **1.139–1.149×**，整波加速为 0.972–0.997×。
 
-Granite 旧 HTTP 窗口中的 34%–38% 空窗主要落在已匹配的模型 Replay 之外。节点级测量能找到已提交、普通依赖已满足而设备无观测活动的区间，测量工具本身也会放大这些区间。此次没有证据把这些时间全部解释为硬件调度损失，或给新型 Graph 发射器、CTA 调度器承诺 5% 端到端收益。
+Granite 旧 HTTP 窗口中，vLLM 的 29.96 ms 空窗只有 1.01 ms 位于已匹配 Replay 内，SGLang 的 32.93 ms 空窗中有 5.73 ms 位于 Replay 内。节点级跟踪能看到已提交且普通依赖已满足的空窗。在同一个冻结的真实 decode 步上开启 CUPTI，CUDA Event 实测 Granite 1B 的 Graph 耗时增加 229.0 µs（8.8%），Llama 8B 的 Graph 耗时增加 262.0 µs（2.7%）。无跟踪时的硬件发射损失仍未确定。真实工作流尚未证实新的 Graph 发射器或 CTA 调度器能获得 5% 端到端收益。
 
 逐边检查还发现了时间戳精度的实际限制。部分 vLLM 普通依赖边出现最多 0.256 µs 的表观逆序。将就绪区间与设备空窗的两端各缩去这段时间后，每次 Replay 保留下来的见证，中位数仅为 vLLM Granite 3.12 µs、vLLM Llama 0.00 µs、SGLang Granite 3.02 µs。它们给出了结论对边界误差的敏感性，不能替代无跟踪实测。
 
@@ -73,11 +73,11 @@ B8、1024 输入、128 输出，每波 8 个请求。下面使用正常计时，
 
 | 原生模型 / B8 | 异步 TPOT ms | 同步 TPOT ms | 异步缩短完整波次 % | 节点追踪进程 | 图外空窗 µs/Replay | 下一活动 API 开始前空窗 µs/Replay |
 |---|---|---|---|---|---|---|
-| qwen0.5 | 1.65 | — | — | 0 | — | — |
+| qwen0.5 | 1.65 | 2.38 | 29.1 | 3 | 40.5 | 0.0 |
 | granite | 2.69 | 3.48 | 21.4 | 3 | 39.6 | 0.0 |
-| qwen1.5 | 3.17 | — | — | 0 | — | — |
-| llamafp8 | 6.99 | — | — | 0 | — | — |
-| llama | 10.71 | — | — | 1 | 39.5 | 0.0 |
+| qwen1.5 | 3.17 | 4.32 | 24.5 | 3 | 43.2 | 0.0 |
+| llamafp8 | 6.99 | 8.53 | 16.2 | 3 | 43.8 | 0.0 |
+| llama | 10.71 | 12.41 | 12.0 | 3 | 42.9 | 0.0 |
 
 完整波次缩短取无 profiler 计时。最后一列对每个空窗定位紧随其后的设备活动与关联主机 API，计算该 API 尚未开始的区间。已提交的设备工作、不同 stream 的依赖和未插桩 CPU 逻辑仍可能阻止执行；接近零意味着该批追踪很少见到主机尚未开始提交下一个被观测活动。
 
@@ -112,35 +112,35 @@ Qwen 两个规模保留相同系列、同精度。Llama FP8 是成熟量化反�
 
 | 主线程阶段 | Granite µs [范围] | Llama µs [范围] |
 |---|---|---|
-| AsyncOutput.get_output | 1768.7 [1729.7, 1770.5] | 8217.6 [8217.6, 8217.6] |
-| CudaGraphManager.run_fullgraph | 11.2 [9.1, 13.8] | 28.0 [28.0, 28.0] |
-| GPUModelRunner.add_requests | 0.6 [0.6, 0.7] | 1.1 [1.1, 1.1] |
-| GPUModelRunner.execute_model | 192.2 [158.3, 196.8] | 361.8 [361.8, 361.8] |
-| GPUModelRunner.finish_requests | 1.9 [1.8, 2.3] | 3.3 [3.3, 3.3] |
-| GPUModelRunner.free_states | 0.6 [0.5, 0.6] | 0.9 [0.9, 0.9] |
-| GPUModelRunner.gather_batch_req_state | 22.0 [21.2, 25.7] | 57.5 [57.5, 57.5] |
-| GPUModelRunner.postprocess_sampled | 16.6 [16.5, 16.7] | 31.5 [31.5, 31.5] |
-| GPUModelRunner.prepare_inputs | 199.8 [174.5, 203.9] | 410.8 [410.8, 410.8] |
-| GPUModelRunner.sample | 154.6 [153.3, 209.1] | 375.6 [375.6, 375.6] |
-| GPUModelRunner.sample_tokens | 48.3 [48.0, 51.1] | 88.8 [88.8, 88.8] |
-| GPUModelRunner.update_requests | 7.1 [6.9, 8.2] | 22.2 [22.2, 22.2] |
-| KVCacheManager.allocate_slots | 58.5 [52.4, 63.1] | 65.9 [65.9, 65.9] |
-| OutputProcessor.process_outputs | 37.1 [33.5, 41.8] | 61.1 [61.1, 61.1] |
-| Scheduler.schedule | 65.4 [61.0, 74.9] | 80.4 [80.4, 80.4] |
-| Scheduler.update_from_output | 49.8 [46.8, 59.2] | 95.6 [95.6, 95.6] |
-| engine.step | 88.2 [78.4, 91.1] | 230.2 [230.2, 230.2] |
+| AsyncOutput.get_output | 1768.7 [1729.7, 1770.5] | 8217.6 [8079.3, 8266.8] |
+| CudaGraphManager.run_fullgraph | 11.2 [9.1, 13.8] | 28.0 [27.3, 28.9] |
+| GPUModelRunner.add_requests | 0.6 [0.6, 0.7] | 0.9 [0.9, 1.1] |
+| GPUModelRunner.execute_model | 192.2 [158.3, 196.8] | 358.5 [351.6, 361.8] |
+| GPUModelRunner.finish_requests | 1.9 [1.8, 2.3] | 3.3 [2.9, 3.4] |
+| GPUModelRunner.free_states | 0.6 [0.5, 0.6] | 0.9 [0.8, 0.9] |
+| GPUModelRunner.gather_batch_req_state | 22.0 [21.2, 25.7] | 48.8 [46.1, 57.5] |
+| GPUModelRunner.postprocess_sampled | 16.6 [16.5, 16.7] | 30.3 [28.9, 31.5] |
+| GPUModelRunner.prepare_inputs | 199.8 [174.5, 203.9] | 404.7 [403.3, 410.8] |
+| GPUModelRunner.sample | 154.6 [153.3, 209.1] | 370.1 [364.5, 375.6] |
+| GPUModelRunner.sample_tokens | 48.3 [48.0, 51.1] | 89.3 [88.8, 90.7] |
+| GPUModelRunner.update_requests | 7.1 [6.9, 8.2] | 21.2 [20.4, 22.2] |
+| KVCacheManager.allocate_slots | 58.5 [52.4, 63.1] | 65.9 [62.2, 71.0] |
+| OutputProcessor.process_outputs | 37.1 [33.5, 41.8] | 61.1 [60.7, 62.5] |
+| Scheduler.schedule | 65.4 [61.0, 74.9] | 79.4 [78.7, 80.4] |
+| Scheduler.update_from_output | 49.8 [46.8, 59.2] | 96.0 [95.6, 97.7] |
+| engine.step | 88.2 [78.4, 91.1] | 216.7 [214.3, 230.2] |
 
 | 轻量 hooks，主线程 | step 壁钟 µs | 实际运行 µs | 运行队列 µs | 其余时间 µs |
 |---|---|---|---|---|
 | granite | 2721.6 | 1063.2 | 0.0 | 1658.4 |
-| llama | 10160.6 | 2190.1 | 0.9 | 7969.7 |
+| llama | 10150.9 | 2064.7 | 0.0 | 7969.7 |
 
 运行队列等待接近零的空闲主机提供了一个反例。主要在 GPU 等输出的线程不需要一直占用 CPU；单凭该线程的壁钟不能判断 GPU 被 CPU 饿死。
 
 | 步窗口 | 进程 | 窗口 µs | 全局空窗 µs | 含 kernel µs | 含 H2D µs | 含 D2H µs |
 |---|---|---|---|---|---|---|
 | Granite / vLLM | 3 | 2661.1 | 230.2 | 2421.3 | 2.1 | 3.4 |
-| Llama / vLLM | 1 | 9511.1 | 231.2 | 9272.4 | 2.1 | 3.4 |
+| Llama / vLLM | 3 | 9684.0 | 385.8 | 9290.0 | 2.1 | 3.5 |
 | Granite / SGLang | 3 | 2878.8 | 268.1 | 2608.5 | — | — |
 
 含 kernel、含 copy 的列允许相交。每进程先对步骤求平均，再取跨进程中位数。
@@ -152,11 +152,11 @@ Qwen 两个规模保留相同系列、同精度。Llama FP8 是成熟量化反�
 | Granite / vLLM | CudaGraphManager.run_fullgraph | 41.1 |
 | Granite / vLLM | GPUModelRunner.execute_model | 33.1 |
 | Granite / vLLM | unmarked | 19.8 |
-| Llama / vLLM | AsyncOutput.get_output | 57.7 |
-| Llama / vLLM | GPUModelRunner.prepare_inputs | 48.2 |
-| Llama / vLLM | CudaGraphManager.run_fullgraph | 47.6 |
-| Llama / vLLM | GPUModelRunner.execute_model | 32.7 |
-| Llama / vLLM | unmarked | 16.2 |
+| Llama / vLLM | AsyncOutput.get_output | 178.2 |
+| Llama / vLLM | CudaGraphManager.run_fullgraph | 55.3 |
+| Llama / vLLM | GPUModelRunner.prepare_inputs | 46.1 |
+| Llama / vLLM | GPUModelRunner.execute_model | 38.8 |
+| Llama / vLLM | unmarked | 23.6 |
 | Granite / SGLang | process_batch_result | 195.1 |
 | Granite / SGLang | run_batch | 40.6 |
 | Granite / SGLang | replay | 21.6 |
@@ -196,7 +196,8 @@ Granite 两端可识别的长间隔均在图外或者进入图时发生。Llama 
 | granite | graph | 3 | 2813.8 | — | 42.4 | — | — |
 | granite | node | 3 | 2725.0 | 42.9 [42.5, 207.2] | 39.6 | — | 1.57 |
 | granite | cupti | 3 | 2839.4 | 206.4 [43.6, 206.9] | 37.5 | 162.4 [36.0, 163.2] | 1.60 |
-| llama | node | 1 | 10190.5 | 29.9 [29.9, 29.9] | 39.5 | — | 0.32 |
+| llama | graph | 3 | 10321.5 | — | 42.0 | — | — |
+| llama | node | 3 | 10379.0 | 204.1 [29.9, 204.7] | 42.9 | — | 1.18 |
 | llama | cupti | 3 | 10217.4 | 30.4 [30.4, 205.1] | 34.5 | 21.4 [21.4, 160.6] | 1.12 |
 | Granite / SGLang | cupti-decode | 3 | 2904.4 | 248.0 [247.7, 249.3] | 22.3 | 120.5 [120.4, 121.5] | 1.34 |
 
@@ -208,9 +209,19 @@ Granite 两端可识别的长间隔均在图外或者进入图时发生。Llama 
 | granite | Systems / Graph | 3 | 2624.6 [2482.1, 2636.6] |
 | granite | Systems / Node | 3 | 2579.2 [2568.6, 2734.3] |
 | granite | 独立 CUPTI | 3 | 2694.3 [2626.2, 2729.8] |
-| llama | 无 profiler（40 token） | 1 | 10290.0 [10290.0, 10290.0] |
-| llama | Systems / Node | 1 | 9393.0 [9393.0, 9393.0] |
+| llama | 无 profiler（40 token） | 3 | 10290.0 [10101.8, 10344.4] |
+| llama | Systems / Graph | 3 | 9462.5 [9296.0, 9489.0] |
+| llama | Systems / Node | 3 | 9537.1 [9393.0, 9558.0] |
 | llama | 独立 CUPTI | 3 | 9552.6 [9484.7, 9712.6] |
+
+在同一个进程的真实第 18 步，保持 Graph 实例、指针、输入和输出不变，按“启用前 → 开启 CUPTI → 关闭后”三段执行。每段 4 次预热、16 次 CUDA Event，逐元素校验隐藏状态。每进程用开启段减去两侧正常段中位数的均值，并独立记录粗粒度 SM 时钟。该干预直接检查采集对同一工作量的净影响；关闭后可能保留状态，因此也公开前后两段。
+
+| 真实冻结 Graph | 进程 | 前 µs | 跟踪 µs | 后 µs | 配对差 µs [范围] | 跟踪显示图内空窗 µs |
+|---|---|---|---|---|---|---|
+| granite | 3 | 2613.6 | 2847.9 | 2624.0 | 229.0 [226.5, 229.5] | 207.2 |
+| llama | 3 | 9481.9 | 9744.5 | 9487.5 | 262.0 [259.4, 262.5] | 30.7 |
+
+[同一实例配对](tables/crossover_paired.csv) · [主机提交和时钟](tables/crossover.csv)
 
 | 模型 / 采集 | 覆盖的实际节点观测 | 有普通前驱见证 | 特殊边 | 根或其他未解析 |
 |---|---|---|---|---|
@@ -273,13 +284,15 @@ Llama-3.1-8B BF16，原生 OffloadingConnector，固定 6 GiB GPU KV、3 GiB CPU
 
 **原生异步，B8，单个 1 GiB donor，在第 4 步到达。** 同流 DMA 末端标记到 worker 轮询 2.55 ms，轮询到完成通知约 0.01 ms，通知随已有执行结果返回 scheduler 为 17.92 ms。scheduler 收到后到首个可合法准入的调度入口为 0.98 ms，入口到实际准入为 0.40 ms。worker 通知后有一次调度入口到达时 scheduler 尚未收到结果。早转发把通知到接收降至 8.41 ms，收到后到合法入口约 0.006 ms。单个进程的半步相位并非普适常数。[逐事件](tables/restore_events.csv) · [必要与额外边界](tables/restore_control.csv)
 
-独立 CUPTI 追踪中，2 次可关联实际 FlashAttention 启动。按 donor 的 job ID 与发射 API 关联，1/2 个搬运作业的 H2D activity 字节合计完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。[物理拷贝匹配](tables/physical_copies.csv) · [首次消费](tables/first_kv_consumer.csv)
+独立 CUPTI 追踪中，10 次可关联实际 FlashAttention 启动。按 donor 的 job ID 与发射 API 关联，9/10 个搬运作业的 H2D activity 字节合计完全匹配；其余物理完成采用同流拷贝之后的 CUDA Event 上界，保留时钟锚的不确定度。观测可定位到 batch，第一个属于指定 donor 的 CTA 读取时刻仍未知。同轮预算路径允许先调度后完成搬运，其异步完成通知字段留空。[物理拷贝匹配](tables/physical_copies.csv) · [首次消费](tables/first_kv_consumer.csv)
 
 | 策略 / 恢复量 | 独立追踪 | 准入至首个消费 ms [范围] | 准入至 DMA 末端 ms | DMA 末端至首个消费 ms |
 |---|---|---|---|---|
-| native / 128 MiB | 2 | 9.05 [8.98, 9.11] | -18.37 [-18.84, -17.91] | 27.42 [26.88, 27.95] |
+| budget / 1024 MiB | 3 | 27.11 [27.04, 27.16] | 26.64 [26.58, 26.69] | 0.46 [0.46, 0.47] |
+| native / 1024 MiB | 3 | 8.20 [8.20, 8.33] | -22.82 [-22.98, -22.06] | 31.15 [30.26, 31.18] |
+| native / 128 MiB | 4 | 8.97 [8.64, 9.11] | -18.95 [-19.31, -17.91] | 27.95 [26.88, 28.01] |
 
-从准入到 DMA 末端的值为负表示 DMA 先完成。 其中逐字节匹配到物理 H2D 的原生 128 MiB 追踪，从最后一笔 DMA 实际结束到该 batch 首个 attention 为 26.88 [26.88, 26.88] ms。该数字包含实际调度和消费前的必要工作。 同流后置 Event 与字节匹配 activity 尾部的带符号差中位数为 1.87 µs；相同样本的主机时钟锚半宽中位数为 3.92 µs。
+从准入到 DMA 末端的值为负表示 DMA 先完成。 其中逐字节匹配到物理 H2D 的原生 128 MiB 追踪，从最后一笔 DMA 实际结束到该 batch 首个 attention 为 27.95 [26.88, 28.01] ms。该数字包含实际调度和消费前的必要工作。 同流后置 Event 与字节匹配 activity 尾部的带符号差中位数为 2.37 µs；相同样本的主机时钟锚半宽中位数为 2.87 µs。 对于 1 GiB，同轮预算将最后一笔 H2D 结束至首个 Attention 的中位时间从 31.15 ms 缩短到 0.46 ms。预算路径在搬运完成前 26.64 ms 已准入，设备消费遵守数据依赖，因此不再经历原生异步路径的通知与下一轮准入。
 
 | peer 数 / 上下文 / donor 数 / 到达步 | 早转发 Agent × | 原生预算 Agent × | 原生预算整波 × | 预算节省 donor TTFT ms |
 |---|---|---|---|---|
@@ -301,6 +314,18 @@ Llama-3.1-8B BF16，原生 OffloadingConnector，固定 6 GiB GPU KV、3 GiB CPU
 
 各列先逐对计算，所以跨进程中位数相减可能不同于配对差中位数。此对照仍受 prefix cache 历史和后续汇总路径影响。[逐波 donor、工具、汇总和 peer](tables/peer_and_agent_phases.csv) · [配对净效应](tables/restore_net.csv)
 
+**直接隔离后续汇总的缓存命中。** 额外的配对运行在完全相同的汇总 token 前使用逐波唯一的 cache_salt，并请求跳过 prefix cache 读取。peer 和 donor 保持原策略。这样可检验上表的多轮收益有多少能在后续请求没有重复前缀可恢复时留下。
+
+| B / 上下文 / 到达步 | 预算相对原生 Agent × [范围] | 整波 × | 节省 Agent ms | 节省 donor TTFT ms | 汇总命中 token 原生/预算 |
+|---|---|---|---|---|---|
+| 1 / 1025 / 1 | 1.139 [1.138, 1.154] | 0.997 | 35.02 | 34.85 | 0 / 0 |
+| 8 / 1025 / 4 | 1.144 [1.141, 1.158] | 0.992 | 38.32 | 37.05 | 0 / 0 |
+| 8 / 1025 / 13 | 1.149 [1.148, 1.164] | 0.995 | 39.46 | 37.44 | 0 / 0 |
+| 8 / 8193 / 4 | 1.148 [1.141, 1.155] | 0.977 | 43.54 | 41.33 | 0 / 0 |
+| 16 / 4097 / 12 | 1.148 [1.141, 1.154] | 0.972 | 44.58 | 33.34 | 0 / 0 |
+
+该控制的 60/60 对波次所有请求生成摘要一致。[逐波核对](tables/private_summary_pairs.csv) · [计时与范围](tables/private_summary.csv)
+
 ![KV 恢复事件链和任务级代价](figures/restore.png)
 
 **正确性。** 四种策略各检查 624 份请求输出摘要，均与同批 native 对照以及配对 resident 对照一致，包括在线 peer 和第二轮汇总。普通同步调度降低恢复 TTFT，也牺牲了后台重叠；在 1 GiB 工况下不足以改善 Agent。成熟的同步加载预算在这五个条件下获得最大的恢复收益，同时让部分 peer 更晚完成。大额恢复、分布式 worker、多设备和高饱和服务的最优准入策略仍未验证。[哈希核对](tables/restore_ids.csv) · [包含 resident 反例的配对明细](tables/restore_paired_blocks.csv)
@@ -311,14 +336,14 @@ Llama-3.1-8B BF16，原生 OffloadingConnector，固定 6 GiB GPU KV、3 GiB CPU
 
 | 算子家族 | Granite 独占暴露 % [范围] | Llama 独占暴露 % [范围] |
 |---|---|---|
-| KV write | 2.08 [1.97, 2.08] | 0.73 [0.73, 0.73] |
+| KV write | 2.08 [1.97, 2.08] | 0.94 [0.72, 1.16] |
 | MoE dispatch | 5.54 [5.23, 5.55] | — |
-| attention | 20.45 [19.22, 20.45] | 11.45 [11.45, 11.45] |
-| copy | 0.24 [0.24, 0.26] | 0.07 [0.07, 0.07] |
-| dense GEMM | 14.69 [13.83, 14.69] | 82.90 [82.90, 82.90] |
+| attention | 20.45 [19.22, 20.45] | 14.47 [11.34, 17.50] |
+| copy | 0.24 [0.24, 0.26] | 0.09 [0.07, 0.11] |
+| dense GEMM | 14.69 [13.83, 14.69] | 74.92 [68.35, 82.90] |
 | expert GEMM | 38.43 [36.31, 38.44] | — |
-| norm/elementwise | 5.43 [5.05, 5.43] | 1.91 [1.91, 1.91] |
-| other | 4.71 [4.47, 4.74] | 2.18 [2.18, 2.18] |
+| norm/elementwise | 5.43 [5.05, 5.43] | 4.03 [1.84, 6.18] |
+| other | 4.71 [4.47, 4.74] | 2.64 [2.14, 3.13] |
 | routing/combine | 5.27 [4.96, 5.28] | — |
 | set | — | 0.01 [0.01, 0.01] |
 
@@ -326,7 +351,7 @@ Llama-3.1-8B BF16，原生 OffloadingConnector，固定 6 GiB GPU KV、3 GiB CPU
 |---|---|---|---|---|---|---|---|---|---|
 | KV write | 3 | 4.67 | 3.71 | 18.33 | 0.00 | 0.06 | — | 28.28 | 0.00 |
 | attention | 3 | 36.26 | 70.67 | 12.42 | 8.92 | 32.44 | 4.78 | 29.92 | 14.82 |
-| dense GEMM | 2 | 33.81 | 71.12 | 14.04 | 1.60 | 48.02 | 3.92 | 78.43 | 0.02 |
+| dense GEMM | 3 | 33.86 | 70.93 | 14.03 | 1.59 | 48.02 | 3.94 | 78.43 | 0.02 |
 | expert GEMM | 3 | 39.49 | 81.93 | 17.74 | 4.52 | 52.04 | 3.33 | 61.21 | 14.28 |
 | norm/elementwise | 3 | 3.84 | 2.98 | 5.95 | 0.00 | 0.01 | — | 22.35 | 8.17 |
 
@@ -336,7 +361,7 @@ Graph 下 NCU 遇到部分库 kernel 的 LaunchFailed 或缺失指标。改在�
 |---|---|---|---|---|---|---|---|
 | KV write | 0.02 | 40 | 1.00 | 0 / 4520 | 0.01 | 5.51 | 1.91 |
 | attention | 1.00 | 255 | 148.00 | 37212 / 54542 | 3.72 | 1.20 | 3.11 |
-| dense GEMM | 0.89 | 168 | 161.50 | 0 / 49961 | 4.12 | 0.00 | 0.33 |
+| dense GEMM | 0.89 | 168 | 161.50 | 0 / 50162 | 4.12 | 0.00 | 0.33 |
 | expert GEMM | 1.59 | 64 | 61.00 | 42594 / 58989 | 6.18 | 0.42 | 5.90 |
 | norm/elementwise | 0.00 | 30 | 1.25 | 0 / 2878 | 0.00 | 25.00 | 9.29 |
 
@@ -372,12 +397,16 @@ Graph 下 NCU 遇到部分库 kernel 的 LaunchFailed 或缺失指标。改在�
 
 ## 已有机制、证据边界与立项判断
 
+![同一 Graph 的追踪扰动与同量 KV 的准入干预](figures/causal_controls.png)
+
+左图每条线跟踪同一进程中同一 Graph 的三个采集阶段，纵轴按本进程开启追踪前的耗时归一化。右图按独立批号连接两种策略，起点是核对字节后的最后一笔 H2D 结束，终点是恢复请求所在 batch 首个 Attention 启动。每种模型和策略均有三批。
+
 | 候选问题 | 根因证据、已有机制 | 剩余损失与实际端到端价值 | 判断 |
 |---|---|---|---|
-| 小模型控制路径 | 异步组批重叠、整图 replay、GPU-native 输入准备已经生效。三批单核/多核及输出发布干预见 A | 可以测得框架与服务边界的剩余耗时。更换接口会同时改变服务语义，仅部分开销可由相同语义的干预确认 | 保留 CPU 饱和部署作为适用条件；缺少新硬件机制可额外收回的证据 |
-| Graph 就绪后发射 | 提交、普通前驱和全局空窗可共同观测；无法分离设备调度和跟踪扰动 | B 中给出每次 Replay 的观察值。无 profiler 状态下未证实移除这些区间能让真实任务快 5% | 停止以长 kernel 间隔为依据的硬件调度器开发 |
-| 恢复任务优先准入 | 完成通知被执行结果流水线延后，一次准入机会可错过；同步加载预算已可在同轮使用 KV | 早转发对 Agent 约 2%–3%；更强的内置方案大幅改善 Agent，整波仍有代价。更强策略之上的剩余收益未知 | 优先研究混合负载下 Agent 尾延迟与在线 goodput 的权衡，先击败调优预算 |
-| CTA 尾部与 split | 特定形状有早退、有限并行度或归约开销；FlashAttention 的原生分片和成熟 MoE GEMM 已组织这些工作 | CTA/warp 指标不能直接兑换成延迟。调小分片的收益不普适，长上下文可显著退化 | 当前不投入通用 CTA 重排、切分或新 kernel |
+| 小模型控制路径 | 异步调度覆盖跨步准备，Graph 复用模型执行。三批 CPU 亲和性和输出发布干预见 A | B8/1K 打开原生异步，Qwen 0.5B 完整波次缩短 29.1%，Llama 8B BF16 缩短 12.0%。在已启用异步和 Graph 的 Granite 上，增加 CPU 核或取消中间输出都未提速 | 保留 CPU 饱和部署这一条件。现有异步基线之上的额外可回收时间仍未知 |
+| Graph 就绪后发射 | 同步记录提交、普通前驱和全局空窗。在同一实例上开关跟踪会改变设备端完成时间 | 将就绪与空窗边界各缩去 256 ns 后，三个框架／模型组合每 Replay 剩余见证的中位数落在 0–3.12 µs。无跟踪硬件发射损失仍未知 | 停止以长 kernel 间隔为依据的硬件调度器开发 |
+| 恢复任务准入 | 完成通知随执行结果返回，可能错过一个调度轮次。内置预算可提前准入，设备仍等待 KV 就绪 | 1 GiB 实际 DMA 结束到首个 Attention 的中位数从 31.15 ms 降至 0.46 ms。汇总命中 0 个缓存 token 时，Agent 获得 1.139–1.149× 加速，整波为 0.972–0.997×。预算之上的净增益尚未测得 | 用调优预算作基线，优先检验混合流量下恢复任务尾延迟与在线 goodput 的权衡 |
+| CTA 尾部与 split | 特定形状有早退和有限并行度。FlashAttention 已支持原生分片，MoE 按专家分组 | 保持 CTA 本体时长，假设无限 SM，两个 B8 专家投影重排上限分别为 4.75 和 4.30 µs。B1/16K 限制 Attention split 后 TPOT 从 10.40 增到 14.34 ms | 当前不投入通用 CTA 重排或新 kernel。端到端剩余收益尚未证实 |
 
 vLLM MRv2 的设计已经覆盖 GPU 原生输入准备、采样和异步调度，SGLang 的 overlap scheduler 已覆盖跨步提前准备。CUDA 对直线图的重复提交已有优化；CUDA Graph 的拓扑、节点与程序化依赖各有不同执行语义。Nsight 的图级和节点级跟踪也只有不同的可见性。将“CPU 少做工作”“Graph launch 变快”和“单个 GPU 节点更早启动”作为同一个贡献会高估新意。[vLLM MRv2](https://vllm-project.github.io/2026/03/24/mrv2.html) · [SGLang overlap](https://www.lmsys.org/blog/2024-12-04-sglang-v0-4/) · [NVIDIA 复用 Graph 的提交改进](https://developer.nvidia.com/blog/constant-time-launch-for-straight-line-cuda-graphs-and-other-performance-enhancements/) · [CUPTI](https://docs.nvidia.com/cupti/main/main.html)
 
@@ -389,17 +418,18 @@ NanoFlow 已展示将操作分成 nano-batch 后重叠计算与通信，本文�
 
 单卡、固定输入、贪心解码和有限并发支撑机制推断，尚不能回答全服务生产负载的尾分布。模型精度、接口、Graph 执行模式均可能改变数值路径；固定 token 数只保证工作量。没有匹配 ID 的接口仅能确认等量生成。split 和不同后端的实际摘要差异保留在表中。主机调度用每线程 schedstat，系统 perf 权限限制了全机抢占分析。没有直接读出 GPU 命令处理器的调度决策；局部空闲、warp stall 及同一秒内多个层级的等待严格分账。[跨模式输出摘要](tables/output_checks.csv) · [所有运行及失败](raw/attempts.csv)
 
-运行审计收录 181 次启动及 23 次非零退出；另按独立标记识别到 3 次有外部上下文的尝试（可与非零退出重合）。包括 CUPTI 多订阅器冲突、Graph v2 特殊依赖、早期 clone 解析修复、守卫识别服务子进程及 NCU 失败。失败样本未参与延迟估计，成功的对应重测具有独立记录。仅保留实际成功采集的硬件指标。 源码索引列出了基线中实际执行的调度、结果同步、同步加载预算和 FlashAttention split 配置的匹配行、相对路径与文件校验值。实测版本的 split 上限默认是 32。[运行环境源码定位](raw/source_index.csv)
+运行审计收录 232 次启动及 23 次非零退出；另按独立标记识别到 3 次有外部上下文的尝试（可与非零退出重合）。包括 CUPTI 多订阅器冲突、Graph v2 特殊依赖、早期 clone 解析修复、守卫识别服务子进程及 NCU 失败。失败样本未参与延迟估计，成功的对应重测具有独立记录。仅保留实际成功采集的硬件指标。 源码索引列出了基线中实际执行的调度、结果同步、同步加载预算和 FlashAttention split 配置的匹配行、相对路径与文件校验值。实测版本的 split 上限默认是 32。[运行环境源码定位](raw/source_index.csv)
 
 本次发布还记录了加强验证的覆盖度。下表按成功退出且有完成标记的进程计数，候选工况和异常退出均保留。结论只使用已取得的观测。
 
 | 加强验证 | 已取得 / 配置进程数 |
 |---|---|
-| eager 路径 NCU 五类算子 | 14 / 15 |
-| 128 MiB CUPTI 13 字节匹配补测 | 1 / 3 |
-| 1 GiB native / budget 最早 GPU 消费 | 0 / 6 |
-| 真实 Graph 同实例关闭 / 开启 / 关闭追踪 | 0 / 6 |
-| 小 Dense 和 FP8 的节点、同步消融 | 0 / 18 |
-| 隔离后续汇总的前缀缓存 | 0 / 6 |
+| eager 路径 NCU 五类算子 | 15 / 15 |
+| 128 MiB CUPTI 13 字节匹配补测 | 3 / 3 |
+| 1 GiB native / budget 最早 GPU 消费 | 6 / 6 |
+| 真实 Graph 同实例关闭 / 开启 / 关闭追踪 | 6 / 6 |
+| 小 Dense 和 FP8 的节点、同步消融 | 18 / 18 |
+| 隔离后续汇总的前缀缓存 | 6 / 6 |
+| Llama 原生 Graph / Node / 无 profiler / 主线程及 Qwen 1.5B 同步 | 15 / 15 |
 
 **结论。** 本轮可用于工程部署的是 KV 恢复的原生准入策略及其代价曲线。最有价值的下一项研究是检验这种代价能否在真实恢复分布下转化为稳定的系统级改进。本轮证据尚不足以立项开发新的 GPU Graph 调度器或 CTA 调度硬件。

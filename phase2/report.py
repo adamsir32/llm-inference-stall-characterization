@@ -92,7 +92,13 @@ def main():
                 matched.append([model,{'check':'无 profiler（40 token）','graph':'Systems / Graph','node':'Systems / Node','cupti':'独立 CUPTI'}[kind],r['blocks'],rng(r,'wall_us',1)])
     out['disturbance']='同形状、同 40-token 生成预算的独立真实推理，比较第 12–23 步的引擎壁钟。仪器控制函数放在被计时的 engine.step 之外；设备已排队的工作允许重叠。单次相邻节点间隙的增幅和整步延迟的增幅并不相等。[对应进程和全部稳态步](tables/steady_steps.csv)\n\n'+table(['模型','测量方式','进程','主机 step µs [范围]'],matched)
     paired=rows('crossover_paired.csv')
+    out['crossover_summary']=''
     if paired:
+        display_names={'granite':'Granite 1B','llama':'Llama 8B'}
+        verified=[r for r in paired if int(r['blocks'])>=3]
+        if verified:
+            terms=[f"{display_names.get(r['model'],r['model'])} 的 Graph 耗时增加 {num(r['delta_us'],1)} µs（{num(r['delta_pct'],1)}%）" for r in verified]
+            out['crossover_summary']='在同一个冻结的真实 decode 步上开启 CUPTI，CUDA Event 实测 '+'，'.join(terms)+'。无跟踪时的硬件发射损失仍未确定。'
         out['disturbance']+='\n\n在同一个进程的真实第 18 步，保持 Graph 实例、指针、输入和输出不变，按“启用前 → 开启 CUPTI → 关闭后”三段执行。每段 4 次预热、16 次 CUDA Event，逐元素校验隐藏状态。每进程用开启段减去两侧正常段中位数的均值，并独立记录粗粒度 SM 时钟。该干预直接检查采集对同一工作量的净影响；关闭后可能保留状态，因此也公开前后两段。\n\n'+table(['真实冻结 Graph','进程','前 µs','跟踪 µs','后 µs','配对差 µs [范围]','跟踪显示图内空窗 µs'],[[r['model'],r['blocks'],num(r['before_us'],1),num(r['on_us'],1),num(r['after_us'],1),rng(r,'delta_us',1),num(r.get('trace_inner_blank_us'),1)] for r in paired])+'\n\n[同一实例配对](tables/crossover_paired.csv) · [主机提交和时钟](tables/crossover.csv)'
     evidence=rows('node_readiness.csv.gz')
     evidence=[r for r in evidence if '_native_cupti_' in r['run'] or r['run'].startswith('sg_granite_decode_')]
@@ -122,6 +128,13 @@ def main():
         out['consume']+=' 其中逐字节匹配到物理 H2D 的原生 128 MiB 追踪，从最后一笔 DMA 实际结束到该 batch 首个 attention 为 '+span(where(exact,policy='native',bytes=134217728),'dma_to_gpu_ms')+' ms。该数字包含实际调度和消费前的必要工作。'
         deltas=[(int(r['post_dma_event'])-int(r['physical_marker']))/1000 for r in exact]
         out['consume']+=f" 同流后置 Event 与字节匹配 activity 尾部的带符号差中位数为 {num(statistics.median(deltas),2)} µs；相同样本的主机时钟锚半宽中位数为 {num(median(exact,'anchor_uncertainty_us'),2)} µs。"
+    native_gib=where(exact,policy='native',bytes=1073741824)
+    budget_gib=where(exact,policy='budget',bytes=1073741824)
+    if len(native_gib)>=3 and len(budget_gib)>=3:
+        out['consume']+=f" 对于 1 GiB，同轮预算将最后一笔 H2D 结束至首个 Attention 的中位时间从 {num(median(native_gib,'dma_to_gpu_ms'))} ms 缩短到 {num(median(budget_gib,'dma_to_gpu_ms'))} ms。预算路径在搬运完成前 {num(median(budget_gib,'admit_to_dma_ms'))} ms 已准入，设备消费遵守数据依赖，因此不再经历原生异步路径的通知与下一轮准入。"
+    out['intervention_figure']=''
+    if paired and native_gib and budget_gib:
+        out['intervention_figure']='![同一 Graph 的追踪扰动与同量 KV 的准入干预](figures/causal_controls.png)\n\n左图每条线跟踪同一进程中同一 Graph 的三个采集阶段，纵轴按本进程开启追踪前的耗时归一化。右图按独立批号连接两种策略，起点是核对字节后的最后一笔 H2D 结束，终点是恢复请求所在 batch 首个 Attention 启动。每种模型和策略均有三批。'
     kp=rows('restore_paired.csv')
     kvr=[]
     for (b,l,d,ph),rs in sorted(grouped(where(kp,arm='restore'),['B','L','D','phase']).items(),key=lambda item:tuple(map(int,item[0]))):
@@ -188,7 +201,8 @@ def main():
         ('1 GiB native / budget 最早 GPU 消费',[f'restore_{p}_cupti_{b}' for p in ['native','budget'] for b in [4,5,6]]),
         ('真实 Graph 同实例关闭 / 开启 / 关闭追踪',[f'{m}_native_probe_{b}' for m in ['granite','llama'] for b in range(3)]),
         ('小 Dense 和 FP8 的节点、同步消融',[f'{m}_native_node_{b}' for m in ['qwen0.5','qwen1.5','llamafp8'] for b in range(3)]+[f'{m}_sync_normal_{b}' for m in ['qwen0.5','llamafp8','llama'] for b in range(3)]),
-        ('隔离后续汇总的前缀缓存',[f'summaryprivate_{p}_{b}' for p in ['native','budget'] for b in range(3)])]
+        ('隔离后续汇总的前缀缓存',[f'summaryprivate_{p}_{b}' for p in ['native','budget'] for b in range(3)]),
+        ('Llama 原生 Graph / Node / 无 profiler / 主线程及 Qwen 1.5B 同步',[f'llama_native_{k}_{b}' for k in ['graph','node','check','hooks'] for b in range(3)]+[f'qwen1.5_sync_normal_{b}' for b in range(3)])]
     out['supplement_status']='本次发布还记录了加强验证的覆盖度。下表按成功退出且有完成标记的进程计数，候选工况和异常退出均保留。结论只使用已取得的观测。\n\n'+table(['加强验证','已取得 / 配置进程数'],[[label,f'{sum(complete(R/n) for n in expected)} / {len(expected)}'] for label,expected in schedules])
     md=(P/'report_text.md').read_text(encoding='utf8')
     for k,v in out.items():md=md.replace('{{'+k+'}}',v)
