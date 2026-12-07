@@ -1,0 +1,5 @@
+B,selected,train_speed,test_speed,test_equal
+1,native,1.0,1.0,1
+8,native,1.0,1.0,1
+16,cap,1.0037618617172444,1.0031754589576856,1
+32,native,1.0,1.0,1

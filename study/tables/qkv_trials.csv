@@ -1,0 +1,2 @@
+model,block,phase,m,n,k,weight_bytes,useful_flop,kernels,duration_ns,quant_ns,dram_read,dram_write,bf16_tensor_ops,fp8_tensor_ops,l2_read_sectors,l2_write_sectors,l1_lsu_ld_sectors,tma_return_bytes,exec_ratio,hbm_to_weight,l2_to_weight
+llama,0,decode,8,6144,4096,50331648,402653184,1,33792.0,0,50353920.0,4321280.0,402653184.0,0.0,2409148.0,4876.0,0.0,56623104.0,1.0,1.0004425048828125,1.531695048014323

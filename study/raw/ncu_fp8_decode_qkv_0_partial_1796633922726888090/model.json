@@ -1,0 +1,1 @@
+{"model_type": "llama", "hidden_size": 4096, "intermediate_size": 14336, "num_hidden_layers": 32, "num_attention_heads": 32, "num_key_value_heads": 8, "head_dim": null, "num_local_experts": null, "num_experts_per_tok": null, "vocab_size": 128256, "tie_word_embeddings": false}

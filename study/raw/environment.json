@@ -1,0 +1,201 @@
+{
+  "kernel": "6.14.0-32-generic",
+  "cpu": {
+    "Architecture:": "x86_64",
+    "CPU(s):": "32",
+    "Model name:": "AMD Ryzen 9 9950X 16-Core Processor",
+    "Socket(s):": "1",
+    "NUMA node(s):": "1"
+  },
+  "gpu": "name, driver_version, memory.total [MiB], pcie.link.gen.max, pcie.link.width.max, power.limit [W], mig.mode.current, clocks.max.memory [MHz], clocks.max.sm [MHz]\nNVIDIA H100 PCIe, 570.124.06, 81559 MiB, 5, 16, 350.00 W, Disabled, 1593 MHz, 1755 MHz",
+  "ncu": "NVIDIA (R) Nsight Compute Command Line Profiler\nCopyright (c) 2018-2025 NVIDIA Corporation\nVersion 2025.1.1.0 (build 35528883) (public-release)",
+  "nsys": "NVIDIA Nsight Systems version 2024.6.2.225-246235244400v0",
+  "models": {
+    "granite": "ca4bb3a5c1bdef988ab413e0d731640446da65316e4ed16de3666cd96ecc3a0b",
+    "llama": "54acfad3cffe057640904ca8a1e83525e6551c70c7a04c641f5a9eda0bbf64bd"
+  },
+  "packages": {
+    "torch": "2.14.0",
+    "vllm": "0.34.0",
+    "triton": "3.8.0",
+    "flashinfer-python": "0.7.3",
+    "nvidia-cuda-cupti": "13.0.85",
+    "transformers": "5.22.2"
+  },
+  "sources": {
+    "model_executor/layers/fused_moe/fused_moe.py": {
+      "sha256": "31b3d0b8eec45f1efc6555dfde354279187aefd45afbd509853a85f3ae2a5c8c",
+      "landmarks": [
+        [
+          75,
+          "num_tokens_post_padded_ptr,"
+        ],
+        [
+          157,
+          "num_tokens_post_padded = tl.load(num_tokens_post_padded_ptr)"
+        ],
+        [
+          158,
+          "if pid_m * BLOCK_SIZE_M >= num_tokens_post_padded:"
+        ],
+        [
+          298,
+          "def fused_moe_kernel("
+        ],
+        [
+          310,
+          "num_tokens_post_padded_ptr,"
+        ],
+        [
+          408,
+          "num_tokens_post_padded = tl.load(num_tokens_post_padded_ptr)"
+        ],
+        [
+          409,
+          "if pid_m * BLOCK_SIZE_M >= num_tokens_post_padded:"
+        ],
+        [
+          656,
+          "num_tokens_post_padded: torch.Tensor,"
+        ],
+        [
+          694,
+          "num_tokens_post_padded,"
+        ],
+        [
+          714,
+          "num_tokens_post_padded: torch.Tensor,"
+        ],
+        [
+          765,
+          "num_tokens_post_padded,"
+        ],
+        [
+          804,
+          "num_tokens_post_padded: torch.Tensor,"
+        ],
+        [
+          951,
+          "num_tokens_post_padded,"
+        ],
+        [
+          1004,
+          "num_tokens_post_padded: torch.Tensor,"
+        ],
+        [
+          1048,
+          "num_tokens_post_padded,"
+        ],
+        [
+          1064,
+          "num_tokens_post_padded,"
+        ],
+        [
+          1084,
+          "num_tokens_post_padded,"
+        ],
+        [
+          1556,
+          "def try_get_optimal_moe_config("
+        ],
+        [
+          1667,
+          "def _prepare_expert_assignment("
+        ],
+        [
+          1904,
+          "sorted_token_ids, expert_ids, num_tokens_post_padded = _prepare_expert_assignment("
+        ],
+        [
+          1928,
+          "num_tokens_post_padded,"
+        ],
+        [
+          1967,
+          "num_tokens_post_padded,"
+        ]
+      ]
+    },
+    "model_executor/layers/linear.py": {
+      "sha256": "8d60067354890c880174f225d19f1b405bf86158587067f2fa86d8ee00cdd2f2",
+      "landmarks": [
+        [
+          156,
+          "def apply("
+        ],
+        [
+          235,
+          "def apply("
+        ]
+      ]
+    },
+    "model_executor/layers/quantization/fp8.py": {
+      "sha256": "1e5072bfe2d77cb1714c36b0f8cfc4ce3103b90254cc0d92f6e35b2b2338665f",
+      "landmarks": [
+        [
+          150,
+          "def apply_vllm_mapper(self, hf_to_vllm_mapper: \"WeightsMapper\"):"
+        ],
+        [
+          416,
+          "def apply("
+        ],
+        [
+          805,
+          "def apply_monolithic("
+        ],
+        [
+          832,
+          "def apply("
+        ]
+      ]
+    },
+    "v1/worker/gpu/model_runner.py": {
+      "sha256": "25d555c2d2b7d25bea48bba4696d47f343a228eab29ef2631f231d60128817f2",
+      "landmarks": [
+        [
+          1826,
+          "def execute_model("
+        ]
+      ]
+    },
+    "v1/core/kv_cache_manager.py": {
+      "sha256": "ab6a4345311227a6ba86a19de74a7de7b8ec78a389762b02e2148ccc9e9a99bd",
+      "landmarks": [
+        [
+          66,
+          "def get_block_ids("
+        ],
+        [
+          74,
+          "def get_block_ids("
+        ],
+        [
+          81,
+          "def get_block_ids("
+        ],
+        [
+          752,
+          "def get_block_ids(self, request_id: str) -> tuple[list[int], ...]:"
+        ],
+        [
+          756,
+          "def get_block_ids_for_computed_tokens("
+        ]
+      ]
+    },
+    "v1/attention/backends/flash_attn.py": {
+      "sha256": "ec52d6b0a769f9043a7bd083f0252a18e71a529ea03cbbd3e93d6581ba82d67d",
+      "landmarks": []
+    },
+    "v1/core/sched/scheduler.py": {
+      "sha256": "8f5bd5d0a4ee344d23466fdb842716042673f6c9a081d5c80bae565a9d514b41",
+      "landmarks": [
+        [
+          716,
+          "def schedule(self, throttle_prefills: bool = False) -> SchedulerOutput:"
+        ]
+      ]
+    }
+  }
+}

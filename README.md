@@ -1,5 +1,7 @@
 # H100 上的 LLM 与 Agent 推理停顿
 
+本分支测量真实推理的计算量、访存量及硬件资源利用，逐项核对工作量与端到端收益。[冗余工作普查](study/REPORT.md) · [独立 HTML](study/index.html) · [复现说明](study/REPRODUCE.md)
+
 **Phase 2 根因分析**跟踪真实 CUDA Graph 的前驱、KV 恢复准入与热点 CTA，包含三批独立测量、反例及适用边界。[中文报告](phase2/REPORT.md) · [独立 HTML](phase2/index.html) · [复现说明](phase2/REPRODUCE.md)
 
 [中文实验报告](REPORT.md) · [独立 HTML](https://adamsir32.github.io/llm-inference-stall-characterization/) · [复现与数据字典](REPRODUCE.md)

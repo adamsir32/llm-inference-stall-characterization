@@ -1,0 +1,82 @@
+{
+  "repository": "https://github.com/adamsir32/agent-cpu-gpu-dag-phase1",
+  "commit": "dc2655d9b2aeead8957b7777ca7937a2b56295fc",
+  "files": [
+    {
+      "path": "reuse/tables/hardware.csv",
+      "sha256": "de4e07bf734c1e220c3dba997ef9001f2fc5ef54db1022da918494368dd39d04"
+    },
+    {
+      "path": "reuse/tables/ceiling.csv",
+      "sha256": "0c0c46d2b747cc9f6c9c747c17bc45189e5cc329e33cc556e05b55bca81cf37c"
+    },
+    {
+      "path": "reuse/tables/anchor.csv",
+      "sha256": "1fc37a6575090ade47fa8aa7b0ca345d05ab963fcf5b6e77614ab733bdb2f1d0"
+    },
+    {
+      "path": "reuse/raw/ncu/16_65536_75_16.csv",
+      "sha256": "35792fd612837ab01b713969ea3a83d8eb3346d592ee51c01ba49b4a2b613f84"
+    },
+    {
+      "path": "reuse/raw/ncu/16_65536_75_2.csv",
+      "sha256": "5f8ac61fd7f8f3bc4f89220ec4f03a69a2b8781be91890a18600afbb8db9d288"
+    },
+    {
+      "path": "reuse/raw/ncu/32_131072_100_16.csv",
+      "sha256": "316f66b688f95a7d17728f60e730517ce6aa76c374ff769c2a6482b9f99022e9"
+    },
+    {
+      "path": "reuse/raw/ncu/8_16384_100_8.csv",
+      "sha256": "c4033a0afc12c689a185401b7580394d0f280d15c768ded875b556811e6730b4"
+    },
+    {
+      "path": "reuse/raw/ncu/8_65536_0_8.csv",
+      "sha256": "2d350646247c91fa4e180705af0a71a965e5f2dde8be5aa0f1a24b2dcf37a380"
+    },
+    {
+      "path": "reuse/raw/ncu/8_65536_100_8.csv",
+      "sha256": "6cdccca8b3ba2c7e88c759ee951283282b986dd896e2a3432f6826b00f6af291"
+    },
+    {
+      "path": "reuse/raw/ncu/8_65536_75_8.csv",
+      "sha256": "65faa0f79d177ac188f29698e22382c1c77e9b5e1bd3f70eb1c6c00440f4d22b"
+    },
+    {
+      "path": "reuse/raw/ncu/widehw.csv",
+      "sha256": "81a8d76b0b053e853fc50914934787b98aa93d1f53d14fe94e824149940749ed"
+    },
+    {
+      "path": "reuse/raw/tma/32_131072_100_16.csv",
+      "sha256": "425f7d4a4c345fa52c768ceab68889f45646513372e3465cdfd95e3814e8a15e"
+    },
+    {
+      "path": "reuse/raw/tma/32_131072_75_16.csv",
+      "sha256": "852d411d1d1c2a7d748fa85ea0a4e772969c1825135a4268cc04885b32ded797"
+    },
+    {
+      "path": "reuse/raw/tma/8_65536_100_8.csv",
+      "sha256": "89292b15b038d37d32331e48d73e2bfe71a6d84d013837d88ab13a9a50f2b9fe"
+    },
+    {
+      "path": "reuse/raw/tma/8_65536_75_8.csv",
+      "sha256": "816226b4ace7c769f515be9b56f8f1694840af2d1a9148f62d5fbbae5ff0843f"
+    },
+    {
+      "path": "reuse/raw/tma_repeat1/32_131072_100_16.csv",
+      "sha256": "6f0da20be50058a2d0fd86a49d1c88d96960e202d2c1e5a82b26cd371eee0749"
+    },
+    {
+      "path": "reuse/raw/tma_repeat1/8_65536_100_8.csv",
+      "sha256": "f13ba67353c187c5948daf1f47467ae4f9cf7e8e317ef560373da05e2d15bfad"
+    },
+    {
+      "path": "reuse/raw/tma_repeat2/32_131072_100_16.csv",
+      "sha256": "20a81c200ebc99e2fbe9af9f60a22da8fbf61fcc67c95c23b54fe50999d834fd"
+    },
+    {
+      "path": "reuse/raw/tma_repeat2/8_65536_100_8.csv",
+      "sha256": "aac6a04ab740895ed18ac0a4c81f16a4a10dbd2e32daa0cb7df7b059a9e8ada4"
+    }
+  ]
+}
