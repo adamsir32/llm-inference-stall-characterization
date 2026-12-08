@@ -1,0 +1,35 @@
+# 复现方法
+
+本实验使用一个共享的 vLLM 服务进程组，每个真实 Agent 在独立客户端进程内运行。服务器入口是新实验目录。历史实验目录只提供输入和环境。检查项目固定提交、GPU 空闲情况和模型文件后运行以下命令。
+
+```bash
+cd ~/zzy/experiments/agent_kv_lifecycle_20261208
+bash src/build.sh
+python3 src/run_suite.py
+```
+
+启动器按进程组串行运行。检测到外部计算进程时等待 1800 秒；运行时复查，在外部进程出现时停止本轮自己的负载。每个条件和尝试有独立目录。成功条件有 `done.json`，失败保留 stdout、stderr 和错误记录。框架日志含私有路径，公开时只选取本实验的测量字段。
+
+## 环境和输入
+
+- `PHASE1` 默认指向同级 `inference_stalls_v1`。服务使用其中的 `local/vlatest`、CUDA 13 Toolkit 及前向兼容库。驱动能力和运行时版本分别记录。
+- `LLAMA` 指向 Llama-3.1-8B BF16 权重。共享服务沿用原实验的基础模型和聊天模板。用 `CHAT_TEMPLATE` 指定模板，端口使用回环地址 19417 和 19418。
+- `AGENT_SOURCE` 为历史 `h100_fine_grained_agent_*` 根目录，包含 `agents/workload.py`、SQLite 工具语料、`study_trace.py`、Mini-SWE-Agent 源码和 LabelPack 固定题。默认客户端环境为 `~/lujunqi/.venv-bench/bin/python`，可通过 `AGENT_PY` 和 `MINI_PY` 指定。
+- C++ 微基准使用 CUDA 12.8、固定 32 MiB 总净荷。双向情形每个方向 16 MiB。模式编码 0/1/2/3/4 对应逐块、Driver Batch API、预实例化 Graph、8 CTA 和 114 CTA 的 SM 拷贝。方向 0/1/2 对应 H2D、D2H、双向。布局 0 顺序、1 目标置换。置换是受控变量，与真实 KV 的层布局分别解释。
+- 单独计时 API 提交、包含完成等待的墙钟和各流 Event 区间。Graph 实例化在稳态计时外。`host_calls` 只数工作提交，Event 和同步 API 除外。双向总带宽按共同墙钟计算。提交墙钟可能含驱动背压，不能直接解释为纯 CPU 命令生成时间。
+- Live 采集区分 GPU 命中、连接器外部可用 token、实际创建的恢复 job 和已完成字节。CPU 的已占 chunk 与可淘汰 chunk 分别记录。GPU 引用中物理页、释放后仍有哈希的页、已淘汰的页分别记录。物理页可共享。
+- `src/operators.py` 使用 BF16 实际权重和嵌入。GQA 的 PyTorch SDPA 对照在计时外展开 KV 头。与真实 vLLM 分页 Attention 的结果分别报告。CUDA Event 测量两条流的交集，单独复制和单独算子均有对照。CUPTI 重型观测另起服务进程。
+
+## 重建数据表和独立 HTML
+
+```bash
+# 从 lifecycle 目录运行。FINE、DECODE 指向历史工作区，其他目录用于补全逐会话原始事件。
+python src/history.py --fine "$FINE" --decode "$DECODE" --traces "$FINE_CHECKPOINT" "$V2" "$ATOM"
+python src/analyze_history.py
+python src/summarize.py --raw raw --out tables
+python src/render.py
+```
+
+仓库内 `raw/history` 已保存用于本次分析的会话元数据、事件时间戳、算子表以及输入源文件 SHA-256，复算历史表可从第二条命令开始。历史准入负载保存在同一提交的 `../phase2`。绘图需要 NumPy 和 Matplotlib，HTML 构建需要支持 table 插件的 Mistune。
+
+新实验原始记录按实际使用的组件提供如下。服务完成一次请求后记录 SSE 分片或非流式结果摘要，非流式响应缺少用户可见首 token 时间。每个 `engine-*.jsonl` 对应一个进程。调度、worker、客户端使用同一台机器的单调时钟。CUDA Event 提供设备区间长度，精确的 H2D 起止需要单独的 CUPTI 轨迹。单纯的调度返回时刻不能充当 Attention 开始时刻。硬件内部 DMA 描述符数量未知。
