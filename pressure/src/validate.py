@@ -19,6 +19,15 @@ assert waves.sessions.sum()==len(sess) and waves.calls.sum()==len(req)
 assert (waves.final_usage_calls<=waves.valid_calls).all() and waves.final_usage_calls.sum()==req.final_usage.sum()
 assert (waves.sessions<=waves.B).all() and (req.end>=req.arr).all()
 assert (waves.restored_candidates.fillna(0)<=waves.observed_candidates).all()
+reuse_path=tables/"reuse_lifetime.csv.gz"
+if reuse_path.exists():
+    lifetime=pd.read_csv(reuse_path)
+    registered=req[(req.observer==1)&(req.jobs>0)&(req.earlier_same_input==1)]
+    keys=["run","B","N","gap","wait","session","rid","prior_same_rid","loaded"]
+    matched=registered[keys].merge(lifetime[keys],on=keys,how="outer",indicator=True,validate="one_to_one")
+    assert matched["_merge"].eq("both").all()
+    assert lifetime.arrival_to_first_query_ms.dropna().ge(0).all()
+    assert lifetime.arrival_to_lookup_ms.dropna().ge(0).all()
 for row in json.loads((root/"raw/catalog.json").read_text()):
     path=root/"raw/archives"/row["file"]
     if hashlib.file_digest(path.open("rb"),"sha256").hexdigest()!=row["sha256"]:raise ValueError(path)

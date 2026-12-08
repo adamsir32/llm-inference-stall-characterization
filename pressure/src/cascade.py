@@ -1,9 +1,11 @@
 """Relate an evicted immutable prefix hash to a later external lookup. Count each lookup event separately."""
 from collections import OrderedDict, Counter
+import os
 import time
 import kvhooks as k
 
 def install(installers):
+    timestamp_evictions=bool(os.getenv("PRESSURE_REUSE_EVICTIONS"))
     evicted=OrderedDict()
     pending={}
     identities={}
@@ -33,14 +35,21 @@ def install(installers):
         k.around(mod.BlockPool,"_maybe_evict_cached_block",evict)
     def conn(mod):
         def lookup(fn,self,req,num_computed_tokens,*a,**kw):
+            begin=time.monotonic_ns() if timestamp_evictions else None
             value=fn(self,req,num_computed_tokens,*a,**kw)
+            end=time.monotonic_ns() if timestamp_evictions else None
             ext,async_=value;pending[req.request_id]=bool(async_ and ext)
             if ext and ext>0:
                 keys=req.block_hashes[num_computed_tokens//16:(num_computed_tokens+ext)//16]
                 matched=[evicted[h] for h in keys if h in evicted]
                 byowner=Counter((rid,remote,held>0) for _,rid,remote,held in matched)
+                timing={}
+                if timestamp_evictions:
+                    width=5_000_000
+                    bins=Counter(t//width for t,_,_,_ in matched)
+                    timing=dict(lookup_start=begin,lookup_end=end,bin_ns=width,eviction_time_bins=sorted(bins.items()))
                 k.emit("revisit",rid=req.request_id,remote_tokens=ext,checked=len(keys),matched=len(matched),
-                       source=[[r,rm,held,n] for (r,rm,held),n in byowner.items()])
+                       source=[[r,rm,held,n] for (r,rm,held),n in byowner.items()],**timing)
             return value
         k.around(mod.OffloadingConnectorScheduler,"get_num_new_matched_tokens",lookup)
     def scheduler(mod):

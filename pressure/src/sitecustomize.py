@@ -41,6 +41,10 @@ if old:
         if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         add_retention(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
+    if os.getenv("PRESSURE_TTL") or os.getenv("PRESSURE_REUSE_EVICTIONS"):
+        import kvhooks
+        from deferred_release import install as observe_fenced_returns
+        observe_fenced_returns(kvhooks.installers,bool(os.getenv("KV_EVENT_DIR")))
     if os.getenv("PRESSURE_RESERVED_LIMIT"):
         import kvhooks
         from phasehooks import byte_cap

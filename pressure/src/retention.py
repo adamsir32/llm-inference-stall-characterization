@@ -19,17 +19,20 @@ def install(installers):
                 self.block_pool.free_blocks(blocks)
                 if os.getenv("KV_EVENT_DIR"):emit("policy",policy="ttl_reclaim",pages=len(blocks),forced=force)
                 self._pressure_ids.difference_update(b.block_id for b in blocks)
-        def free(fn,self,request):
+        def hold(self,request_id,blocks,path):
             expire(self)
             p=self.block_pool
-            group=self.get_blocks(request.request_id).blocks
-            pages=[block for layer in group for block in layer if not block.is_null and block.block_hash is not None and block.ref_cnt==1 and block.block_id not in self._pressure_ids]
+            pages=[block for block in blocks if not block.is_null and block.block_hash is not None and block.ref_cnt==1 and block.block_id not in self._pressure_ids]
             size=p.num_gpu_blocks
             if pages and len(pages)+len(self._pressure_ids)<=size//8 and p.get_num_free_blocks()>size//5:
                 p.touch(pages)
                 self._pressure_leases.append((time.monotonic()+.25,pages))
                 self._pressure_ids.update(b.block_id for b in pages)
-                if os.getenv("KV_EVENT_DIR"):emit("policy",policy="ttl_grant",rid=request.request_id,pages=len(pages))
+                if os.getenv("KV_EVENT_DIR"):emit("policy",policy="ttl_grant",rid=request_id,pages=len(pages),path=path)
+        mod.KVCacheManager.pressure_hold_released=hold
+        def free(fn,self,request):
+            groups=self.get_blocks(request.request_id).blocks
+            hold(self,request.request_id,(b for group in groups for b in group),"direct")
             return fn(self,request)
         def alloc(fn,self,request,*a,**kw):
             expire(self,force=self.block_pool.get_num_free_blocks()<self.block_pool.num_gpu_blocks//5)

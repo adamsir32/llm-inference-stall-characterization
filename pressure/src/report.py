@@ -31,6 +31,7 @@ chains=read("controlled_cupti.csv");factorial=read("factorial.csv");revisits=rea
 stages=read("controlled_stages.csv.gz")
 shortcuts=read("notification_pairs.csv")
 ordering=read("restore_order.csv.gz");entry_sizes=read("restore_fragments.csv")
+reuse=read("reuse_lifetime.csv.gz")
 burst_windows=read("natural_cupti_windows.csv");burst_devices=read("natural_cupti_jobs.csv.gz")
 burst_attempts=read("natural_cupti_attempts.csv")
 frontier=read("policy_frontier.csv")
@@ -86,6 +87,15 @@ if not r.empty:
     repeats=counted[(counted.B==64)&(counted.N==16384)&(counted.jobs>0)&(counted.earlier_same_input==1)].copy()
     repeats["previous_finished"]=repeats.prior_same_gap_ms>=0
     repeated=repeats.groupby(["prior_same_usage","previous_finished","final_usage"],as_index=False).agg(requests=("rid","size"),gib=("loaded",lambda x:x.sum()/2**30),gap_ms=("prior_same_gap_ms","median"),different=("prior_same_output",lambda x:(x==0).sum()))
+    lifetime=reuse[(reuse.B==64)&(reuse.N==16384)&(reuse.gpu==48)&(reuse.cpu==24)&
+                   (reuse.prior_same_usage==1)&(reuse.final_usage==1)&(reuse.prior_same_gap_ms>=0)].copy() if len(reuse) else reuse
+    if len(lifetime):
+        lifetime["late_GiB"]=lifetime.loaded.where(lifetime.arrival_to_first_query_ms>250,0)/2**30
+        lifetime["slow_lookup"]=lifetime.arrival_to_first_query_ms>250
+        clocks=lifetime.groupby(["mode","rep"],as_index=False).agg(n=("rid","size"),linked=("arrival_to_first_query_ms","count"),
+            first_positive=("positive_on_first_query","sum"),relay=("prior_same_gap_ms","median"),lookup=("arrival_to_first_query_ms","median"),
+            over=("slow_lookup","sum"),late_GiB=("late_GiB","sum"),release=("prior_release_ns","count"))
+    else:clocks=lifetime
     counted["family"]=counted.session.str.split("-").str[0]
     counted["passed_session"]=counted.success==True
     counted["owner"]=counted["run"]+"/"+counted.session+"/"+counted.B.astype(str)+"/"+counted.N.astype(str)
@@ -101,6 +111,8 @@ if not r.empty:
         "输入摘要比较转发给模型的请求体。同一会话重复输入既可能由客户端重试产生，也可能来自工作流分支；摘要本身无法指认原因。最终用量来自响应末尾，表示观测到了模型输出的边界。",
         md(repeated,{"prior_same_usage":"前次有最终用量","previous_finished":"前次代理已结束","final_usage":"本次有最终用量","requests":"相同输入恢复请求","gib":"H2D GiB","gap_ms":"与前次间隔中位 ms","different":"输出摘要不同"}) if len(repeated) else "",
         "每个请求均配对本会话最近一次相同请求体。间隔从前一次代理结束到本次代理准备完请求体，负值表示交叠。只有两次均取得最终用量时，输出差异才可解释为不同的完整采样。请求级表含工作流分支、父事件和前一次请求 ID。",
+        md(clocks,{"mode":"策略","rep":"种子","n":"前次已结束的恢复请求","linked":"有引擎时钟","first_positive":"首次查询即外部命中","relay":"代理间隔中位 ms","lookup":"引擎到达至首次连接器查询中位 ms","over":"首次查询超过 250 ms","late_GiB":"这些请求 H2D GiB","release":"前次实际释放可见"}) if len(clocks) else "",
+        ("查询时钟取同一请求首次调用连接器的起点。250 ms 为本实验软保留期。引擎到达和查询之间的调度等待不能直接计作可消除损失。早期框架探针只包裹直接释放函数；原生异步调度还会在步骤完成后通过块池归还页面。缺少前次实际释放时刻的请求只进入到达与查询统计。"+link("reuse_lifetime.csv.gz","逐请求 GPU 释放、首次查询、窗口内全局淘汰及可见哈希重访")) if len(clocks) else "",
         "候选指同一会话工具结束后的下一次物理请求。LATS 的并行分支会穿插请求，因此这个口径只建立时间邻接。所有加载另外按请求 ID 与连接器 job 关联。突发统计采用同一波次内相邻加载提交相距不超过 5 ms 的对数；设备同时在搬运的判据另见 CUPTI。GPU 命中、CPU 外部命中与剩余需要计算的 token 以初次准入为准。剩余 token 含首次计算，严格重新计算另查抢占和页重访。",
         md(burst,{"B":"并发","N":"材料 token","short":"间隔 ≤5 ms 对数","pairs":"相邻恢复对","remote":"同时等 KV 请求峰值","local":"GPU 命中 token 比例","external":"CPU 命中 token 比例","fresh":"剩余计算 token 比例"}),
         md(peers,{"B":"并发","N":"材料 token","n":"高归属覆盖进程","requests":"请求总数","exposed":"与其他会话搬运区间相交的请求"}) if len(peers) else "",
