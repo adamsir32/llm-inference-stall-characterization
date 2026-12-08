@@ -27,7 +27,7 @@ def metrics(address):
               ("offload","prefix_cache","num_requests_","preemption","cache_usage","prompt_tokens","generation_tokens"))
             and not line.split("{",1)[0].endswith(("_created","_bucket"))}
 
-def run(rep,mode,gpu,cpu,waves,observe):
+def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
     label=f"v2-{mode}-g{gpu}-c{cpu}-r{rep}-o{observe}-"+".".join(f"{b}x{n}g{g}w{w}" for b,n,g,w in waves)
     series=root/"raw"/label
     series.mkdir(parents=True,exist_ok=True)
@@ -47,6 +47,10 @@ def run(rep,mode,gpu,cpu,waves,observe):
     if mode=="auto":
         i=args.index("--kv-cache-memory-bytes")
         del args[i:i+2]
+    if replay_from:
+        failed=next((root/"raw"/replay_from).glob("*/failure.json")).parent
+        prior=json.loads((failed/"config.json").read_text())["args"]
+        args[args.index("--max-model-len")+1]=prior[prior.index("--max-model-len")+1]
     if mode in ("budget","budget64","budget1024","canonical","adaptive"):
         conf={"canonical_layout":True} if mode=="canonical" else {"sync_load_budget_bytes":{"budget":256,"budget64":64,"budget1024":1024,"adaptive":1024}[mode]*2**20}
         args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config=conf))]
@@ -55,7 +59,7 @@ def run(rep,mode,gpu,cpu,waves,observe):
         args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config={"store_threshold":3 if mode=="hot3" else 2}))]
     ex={"PYTHONPATH":str(src)+":"+str(history/"src")}
     if mode=="limit2":args+=["--max-num-inflight-kv-loads","2"]
-    if mode=="ttl":ex["PRESSURE_TTL"]="1"
+    if mode in ("ttl","ttlhigh"):ex["PRESSURE_TTL"]="1"
     if mode=="adaptive":ex["PRESSURE_ADAPTIVE"]="1"
     if mode=="early":
         channel=root/"private"/("notify-"+out.name)
@@ -90,6 +94,10 @@ def run(rep,mode,gpu,cpu,waves,observe):
     options={name:value for name,value in ex.items() if name.startswith(("VLLM_KV_OFFLOAD_","PRESSURE_")) and name not in ("PRESSURE_IO","PRESSURE_PROFILE","PRESSURE_COUNTERFACT","PRESSURE_NOTICE","PRESSURE_NOTICE_LOG","PRESSURE_RUNTIME_PROBE","PRESSURE_BURST_LIB")}
     if mode=="burstprofile":options["natural_restore_profile"]=True
     if mode=="early":options["successful_native_notice_shortcut"]=True
+    if mode in ("readnative","read420"):
+        options["model_client_read_timeout"]="workflow_default" if mode=="readnative" else 420
+    if replay_from:
+        options.update(replay_from=failed.name,relay_keepalive_seconds=0.75)
     (out/"config.json").write_text(json.dumps(dict(rep=rep,mode=mode,gpu=gpu,cpu=cpu,waves=waves,observe=observe,args=[str(x) for x in args],process_options=options)))
     if c.healthy(c.url+"/health") or c.healthy(c.env["SERVICE_URL"]+"/health"):raise RuntimeError("ports in use")
     server=c.spawn(args,out/"server.log",ex)
@@ -107,6 +115,7 @@ def run(rep,mode,gpu,cpu,waves,observe):
             graphs_piecewise="CUDA graphs (PIECEWISE)" in startup,async_scheduling=True)))
         px={"KV_REFERENCE":"1"}
         if mode!="relay100":px["PRESSURE_WIDE_RELAY"]="1"
+        if replay_from:px["PRESSURE_SHORT_KEEPALIVE"]="1"
         proxy=c.spawn([c.modern,src/"relay.py",out/"requests.jsonl",c.url,19642],out/"proxy.log",px)
         for i in range(180):
             if c.healthy(c.env["SERVICE_URL"]+"/health"):break
@@ -127,7 +136,9 @@ def run(rep,mode,gpu,cpu,waves,observe):
                 cmd=[sys.executable,src/"source_agent.py",c.url,installed,dest,b,rep,g]
                 if n==-4:cmd.append("--structured")
             else:cmd=[c.agentpy,src/"clients.py",dest,b,n,rep,g,w]
-            client=c.spawn(cmd,dest/"launcher.log",{"PYTHONPATH":str(history/"src")} if n in (-2,-3) else None)
+            client_env={"PYTHONPATH":str(history/"src")} if n in (-2,-3) else {}
+            if mode=="read420":client_env["PRESSURE_CLIENT_READ_SECONDS"]="420"
+            client=c.spawn(cmd,dest/"launcher.log",client_env)
             try:
                 deadline=time.monotonic()+(7200 if n in (-2,-3) else 2700)
                 while client.poll() is None:

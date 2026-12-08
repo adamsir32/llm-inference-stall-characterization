@@ -16,6 +16,7 @@ for path,b64 in zip(figs,re.findall(r'data:image/png;base64,([^"]+)',html)):
     if base64.b64decode(b64)!=(root/path).read_bytes():raise ValueError(path)
 waves=pd.read_csv(tables/"waves.csv");req=pd.read_csv(tables/"requests.csv.gz");sess=pd.read_csv(tables/"sessions.csv.gz")
 assert waves.sessions.sum()==len(sess) and waves.calls.sum()==len(req)
+assert (waves.final_usage_calls<=waves.valid_calls).all() and waves.final_usage_calls.sum()==req.final_usage.sum()
 assert (waves.sessions<=waves.B).all() and (req.end>=req.arr).all()
 assert (waves.restored_candidates.fillna(0)<=waves.observed_candidates).all()
 for row in json.loads((root/"raw/catalog.json").read_text()):

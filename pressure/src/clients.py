@@ -42,14 +42,24 @@ for slot in range(args.count):
         os.dup2(log.fileno(), 1)
         os.dup2(log.fileno(), 2)
         try:
-            if args.target>=65536:
+            deadline_override=os.environ.get("PRESSURE_CLIENT_READ_SECONDS")
+            if args.target>=65536 or deadline_override:
+                read_seconds=int(deadline_override or 420)
                 send0=httpx.Client.send
-                def long_read(self,request,*a,**kw):
+                def update_read(request):
                     if str(request.url).startswith(os.environ["SERVICE_URL"]):
                         limits=request.extensions.setdefault("timeout",{})
-                        limits["read"]=420
+                        limits["read"]=read_seconds
+                def long_read(self,request,*a,**kw):
+                    update_read(request)
                     return send0(self,request,*a,**kw)
                 httpx.Client.send=long_read
+                if deadline_override:
+                    async_send0=httpx.AsyncClient.send
+                    async def long_async_read(self,request,*a,**kw):
+                        update_read(request)
+                        return await async_send0(self,request,*a,**kw)
+                    httpx.AsyncClient.send=long_async_read
             # A nonzero sentinel sends the session header on native-length requests too.
             sys.argv = ["agent.py", family, str((slot + args.rep) % 6), str(destination),
                         str(barrier), "--context", str(args.target or 1), "--wait-ms", str(args.wait_ms)]

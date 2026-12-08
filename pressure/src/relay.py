@@ -47,4 +47,6 @@ code=code.replace('    digest=hashlib.sha256()', '''    if body.get("stream") an
 code=code.replace('from aiohttp import ClientSession, web','from aiohttp import ClientSession, ClientTimeout, web').replace('ClientSession(auto_decompress=False)','ClientSession(auto_decompress=False, timeout=ClientTimeout(total=480))')
 if os.getenv("PRESSURE_WIDE_RELAY"):
     code=code.replace('ClientSession, ClientTimeout, web','ClientSession, ClientTimeout, TCPConnector, web').replace('auto_decompress=False, timeout=', 'auto_decompress=False, connector=TCPConnector(limit=512), timeout=')
+if os.getenv("PRESSURE_SHORT_KEEPALIVE"):
+    code=code.replace("TCPConnector(limit=512)","TCPConnector(limit=512, keepalive_timeout=0.75)")
 exec(compile(code,str(old),"exec"))

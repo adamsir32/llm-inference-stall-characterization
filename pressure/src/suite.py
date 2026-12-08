@@ -97,10 +97,23 @@ def cases(group):
             yield run,(rep,"hotcap",48,24,[(64,16384,0,0)],int(rep==3))
         if group=="controls":
             if rep==0:
+                # Retry the two waves lost to upstream disconnects in the third automatic-pool run.
+                # Each wave clears both caches. Keeping the source wave also preserves max_model_len.
+                failed=root/"raw/v2-auto-g56-c24-r2-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0"
+                if any(failed.glob("*/failure.json")) and not any(failed.glob("*/done.json")):
+                    yield run,(2,"auto",56,24,[(64,16384,0,0),(64,-1,0,0)],0,failed.name)
+                failed=root/"raw/v2-native-g48-c24-r3-o1-32x32768g0w0.64x16384g0w0"
+                if any(failed.glob("*/failure.json")) and not any(failed.glob("*/done.json")):
+                    yield run,(3,"native",48,24,[(64,16384,0,0)],1,failed.name)
                 yield run,(0,"early",24,12,[join],0)
             if rep<3:
                 yield run,(rep,"hostprofile",24,12,[(8,-2,0,0)],1)
                 yield run,(rep,"burstprofile",48,24,[(64,16384,0,0)],1)
+            # Rotate the original workflow, extended read timeout and soft GPU retention.
+            arms=("readnative","read420","ttlhigh")
+            k=rep%len(arms)
+            for mode in arms[k:]+arms[:k]:
+                yield run,(rep,mode,48,24,[(64,16384,0,0)],int(rep==3))
             yield run,(rep,"native",48,24,[(64,-4,0,0),(128,-4,6,0)],int(rep==3))
             yield run,(rep,"gpu",48,0,[(64,-4,0,0)],int(rep==3))
             settings=[("native",12,4,stress+[join]),("native",24,24,stress),("gpu",12,0,stress+[join]),

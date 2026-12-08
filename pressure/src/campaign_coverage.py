@@ -30,7 +30,7 @@ def coverage(root):
             for fn,args in suite_cases(name):
                 if fn.__name__=="standalone":
                     standalone.add(args[0]);continue
-                rep,mode,gpu,cpu,waves,observer=args
+                rep,mode,gpu,cpu,waves,observer=args[:6]
                 services.append((rep,mode,gpu,cpu,observer,waves))
         for rep,mode,gpu,cpu,observe,waves in services:
             for wave in waves:demand.add((rep,mode,gpu,cpu,int(observe),*wave))

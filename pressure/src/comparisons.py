@@ -7,6 +7,13 @@ def get(name):
     p=tables/name
     return pd.read_csv(p) if p.exists() else pd.DataFrame()
 
+def verified_sequences(requests):
+    signatures={}
+    for session,rows in requests.sort_values("arr").groupby("session"):
+        if rows.final_usage.eq(1).all() and rows[["input_sha","output_sha"]].notna().all().all():
+            signatures[session]=tuple(zip(rows.input_sha,rows.output_sha))
+    return signatures
+
 def match_outputs(a,b):
     """Pair every expected foreground slot, and all donors if both arms have donors."""
     shared_roles=set(a.role)&set(b.role)
@@ -112,6 +119,8 @@ def paired():
             for _,x in block.iterrows():
                 reference_gpu=48 if x["mode"]=="auto" else x.gpu
                 peers=block[(block["mode"]=="native")&(block.gpu==reference_gpu)]
+                if x["mode"]=="readnative":continue
+                if x["mode"] in ("read420","ttlhigh"):peers=block[(block["mode"]=="readnative")&(block.gpu==x.gpu)]
                 if peers.empty:continue
                 if reference_gpu==48:peers=peers[peers.cpu==24]
                 else:peers=peers[peers.cpu==4]
@@ -121,11 +130,12 @@ def paired():
                 def data(z):
                     return req[(req.run==z.run)&(req.B==b)&(req.N==n)&(req.gap==g)&(req.wait==w)].sort_values(["session","arr"])
                 a,c=data(x),data(y)
-                ids=[v for v in sorted(set(a.session)&set(c.session)) if list(zip(a[a.session==v].input_sha,a[a.session==v].output_sha))==list(zip(c[c.session==v].input_sha,c[c.session==v].output_sha))]
+                left,right=verified_sequences(a),verified_sequences(c)
+                ids=[v for v in left if left[v]==right.get(v)]
                 sx=sessions[(sessions.run==x.run)&(sessions.B==b)&(sessions.N==n)].set_index("session")
                 sy=sessions[(sessions.run==y.run)&(sessions.B==b)&(sessions.N==n)].set_index("session")
                 good=sorted(set(ids)&set(sx.index)&set(sy.index));diff=(sx.loc[good,"TCT_ms"]-sy.loc[good,"TCT_ms"]) if good else pd.Series(dtype=float)
-                wr.append(dict(rep=rep,B=b,N=n,gap=g,wait=w,observer=obs,mode=x["mode"],gpu=x.gpu,cpu=x.cpu,ref_gpu=y.gpu,ref_cpu=y.cpu,total=x.sessions,exact_sessions=len(good),matched_tct_delta_ms=diff.median(),matched_slower=int((diff>0).sum()),
+                wr.append(dict(rep=rep,B=b,N=n,gap=g,wait=w,observer=obs,mode=x["mode"],gpu=x.gpu,cpu=x.cpu,ref_mode=y["mode"],ref_gpu=y.gpu,ref_cpu=y.cpu,total=x.sessions,exact_sessions=len(good),matched_tct_delta_ms=diff.median(),matched_slower=int((diff>0).sum()),
                            wave_delta_s=x.wall_s-y.wall_s,goodput_delta=x.goodput180-y.goodput180,load_delta_GiB=x.load_GiB-y.load_GiB,store_delta_GiB=x.store_GiB-y.store_GiB))
     save("agent_pairs.csv",wr)
     observer_rows=[]
@@ -135,11 +145,11 @@ def paired():
             for _,b in normal.iterrows():
                 def signatures(w):
                     subset=req[(req.run==w.run)&(req.B==w.B)&(req.N==w.N)&(req.gap==w.gap)&(req.wait==w.wait)]
-                    return {s:tuple(zip(d.input_sha,d.output_sha)) for s,d in subset.sort_values("arr").groupby("session")}
+                    return verified_sequences(subset)
                 left,right=signatures(a),signatures(b)
                 exact=sum(left[s]==right.get(s) for s in left)
                 observer_rows.append(dict(zip(["mode","gpu","cpu","rep","B","N","gap","wait"],key))|
-                    dict(observed_run=a.run,normal_run=b.run,matched_sessions=exact,total_sessions=len(left),
+                    dict(observed_run=a.run,normal_run=b.run,matched_sessions=exact,total_sessions=a.sessions,
                          wall_change_pct=100*(a.wall_s/b.wall_s-1),observed_H2D=a.load_GiB,normal_H2D=b.load_GiB))
     save("observer_pairs.csv",observer_rows)
     if len(waves):

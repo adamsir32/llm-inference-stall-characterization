@@ -52,7 +52,9 @@ def delta(a,b,key):
     return y-(x if x is not None else 0)
 def uspan(p):
     spans=list(jsonl(p));sess=next((e for e in spans if e["kind"]=="session"),None)
-    return sess,[(e["start_ns"],e["end_ns"]) for e in spans if e["kind"]=="tool" and e.get("end_ns")]
+    names={e["event_id"]:e["name"] for e in spans if e.get("event_id")}
+    origins={e["request_id"]:(e.get("branch_id"),names.get(e.get("parent_id"))) for e in spans if e["kind"]=="llm" and e.get("request_id")}
+    return sess,[(e["start_ns"],e["end_ns"]) for e in spans if e["kind"]=="tool" and e.get("end_ns")],origins
 
 def isolated_bandwidths():
     # Highest repeat-median sustained rate across available isolated sizes for each direction.
@@ -120,7 +122,7 @@ def analyze(folder):
         if N in (-2,-3):continue
         track_timeline=(cfg["mode"]=="native" and cfg["observe"] and cfg["gpu"]==48 and cfg["cpu"]==24
                         and (cfg["rep"],B,N) in {(0,32,32768),(2,64,16384),(2,128,8192),(3,128,-4)})
-        sessions={};calls=[];tools={};source_tasks=[]
+        sessions={};calls=[];tools={};source_tasks=[];origins={}
         if N in (-1,-4):
             for p in wave.glob("source-*.json"):
                 z=get(p);name=z["session"];sessions[name]=(z["start"],z["end"],z.get("exact",False))
@@ -133,7 +135,8 @@ def analyze(folder):
                 if not dest.is_dir():continue
                 p=next((p for p in dest.rglob("events.jsonl") if "repo" not in p.parts),None)
                 if not p:continue
-                e,t=uspan(p)
+                e,t,requests=uspan(p)
+                origins.update(requests)
                 if e:sessions[dest.name]=(e["start_ns"],e["end_ns"],e.get("success"))
                 tools[dest.name]=t
             for q in reqs:
@@ -182,6 +185,7 @@ def analyze(folder):
                 idx=bisect.bisect_left(starts,end)
                 if idx<len(sequence):candidate_ids.add(sequence[idx]["rid"])
             covered=0;own=[];bodytimes=[]
+            seen_inputs={}
             for q in sequence:
                 r=q["rid"];events_r=byrid[r];lookup=[e for e in events_r if e["kind"]=="lookup" and e.get("external_tokens") is not None]
                 gpu=[e for e in events_r if e["kind"]=="gpu_hit"]
@@ -195,12 +199,21 @@ def analyze(folder):
                 itl=[(j[0]-i[0])/1e6 for i,j in zip(pubs,pubs[1:]) if j[1]==1]
                 own_j=by_job[r];own+= [(j["start"],j["admission"]) for j in own_j if j["admission"]]
                 peer_exposure=measure(clip([(q["start"],q["end"])],peer_bounds)) if events else None
+                previous=seen_inputs.get(q.get("prompt_sha"))
                 record=dict(**key,session=name,rid=r,arr=q["start"],end=q["end"],status=q.get("status"),prompt=prm,local=local,external=ext,fresh=fresh,
+                            final_usage=int(q.get("status")==200 and (q.get("usage") or {}).get("completion_tokens") is not None),
+                            earlier_same_input=int(previous is not None) if q.get("prompt_sha") else None,
+                            prior_same_rid=previous["rid"] if previous else None,
+                            prior_same_usage=previous["final_usage"] if previous else None,
+                            prior_same_gap_ms=(q["start"]-previous["end"])/1e6 if previous else None,
+                            prior_same_output=int(q.get("output_sha")==previous["output_sha"]) if previous else None,
+                            workflow_branch=origins.get(r,(None,None))[0],workflow_parent=origins.get(r,(None,None))[1],
                             relay_prep_ms=(q["start"]-q["ingress"])/1e6 if "ingress" in q else None,
                             peer_transfer_envelope_ms=peer_exposure/1e6 if peer_exposure is not None else None,
                             loaded=sum(j["bytes"] for j in own_j),jobs=len(own_j),ttft=ttft,itl_p95=pct(itl,.95),itl_samples=len(itl),
                             output_sha=q.get("output_sha"),input_sha=q.get("prompt_sha"),candidate=int(r in candidate_ids),return_observed=int(bool(lookup or gpu)))
                 real_requests.append(record);requestrows.append(record);bodytimes.append((q["start"],q["end"]))
+                if q.get("prompt_sha"):seen_inputs[q["prompt_sha"]]=record
                 if track_timeline:
                     timelines.append(dict(**key,session=name,kind="model",start=q["start"]-t0,end=q["end"]-t0))
             exposed=measure(clip(bodytimes,transfers+waiting))
@@ -237,7 +250,11 @@ def analyze(folder):
                 last_bin=(e["t"]-t0)//100_000_000
                 pools.append(dict(**key,seconds=(e["t"]-t0)/1e9,**pool_state))
         gate_events=[e for e in events if e["kind"]=="policy" and e.get("policy") in ("new_bytes","referenced_bytes") and t0<=e["t"]<t1]
+        leases=[e for e in events if e["kind"]=="policy" and e.get("policy") in ("ttl_grant","ttl_reclaim") and t0<=e["t"]<t1]
         row=dict(**key,sessions=len(sessions),calls=len(calls),valid_calls=sum(q.get("status")==200 for q in calls),wall_s=active_span,
+                 final_usage_calls=sum(q["final_usage"] for q in real_requests),
+                 ttl_granted_pages=sum(e["pages"] for e in leases if e["policy"]=="ttl_grant") if cfg["observe"] and cfg["mode"] in ("ttl","ttlhigh") else None,
+                 ttl_forced_reclaim_pages=sum(e["pages"] for e in leases if e["policy"]=="ttl_reclaim" and e.get("forced")) if cfg["observe"] and cfg["mode"] in ("ttl","ttlhigh") else None,
                  byte_gate_checks=len(gate_events) if gate_events else None,
                  byte_gate_deferrals=sum(not e["allowed"] for e in gate_events) if gate_events else None,
                  source_wrapped=sum(q["wrapped_exact"] for q in source_tasks) if source_tasks and all("wrapped_exact" in q for q in source_tasks) else None,

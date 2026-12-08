@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796765161.6622124,
+  "snapshot_unix": 1796767362.4857786,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -22,7 +22,7 @@
     },
     "source": {
       "waves_planned": 93,
-      "waves_accepted": 55,
+      "waves_accepted": 62,
       "standalone_planned": 2,
       "standalone_accepted": 2,
       "missing_waves": [
@@ -98,17 +98,6 @@
           56,
           24,
           0,
-          32,
-          32768,
-          0,
-          0
-        ],
-        [
-          2,
-          "auto",
-          56,
-          24,
-          0,
           64,
           -1,
           0,
@@ -133,61 +122,6 @@
           0,
           64,
           -4,
-          0,
-          0
-        ],
-        [
-          2,
-          "hot2",
-          48,
-          24,
-          0,
-          32,
-          32768,
-          0,
-          0
-        ],
-        [
-          2,
-          "hot2",
-          48,
-          24,
-          0,
-          64,
-          -1,
-          0,
-          0
-        ],
-        [
-          2,
-          "hot2",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          2,
-          "hot3",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          2,
-          "hotcap",
-          48,
-          24,
-          0,
-          64,
-          16384,
           0,
           0
         ],
@@ -373,17 +307,6 @@
           48,
           24,
           1,
-          32,
-          32768,
-          0,
-          0
-        ],
-        [
-          3,
-          "native",
-          48,
-          24,
-          1,
           64,
           -4,
           0,
@@ -449,7 +372,7 @@
       "iteration_finished": false
     },
     "controls": {
-      "waves_planned": 95,
+      "waves_planned": 97,
       "waves_accepted": 5,
       "standalone_planned": 0,
       "standalone_accepted": 0,
@@ -992,6 +915,28 @@
           16384,
           0,
           100
+        ],
+        [
+          2,
+          "auto",
+          56,
+          24,
+          0,
+          64,
+          -1,
+          0,
+          0
+        ],
+        [
+          2,
+          "auto",
+          56,
+          24,
+          0,
+          64,
+          16384,
+          0,
+          0
         ],
         [
           2,
@@ -1966,7 +1911,9 @@
     }
   },
   "failed_series_without_completed_attempt": [
-    "v2-native-g48-c24-r0-o1-16x0g0w0.16x8192g8w0.32x32768g0w0.64x16384g0w0.128x8192g4w0.16x65536g0w0"
+    "v2-auto-g56-c24-r2-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0",
+    "v2-native-g48-c24-r0-o1-16x0g0w0.16x8192g8w0.32x32768g0w0.64x16384g0w0.128x8192g4w0.16x65536g0w0",
+    "v2-native-g48-c24-r3-o1-32x32768g0w0.64x16384g0w0"
   ],
   "coordinator_finished": false
 }

@@ -65,11 +65,14 @@ shapes=w[w.model_batches.notna()].groupby(["B","N"],as_index=False).agg(r=("run"
 normal=w[(w["mode"]=="native")&(w.gpu==48)&(w.cpu==24)&(w.N>=0)&(w.observer==0)]
 normal=normal.groupby(["B","N"],as_index=False).agg(n=("run","nunique"),passed=("passed","sum"),sessions=("sessions","sum"),ttft=("ttft_p95_ms","median"),itl=("itl_request_p95_median_ms","median"),itl_n=("itl_requests","sum"),throughput=("output_tok_s","median"),goodput=("goodput180","median"))
 section("1　扩大并发后真实发生了多少搬运",md(base,cols),
+    md(w[(w["mode"]=="native")&(w.gpu==48)&(w.cpu==24)&(w.N>=0)&(w.observer==0)].groupby(["B","N"],as_index=False).agg(calls=("calls","sum"),http200=("valid_calls","sum"),usage=("final_usage_calls","sum")),{"B":"并发","N":"目标 token","calls":"已关联尝试","http200":"收到 HTTP 200 响应头","usage":"记录最终 token 用量"}),
+    "高并发时客户端可能提前断开。整波搬运与引擎计数包含这些尝试产生的工作；逐会话 TCT 配对要求两侧每次请求均有最终 token 用量，且全部输入与输出摘要逐次一致。任务通过率以工作流评分为准。",
     "N 为 0 表示历史工作流原始提示，其他非负目标是取自冻结语料的参考文档扩充。该实验改变每个独立会话看到的材料，输入和模型决定后续分支、工具及调用数。相同的名义并发乘积仍会形成不同的实际工作集。首个加载计数器惰性建立；缺少计数器时显示空值，具备完整引擎观察的无加载由逐请求 job 核实。",
     fig("traffic","左为整波两个方向的搬运量，右为等待请求引用的页与分配器新取出的页。"),link("process_intervals.csv","各工况进程间区间")+" · "+link("waves.csv","每次波次和指标分母"),
     ("观测扰动按同种模型、同任务编号、同并发和独立重启比较。闭环分支可能发生变化，配对表另列全部输入与输出摘要逐次相同的会话数。整波耗时差混合了插桩开销与轨迹差异。"+link("observer_pairs.csv","插桩与正常进程配对")) if len(obs) else "",
     "正常服务的流式性能和语义验收如下。TTFT 取波内请求 p95 再跨进程取中位，ITL 取请求内 p95 再按请求和进程逐级取中位。源客户端使用非流式响应时只进入任务完成时间和成功率。",
     md(normal,{"B":"并发","N":"目标 token","n":"进程","passed":"验收通过","sessions":"任务数","ttft":"TTFT p95 ms","itl":"请求 p95 ITL 中位 ms","itl_n":"有 ITL 的请求","throughput":"输出 token/s","goodput":"180 s SLO 成功任务/s"}),
+    md(w[w["mode"].isin(["readnative","read420","ttlhigh"])].sort_values(["observer","rep","mode"]),{"mode":"读取或保留策略","rep":"种子","observer":"引擎观测","calls":"尝试","final_usage_calls":"有最终用量","passed":"任务通过","wall_s":"整波 s","load_GiB":"H2D GiB","store_GiB":"D2H GiB","ttl_granted_pages":"TTL 累计保留页次","ttl_forced_reclaim_pages":"提前归还页次"}) if w["mode"].isin(["readnative","read420","ttlhigh"]).any() else "",
     md(shapes,{"B":"客户端 Agent","N":"目标 token","r":"观测进程","running":"引擎运行峰值","waiting":"主等待队列峰值","live":"模型实际请求峰值","padded":"填充后请求峰值","tokens":"填充后 token 峰值"}) if len(shapes) else "早期波次记录调度器每步的有效请求数。Worker 的实际输入和 CUDA Graph 填充维度只在新增 InputBatch 观测中登记。")
 if not r.empty:
     observed=r[(r.observer==1)&(r["mode"]=="native")&(r.gpu==48)&(r.cpu==24)&(r.N>=0)].copy()
@@ -79,6 +82,10 @@ if not r.empty:
     identities=["run","B","N","gap","wait","session"]
     outcomes=read("sessions.csv.gz")[identities+["success"]]
     counted=observed.merge(outcomes,on=identities,validate="many_to_one")
+    loads_by_delivery=counted[(counted.B==64)&(counted.N==16384)&(counted.jobs>0)].groupby(["final_usage","earlier_same_input"],as_index=False).agg(requests=("rid","size"),jobs=("jobs","sum"),gib=("loaded",lambda x:x.sum()/2**30))
+    repeats=counted[(counted.B==64)&(counted.N==16384)&(counted.jobs>0)&(counted.earlier_same_input==1)].copy()
+    repeats["previous_finished"]=repeats.prior_same_gap_ms>=0
+    repeated=repeats.groupby(["prior_same_usage","previous_finished","final_usage"],as_index=False).agg(requests=("rid","size"),gib=("loaded",lambda x:x.sum()/2**30),gap_ms=("prior_same_gap_ms","median"),different=("prior_same_output",lambda x:(x==0).sum()))
     counted["family"]=counted.session.str.split("-").str[0]
     counted["passed_session"]=counted.success==True
     counted["owner"]=counted["run"]+"/"+counted.session+"/"+counted.B.astype(str)+"/"+counted.N.astype(str)
@@ -90,6 +97,10 @@ if not r.empty:
     ordered=ordering[(ordering["mode"]=="native")&(ordering.gpu==48)&(ordering.cpu==24)&(ordering.N>=0)] if len(ordering) else ordering
     fragments=entry_sizes[(entry_sizes["mode"]=="native")&(entry_sizes.gpu==48)&(entry_sizes.cpu==24)&(entry_sizes.N>=0)] if len(entry_sizes) else entry_sizes
     section("2　恢复机会、突发和工作流依赖",md(freq,{"B":"并发","N":"目标 token","req":"请求","candidates":"可追踪工具返回候选","loads":"其中实际加载","all_jobs":"全部请求的加载 job","GiB":"请求关联 H2D GiB"}),
+        md(loads_by_delivery,{"final_usage":"有最终 token 用量","earlier_same_input":"同会话前序出现同一输入","requests":"64×16K 恢复请求","jobs":"加载 job","gib":"H2D GiB"}) if len(loads_by_delivery) else "",
+        "输入摘要比较转发给模型的请求体。同一会话重复输入既可能由客户端重试产生，也可能来自工作流分支；摘要本身无法指认原因。最终用量来自响应末尾，表示观测到了模型输出的边界。",
+        md(repeated,{"prior_same_usage":"前次有最终用量","previous_finished":"前次代理已结束","final_usage":"本次有最终用量","requests":"相同输入恢复请求","gib":"H2D GiB","gap_ms":"与前次间隔中位 ms","different":"输出摘要不同"}) if len(repeated) else "",
+        "每个请求均配对本会话最近一次相同请求体。间隔从前一次代理结束到本次代理准备完请求体，负值表示交叠。只有两次均取得最终用量时，输出差异才可解释为不同的完整采样。请求级表含工作流分支、父事件和前一次请求 ID。",
         "候选指同一会话工具结束后的下一次物理请求。LATS 的并行分支会穿插请求，因此这个口径只建立时间邻接。所有加载另外按请求 ID 与连接器 job 关联。突发统计采用同一波次内相邻加载提交相距不超过 5 ms 的对数；设备同时在搬运的判据另见 CUPTI。GPU 命中、CPU 外部命中与剩余需要计算的 token 以初次准入为准。剩余 token 含首次计算，严格重新计算另查抢占和页重访。",
         md(burst,{"B":"并发","N":"材料 token","short":"间隔 ≤5 ms 对数","pairs":"相邻恢复对","remote":"同时等 KV 请求峰值","local":"GPU 命中 token 比例","external":"CPU 命中 token 比例","fresh":"剩余计算 token 比例"}),
         md(peers,{"B":"并发","N":"材料 token","n":"高归属覆盖进程","requests":"请求总数","exposed":"与其他会话搬运区间相交的请求"}) if len(peers) else "",
