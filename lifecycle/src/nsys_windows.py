@@ -1,5 +1,6 @@
 """Extract synchronized NVTX windows, actual GPU activities and available device-wide samples."""
 import argparse
+from bisect import bisect_left
 import csv
 import gzip
 import sqlite3
@@ -38,7 +39,9 @@ metrics="GPU_METRICS" in names and {"timestamp","metricId","value"}<=cols("GPU_M
 metric_names={}
 if metrics and "TARGET_INFO_GPU_METRICS" in names:
     for r in db.execute("select * from TARGET_INFO_GPU_METRICS"):
-        key=r["metricId"];metric_names[key]=r["metricName"] if "metricName" in r.keys() else str(key)
+        key=(r["typeId"],r["metricId"]);metric_names[key]=r["metricName"] if "metricName" in r.keys() else str(key)
+measurements=list(db.execute("select timestamp,typeId,metricId,value from GPU_METRICS order by timestamp")) if metrics else []
+times=[r[0] for r in measurements]
 for l,h,title in sorted(windows):
     co=[];sm=[];ops=[];copybytes=0;kstarts=[];kends=[]
     for table in ("CUPTI_ACTIVITY_KIND_KERNEL","CUPTI_ACTIVITY_KIND_MEMCPY"):
@@ -64,7 +67,7 @@ for l,h,title in sorted(windows):
     selected=both if ou and xfer else union(ou+xfer)
     if metrics:
         for start,end in selected:
-            for t,metric,val in db.execute("select timestamp,metricId,value from GPU_METRICS where timestamp>=? and timestamp<?",(start,end)):
-                samples.append(dict(range=title,t=t,metric=metric_names.get(metric,str(metric)),value=val))
+            for t,typ,metric,val in measurements[bisect_left(times,start):bisect_left(times,end)]:
+                samples.append(dict(range=title,t=t,metric=metric_names.get((typ,metric),str(metric)),value=val))
 save("nsys_windows.csv",summary);save("nsys_activity.csv.gz",events);save("nsys_samples.csv.gz",samples)
 print(len(windows),"ranges",len(events),"activities",len(samples),"hardware observations")

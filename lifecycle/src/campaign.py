@@ -69,7 +69,11 @@ def healthy(address):
     except OSError:return False
 def monitor(server,workers=()):
     if server.poll() is not None:raise RuntimeError("server exited "+str(server.returncode))
-    if foreign((server.pid,)):raise InterruptedError("foreign GPU process appeared")
+    others=foreign((server.pid,))
+    if others:
+        with (raw/"gpu_gate.jsonl").open("a") as f:
+            f.write(json.dumps(dict(unix=time.time(),other=others,phase="interrupted"))+"\n")
+        raise InterruptedError("foreign GPU process appeared")
 def agents(out,server,proxy,B,wait,rep,context=0):
     folder=out/(f"wave-{B}-wait{wait}"+(f"-ctx{context}" if context else ""))
     folder.mkdir()
@@ -102,7 +106,7 @@ def agents(out,server,proxy,B,wait,rep,context=0):
     finally:
         for p,d in procs:stop(p)
 
-def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False,contexts=()):
+def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False,contexts=(),writeback=False):
     series=raw/label
     series.mkdir(exist_ok=True)
     if any(series.glob("*/done.json")):return
@@ -114,11 +118,14 @@ def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False,contex
         "--max-num-batched-tokens","2048","--kv-cache-memory-bytes",str(cap*2**30),"--block-size","16",
         "--enable-request-id-headers","--generation-config","vllm","--compilation-config",
         '{"cudagraph_capture_sizes":[1,2,4,8,16,32,48]}']
-    if mode in ("native","budget"):
+    if mode in ("native","budget","canonical"):
         args+=["--kv-offloading-size","8","--kv-offloading-backend","native"]
     if mode=="budget":
         args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",
                   kv_connector_extra_config={"sync_load_budget_bytes":2**30}))]
+    if mode=="canonical":
+        args+=["--distributed-executor-backend","mp","--kv-transfer-config",json.dumps(dict(
+            kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config={"canonical_layout":True}))]
     ex={"PYTHONPATH":str(src)+":"+env.get("PYTHONPATH","")}
     if observe:ex["KV_EVENT_DIR"]=str(out)
     if healthy(url+"/health") or healthy(env["SERVICE_URL"]+"/health"):raise RuntimeError("test port occupied")
@@ -139,14 +146,18 @@ def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False,contex
         else:raise RuntimeError("proxy startup")
         for B in batches:
             from controlled import reset_cache
-            reset_cache(url,mode in ("native","budget"))
+            reset_cache(url,mode in ("native","budget","canonical"))
             for context in (contexts or [0]):
                 if context:reset_cache(url,mode in ("native","budget"))
                 agents(out,server,proxy,B,100 if delayed else 0,rep,context)
-        if controlled:
+        if controlled or writeback:
             from controlled import run as admission
             from batch_controls import run as vary_batch
             def controls():
+                if writeback:
+                    from mixed_io import run as exercise_writer
+                    exercise_writer(url,out,rep)
+                    return
                 admission(url,out,rep,rep==0 and cap>=8)
                 if label not in ("byte-check","cupti"):
                     vary_batch(url,out,rep)

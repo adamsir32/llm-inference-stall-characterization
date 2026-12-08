@@ -55,12 +55,11 @@ if retention:
     with gzip.open(tables/"tool_cache.csv.gz","wt",newline="") as f:
         w=csv.DictWriter(f,fieldnames=retention[0]);w.writeheader();w.writerows(retention)
 eligible=[k for k in groups if any(t["run"]==k[0] and t["wave"]==k[1] for t in retention)]
-if eligible:
-    case=sorted(eligible,key=lambda k:(len(groups[k])!=4,"native-36G" not in k[0],k))[0]
+def plot_wave(case,filename):
     rows=groups[case];t0=min(int(r["start"]) for r in rows);t1=max(int(r["end"]) for r in rows)
     def sec(t):return (int(t)-t0)/1e9
     ids={r["sid"]:i for i,r in enumerate(rows)}
-    plot,axes=plt.subplots(3,1,figsize=(11,7.5),sharex=True,gridspec_kw={"height_ratios":[2,1,1]})
+    plot,axes=plt.subplots(4,1,figsize=(11,8.6),sharex=True,gridspec_kw={"height_ratios":[1.8,1,1,1]})
     colors={"session":"#dbdad8","llm":"#28738c","tool":"#ce903b","async_restore":"#bd455b"}
     for kind,col in colors.items():
         used=False
@@ -70,14 +69,28 @@ if eligible:
             axes[0].barh(y+offset,sec(r["end"])-sec(r["start"]),left=sec(r["start"]),height=.34 if kind=="session" else .18,color=col,label=None if used else kind)
             used=True
     axes[0].set(yticks=list(ids.values()),yticklabels=[r["agent"]+" "+str(i+1) for i,r in enumerate(rows)])
-    axes[0].legend(ncol=4,fontsize=8);axes[0].set_title("Shared service | "+case[1])
+    axes[0].legend(ncol=4,fontsize=8);axes[0].set_title("Shared service | "+case[0].split("/")[0]+" | "+case[1])
+    members={key:r["sid"] for r in http if (r["run"],r["wave"])==case for key in r["engine_ids"].split("|") if key}
+    batches=[r for r in read("physical_batches") if r["run"]==case[0] and t0<=int(r["t"])<=t1]
+    for cat,col in (("prefill","#a05c39"),("decode","#356284")):
+        dots=[(sec(b["t"]),ids[members[k]]) for b in batches for k in json.loads(b[cat+"_json"]) if k in members]
+        if dots:axes[1].scatter(*zip(*dots),s=3,color=col,label=cat)
+    axes[1].set_ylabel("Batch admission");axes[1].set_yticks(list(ids.values()),[str(i+1) for i in ids.values()])
+    axes[1].legend(ncol=2,fontsize=8)
     pool=[r for r in read("pool") if r["run"]==case[0] and t0<=int(r["t"])<=t1]
     for kind,label in [("batch","GPU referenced"),("cpu_pool","CPU occupied")]:
         vals=[r for r in pool if r["pool"]==kind]
         # CPU chunk byte size follows configured byte budget / capacity; use fraction here.
-        if vals:axes[1].step([sec(r["t"]) for r in vals],[100*int(r["used"])/int(r["capacity"]) for r in vals],where="post",label=label)
-    axes[1].set_ylabel("% of pool");axes[1].legend()
+        if vals:axes[2].step([sec(r["t"]) for r in vals],[100*int(r["used"])/int(r["capacity"]) for r in vals],where="post",label=label)
+    axes[2].set_ylabel("% of pool");axes[2].legend()
     vals=[r for r in retention if (r["run"],r["wave"])==case]
-    axes[2].step([sec(r["t"]) for r in vals],[r["reachable_MiB"] for r in vals],where="post",color="#9b6230")
-    axes[2].set(ylabel="Tool-session cached MiB",xlabel="Seconds since first session start")
-    plot.tight_layout();plot.savefig(fig/"live_wave.png",dpi=170);plt.close(plot)
+    axes[3].step([sec(r["t"]) for r in vals],[r["reachable_MiB"] for r in vals],where="post",color="#9b6230")
+    axes[3].set(ylabel="Tool-session cached MiB",xlabel="Seconds since first session start")
+    plot.tight_layout();plot.savefig(fig/filename,dpi=170);plt.close(plot)
+if eligible:
+    baseline=min(eligible,key=lambda k:(len(groups[k])!=4,"native-36G" not in k[0],k))
+    plot_wave(baseline,"live_wave.png")
+    restores=[k for k in eligible if any(int(r["returns_with_load"]) for r in groups[k])]
+    if restores:
+        loaded=min(restores,key=lambda k:(len(groups[k])!=8,-sum(int(r["returns_with_load"]) for r in groups[k]),k))
+        plot_wave(loaded,"live_restore_wave.png")

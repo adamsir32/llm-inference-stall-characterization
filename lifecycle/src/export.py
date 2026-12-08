@@ -47,9 +47,9 @@ for path in sorted(src.rglob("*")):
     elif name=="gpu_gate.jsonl":
         with path.open() as f,to.open("w") as out:
             for line in f:
-                r=json.loads(line);out.write(json.dumps({"unix":r["unix"],"foreign_process_count":len(r["other"])})+"\n")
+                r=json.loads(line);out.write(json.dumps({"unix":r["unix"],"foreign_process_count":len(r["other"]),"phase":r.get("phase","before_run")})+"\n")
     elif name=="version.txt":
-        lines=path.read_text().splitlines()
+        lines=[line for line in path.read_text().splitlines() if not line.startswith(("-rwx","total "))]
         to.write_text("\n".join(line.replace(line.split()[-1],Path(line.split()[-1]).name) if "/" in line and line.split() else line for line in lines)+"\n")
     elif name=="failures.jsonl":
         with path.open() as f,to.open("w") as out:

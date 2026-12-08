@@ -6,6 +6,7 @@
 cd ~/zzy/experiments/agent_kv_lifecycle_20261208
 bash src/build.sh
 python3 src/run_suite.py
+python3 src/extra_profiles.py
 ```
 
 启动器按进程组串行运行。检测到外部计算进程时等待 1800 秒；运行时复查，在外部进程出现时停止本轮自己的负载。每个条件和尝试有独立目录。成功条件有 `done.json`，失败保留 stdout、stderr 和错误记录。框架日志含私有路径，公开时只选取本实验的测量字段。
@@ -34,13 +35,29 @@ python src/lifecycle_plot.py --raw raw
 python src/analyze_micro.py --raw raw
 python src/live_cupti.py --raw raw
 python src/diagnostics.py
+python src/request_effects.py
+python src/stages.py
 python src/live_report.py
+python src/interpret.py
+python src/additional_results.py
+python src/profile_report.py
+python src/decision.py
 python src/render.py
+python src/validate.py
 ```
 
 仓库内 `raw/history` 已保存用于本次分析的会话元数据、事件时间戳、算子表以及输入源文件 SHA-256，复算历史表可从第二条命令开始。历史准入负载保存在同一提交的 `../phase2`。绘图需要 NumPy 和 Matplotlib，HTML 构建需要支持 table 插件的 Mistune。
 
 新实验原始记录按实际使用的组件提供如下。服务完成一次请求后记录 SSE 分片或非流式结果摘要，非流式响应缺少用户可见首 token 时间。每个 `engine-*.jsonl` 对应一个进程。调度、worker、客户端使用同一台机器的单调时钟。CUDA Event 提供设备区间长度，精确的 H2D 起止需要单独的 CUPTI 轨迹。单纯的调度返回时刻不能充当 Attention 开始时刻。硬件内部 DMA 描述符数量未知。
+
+公开测量以每种服务或微基准条件一个归档保存在 `raw/suites/`。解包时逐文件比对 `raw/manifest.json` 中的 SHA-256。未脱敏的服务日志和完整 Nsight 二进制在服务器对应条件的原始目录。保留所有尝试，分析只纳入有完成标记的数据。手工禁用现代服务优化会改变该基线。
+
+长上下文条件把冻结 HotpotQA 材料放入真实 Agent 的首条用户消息。首次校准到目标 token 数，后续工具步骤复用该段。用引擎实收 token 数检查范围。物理布局对照固定逻辑页、页置换、KV 净荷和方向，对比逐层与跨层页。另以长提示写回会话、短延迟的第二次到达和独立 CUPTI 采集检查 H2D/D2H 重叠。NVTX 窗口内的 Nsight 时间线与无 profiler 测时分开。
+
+```bash
+nsys export --type sqlite --output private/profile.sqlite raw/<条件>/<尝试>/<轨迹>.nsys-rep
+python3 src/nsys_windows.py private/profile.sqlite raw/<条件>/<尝试>
+```
 
 在新的空目录复采 CPU 列表数据时，设置 `VLLM_PYTHON` 和 `WORKER_SOURCE` 分别指向现代环境的 Python 与其 `vllm/v1/kv_offload/cpu/gpu_worker.py`。脚本读取并编译装机版本中原样的 AST 函数，不导入 CUDA。每次启动一个新进程。
 

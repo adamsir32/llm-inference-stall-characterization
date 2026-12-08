@@ -98,6 +98,8 @@ for config in args.raw.glob("*/*/config.json"):
                 ret=bool(returns[rid]);known=bool(ids) and has_lookup
                 coverage+=int(ret and known);hits+=int(ret and bool(load_jobs))
                 chunks=r.get("chunks",[]);out_tokens=(r.get("usage") or {}).get("completion_tokens")
+                gaps=[(b[0]-a[0])/1e6 for a,b in zip(chunks,chunks[1:])]
+                itls=[(b[0]-a[0])/1e6 for a,b in zip(chunks,chunks[1:]) if a[1]==1 and b[1]==1]
                 tables["live_requests"].append(dict(run=tag,wave=wave.name,sid=sid,rid=rid,agent=sess["agent"],start=r["start"],end=r["end"],
                     branch=e.get("branch_id"),temporal_return=ret,
                     engine_arrival=min((x["t"] for key in ids for x in stages[key] if x["kind"]=="engine_arrival"),default=None),
@@ -105,7 +107,9 @@ for config in args.raw.glob("*/*/config.json"):
                     tool_end=max((x["end_ns"] for x in returns[rid]),default=None),
                     engine_ids="|".join(ids),source_observed=known,prompt_tokens=max((x["prompt"] for key in ids for x in stages[key] if x["kind"]=="gpu_hit"),default=None),local_tokens=max(local_hits,default=None),external_tokens=max(external,default=None),
                     restore_jobs=len(load_jobs) if known or load_jobs else None,ttft_ms=(chunks[0][0]-r["start"])/1e6 if chunks else None,
-                    first_content_only=bool(chunks),chunks=len(chunks),output_tokens=out_tokens,prompt_sha=r["prompt_sha"],output_sha=r["output_sha"]))
+                    first_content_only=bool(chunks),chunks=len(chunks),median_content_gap_ms=median(gaps) if gaps else None,
+                    exact_itl_samples=len(itls),median_exact_itl_ms=median(itls) if itls else None,
+                    output_tokens=out_tokens,prompt_sha=r["prompt_sha"],output_sha=r["output_sha"]))
             sessions[sid]=(sess,calls,tools,waiting)
             tables["live_sessions"].append(dict(run=tag,wave=wave.name,sid=sid,slot=f.relative_to(wave).parts[0],agent=sess["agent"],start=sess["start_ns"],end=sess["end_ns"],
                     tct_ms=(sess["end_ns"]-sess["start_ns"])/1e6,tool_events=len(tools),http_requests=len(served),temporal_returns=sum(bool(v) for v in returns.values()),

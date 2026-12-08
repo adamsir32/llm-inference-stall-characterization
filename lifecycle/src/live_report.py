@@ -44,6 +44,8 @@ if sessions:
     if (root/"figures/live_wave.png").exists():
         sections.append("![真实并发会话时间线及 KV 容量](figures/live_wave.png)\n\nGPU 引用中页数和 CPU 已分配 chunk 都除以各自池容量。底图按仍处于工具调用的会话，统计已释放、仍有有效缓存哈希且未观察到淘汰的去重 GPU 页。共享页只计一次；这表示可达的 cache 足迹，其中可能包括同时被其他请求使用的页。")
 jobs=read("jobs.csv.gz")
+if (root/"figures/live_restore_wave.png").exists():
+    sections.append("![实际发生 CPU 恢复的并发波次](figures/live_restore_wave.png)\n\n红色区间表示观测到的异步加载至准入等待。第二行按实际物理批次显示每个 Agent 的 prefill 和 decode 准入时刻。同一形状的点并不代表相同 kernel 时长。")
 if jobs:
     rows=[]
     for (direct,),v in group(jobs,["h2d"]).items():

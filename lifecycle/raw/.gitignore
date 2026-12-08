@@ -10,3 +10,6 @@
 /byte-check/
 /smoke/
 /reference-*/
+/writeback-*/
+/layout-*/
+/canonical-*/
