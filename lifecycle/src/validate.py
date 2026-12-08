@@ -28,6 +28,12 @@ for p in (root/"raw").glob("*/*/engine-*.jsonl"):
             if r["kind"]=="verify":
                 assert_(r["bytes"]>0 and r["host"]==r["device"],(p,r["job"]))
                 counts["native_KV_sampled_jobs"]+=1;counts["native_KV_sampled_bytes"]+=r["bytes"]
+for p in (root/"raw").glob("alignment-*/*/alignment.jsonl"):
+    for r in map(json.loads,p.open(encoding="utf8")):
+        req=r["request"]
+        digest=hashlib.sha256(str(req["tokens"]).encode()).hexdigest()
+        assert_(len(req["tokens"])==8 and digest==req["sha"]==r["prime_hash"],(p,r["length"],r["trial"]))
+        counts["verified_warm_boundary_requests"]+=1
 for pattern in ("dma-r*","prequeue-r*","layout-r*"):
     for p in (root/"raw").glob(pattern+"/*/stdout.csv"):
         if not (p.parent/"done.json").exists():continue

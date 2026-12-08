@@ -1,57 +1,86 @@
-{"unix": 1796730926.0134249, "foreign_process_count": 1, "phase": "before_run"}
-{"unix": 1796732727.0169647, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796732792.0172367, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796732801.2390037, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796732807.3990846, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796732838.8494403, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796732864.2059722, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796732953.3707752, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796732998.6121686, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796733053.4481478, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796733098.1595738, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796734930.3682296, "foreign_process_count": 2, "phase": "before_run"}
-{"unix": 1796736730.3802936, "foreign_process_count": 2, "phase": "before_run"}
-{"unix": 1796738530.3956392, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738586.897377, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738658.933661, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738706.7970068, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738744.5819814, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738809.6746206, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738874.7778184, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738884.0038083, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738890.0950024, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738919.4859521, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738952.6300385, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796738985.7831414, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739033.6770954, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739083.5713384, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739124.6654308, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739162.4519777, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739201.234053, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739259.5365012, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739317.8460555, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739371.8039896, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739427.7734125, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739436.9937177, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739443.1533544, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739472.565085, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739530.9626892, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739590.2290087, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739641.1519434, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739694.0820565, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739727.2262342, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739775.108817, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739820.9687376, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739856.1281462, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739897.3301742, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739935.1076949, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796739970.868004, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796740041.3962917, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796740105.4287226, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796740106.5301895, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796740122.5076303, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796740151.2598839, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796740238.998807, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796740309.1716347, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796740316.2942653, "foreign_process_count": 0, "phase": "before_run"}
-{"unix": 1796740391.0790434, "foreign_process_count": 1, "phase": "before_run"}
+{"unix": 1796730926.0134249, "detected_process_count": 1, "verified_exiting_own_workers": 0, "foreign_process_count": 1, "phase": "before_run"}
+{"unix": 1796732727.0169647, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796732792.0172367, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796732801.2390037, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796732807.3990846, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796732838.8494403, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796732864.2059722, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796732953.3707752, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796732998.6121686, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796733053.4481478, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796733098.1595738, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796734930.3682296, "detected_process_count": 2, "verified_exiting_own_workers": 0, "foreign_process_count": 2, "phase": "before_run"}
+{"unix": 1796736730.3802936, "detected_process_count": 2, "verified_exiting_own_workers": 0, "foreign_process_count": 2, "phase": "before_run"}
+{"unix": 1796738530.3956392, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738586.897377, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738658.933661, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738706.7970068, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738744.5819814, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738809.6746206, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738874.7778184, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738884.0038083, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738890.0950024, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738919.4859521, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738952.6300385, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796738985.7831414, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739033.6770954, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739083.5713384, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739124.6654308, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739162.4519777, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739201.234053, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739259.5365012, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739317.8460555, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739371.8039896, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739427.7734125, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739436.9937177, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739443.1533544, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739472.565085, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739530.9626892, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739590.2290087, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739641.1519434, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739694.0820565, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739727.2262342, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739775.108817, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739820.9687376, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739856.1281462, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739897.3301742, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739935.1076949, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796739970.868004, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796740041.3962917, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796740105.4287226, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796740106.5301895, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796740122.5076303, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796740151.2598839, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796740238.998807, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796740309.1716347, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796740316.2942653, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796740391.0790434, "detected_process_count": 1, "verified_exiting_own_workers": 1, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742191.0949647, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742311.8802526, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742347.046094, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742372.7784119, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742379.9691217, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742424.6839886, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742545.47234, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742580.6265635, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742607.343036, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742614.5317214, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742657.008989, "detected_process_count": 1, "verified_exiting_own_workers": 1, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796742961.4025931, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743068.1027908, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743103.2702806, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743130.0139983, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743139.1431754, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743421.6188626, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743476.231235, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743527.1632016, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743578.0839758, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743631.6382022, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743684.5027678, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743735.61462, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796743965.036953, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796744018.6621702, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796744071.179111, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796744128.5499153, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796744183.4224951, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}
+{"unix": 1796744237.0112398, "detected_process_count": 0, "verified_exiting_own_workers": 0, "foreign_process_count": 0, "phase": "before_run"}

@@ -19,3 +19,9 @@ native-8G-r2-obs1/1796739472565134392,prefill,composition-2-prefill-restore,rest
 native-8G-r2-obs1/1796739472565134392,mixed,composition-2-mixed-resident,resident,2,15,6
 native-8G-r2-obs1/1796739472565134392,prefill,composition-2-prefill-resident,resident,1,15,14
 native-8G-r2-obs1/1796739472565134392,mixed,composition-2-mixed-restore,restore,2,14,7
+writeback-8G-r0-obs1/1796742347046149211,writer_8k,io-0-16ms-resident,resident,1,7,0
+writeback-8G-r0-obs1/1796742347046149211,writer_8k,io-0-0ms-restore,restore,1,7,0
+writeback-8G-r0-obs1/1796742347046149211,writer_8k,io-0-16ms-restore,restore,1,7,0
+writeback-8G-r0-obs1/1796742347046149211,writer_8k,io-0-4ms-resident,resident,1,7,0
+writeback-8G-r0-obs1/1796742347046149211,writer_8k,io-0-0ms-resident,resident,1,7,0
+writeback-8G-r0-obs1/1796742347046149211,writer_8k,io-0-4ms-restore,restore,1,7,0

@@ -1,13 +1,14 @@
 {
-  "controlled_waves": 323,
-  "checked_generated_sequences": 3405,
+  "controlled_waves": 379,
+  "checked_generated_sequences": 3739,
   "native_KV_sampled_jobs": 12,
   "native_KV_sampled_bytes": 55296,
+  "verified_warm_boundary_requests": 351,
   "dma_verified_trials": 2970,
   "prequeue_verified_trials": 396,
-  "layout_verified_trials": 48,
-  "operator_verified_trials": 1092,
-  "uniquely_joined_real_agent_H2D_jobs": 35,
-  "byte_matched_CUPTI_H2D_jobs": 1,
-  "embedded_figures": 8
+  "layout_verified_trials": 144,
+  "operator_verified_trials": 1288,
+  "uniquely_joined_real_agent_H2D_jobs": 272,
+  "byte_matched_CUPTI_H2D_jobs": 2,
+  "embedded_figures": 9
 }

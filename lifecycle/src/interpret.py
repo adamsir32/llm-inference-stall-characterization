@@ -60,6 +60,11 @@ if ex:
         text.append("### 真实片段落在哪个工作区间\n\n"+table(["真实软件片段 KiB","条目数","实际 MiB","逐块在线 GB/s","主机速率×片段 GB/s","预入队设备 GB/s","批量 API GB/s","114 CTA 搬运 GB/s"],rows)+
         "\n\n受控实验固定总量，预入队对照的深度上限为 256 个条目。在线值、主机速率和设备执行来自独立测量。相近的在线和预入队吞吐、同时更高的主机生产能力，表明逐块路径的设备执行与粒度也能限制吞吐。异步重叠、计时口径和采样误差使公式适合用作瓶颈检验。真实服务用批量提交，细粒度单 API 的损失只构成替代路径的对照。[真实片段频数](tables/agent_fragment_sizes.csv) · [独立主机和设备对照](tables/producer_device.csv)")
 obs=read("instrumentation.csv")
+neighbors=read("natural_return_neighbors.csv")
+if neighbors:
+    shorter=sum(r["twofold_smaller"]=="True" for r in neighbors)
+    outstanding=sum(r["next_submit_before_previous_polled"]=="True" for r in neighbors)
+    text.append(f"同一真实波次内得到 {len(neighbors)} 对按提交时刻排序的相邻工具返回加载，其中 {shorter} 对后一个加载的字节数至多为前一个的一半，{outstanding} 对在前一加载被 worker 观察为完成之前提交。受控长短恢复的到达密度与真实频率分别解释。主机尚未轮询到完成不能直接证明设备仍在传输。[逐次相邻到达](tables/natural_return_neighbors.csv)")
 if obs:
     vs=[float(r["delta_pct"]) for r in obs]
     text.append(f"### 插桩扰动\n\n同一配置、任务编号、工具等待和并发数下，按工作流分别对独立服务的会话 TCT 中位数配对。共 {len(vs)} 对，插桩相对变化的中位数为 {median(vs):+.2f}%，范围为 {min(vs):+.2f}% 到 {max(vs):+.2f}%。该范围也包含模型输出分支和系统波动。正常性能结论使用无引擎插桩配对。[各组扰动](tables/instrumentation.csv)")
@@ -80,6 +85,14 @@ if ops:
                          form(stat("h2d","copy_slowdown_pct"),1),form(stat("h2d","overlap_pct"),1),form(stat("h2d","delta_op_us"),2)])
     text.append("### 共置时算子和搬运双方的代价\n\n"+table(["算子","H2D Δ%","D2H Δ%","SM 8 CTA H2D Δ%","SM 114 CTA H2D Δ%","H2D 搬运自身 Δ%","算子与 H2D 重叠 %","每次算子 H2D Δ µs"],rows)+
         "\n\n同一权重、输入、输出及 Graph 配置，计算和 256 MiB 拷贝分别设单独运行对照。百分比须结合绝对微秒解读，极短 kernel 的百分比可很大。候选低干扰窗口需要同时检查算子代价、搬运进度和共享服务的尾延迟。旧 NCU 单独重放的 L2/HBM/SM 数值保留在历史表中。[全部方向、大小和区间](tables/operator_interference.csv) · [历史独立硬件计数](../study/tables/counter_instances.csv)")
+    direct=[r for r in ops if r["metric"]=="op_slowdown_pct" and r["mode"]=="h2d"]
+    eligible=[r for r in direct if med([z for z in ops if z["op"]==r["op"] and z["mode"]=="h2d" and z["metric"]=="overlap_pct"],"median")>=80]
+    if eligible:
+        best=min(eligible,key=lambda r:float(r["median"]))
+        same=[r for r in ops if r["op"]==best["op"] and r["mode"]=="h2d"]
+        cp=med([r for r in same if r["metric"]=="copy_slowdown_pct"],"median")
+        us=med([r for r in same if r["metric"]=="delta_op_us"],"median")
+        text.append(f"在连续 H2D 与算子活动重叠达到 80% 的条件中，受测算子相对减速最低的是 {best['op']}，中位 +{float(best['median']):.2f}%（每次 +{us:.2f} µs），复制方为 {cp:+.2f}%。这给出了安排搬运的候选窗口；部署价值取决于这种形状在真实执行流中的占比，以及等待该窗口是否推迟恢复请求。")
 doc=root/"REPORT.md";marker="<!-- measured-interpretation -->"
 data=doc.read_text(encoding="utf8").split(marker)[0].rstrip()
 doc.write_text(data+"\n\n"+marker+"\n\n"+"\n\n".join(text)+"\n",encoding="utf8")

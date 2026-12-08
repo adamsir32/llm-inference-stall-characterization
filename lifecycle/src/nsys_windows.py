@@ -73,7 +73,9 @@ for l,h,title in sorted(windows):
               sm_copy_union_ns=elapsed(su),model_kernels=len(ops),model_union_ns=elapsed(ou),model_xfer_overlap_ns=elapsed(both),
               kernel_idle_gap_median_ns=median(gaps) if gaps else None,kernel_idle_gap_max_ns=max(gaps,default=None),
               kernel_or_graph_launch_api_records=len(launch_times),api_start_gap_median_ns=median(api_gaps) if api_gaps else None))
-    selected=both if ou and xfer else union(ou+xfer)
+    fields=title.split("/")
+    paired_window=fields[0]=="kv-op" and fields[2]!="alone" and fields[-1]=="0"
+    selected=both if paired_window else union(ou+xfer)
     if metrics:
         for start,end in selected:
             for t,typ,metric,val in measurements[bisect_left(times,start):bisect_left(times,end)]:

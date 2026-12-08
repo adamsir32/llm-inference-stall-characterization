@@ -21,11 +21,6 @@ def groups(rows,keys):
     bins=defaultdict(list)
     for r in rows:bins[tuple(r[k] for k in keys)].append(r)
     return bins
-def quant(values,q):
-    values=sorted(values)
-    if not values:return None
-    pos=(len(values)-1)*q;i=int(pos)
-    return values[i]+(values[math.ceil(pos)]-values[i])*(pos-i)
 def delta(a,b):
     if a and b:return (int(b)-int(a))/1e6
 def bounds(vals):
@@ -37,7 +32,6 @@ def setting(run):
 def obs(run):
     return re.match(r"native-\d+G-r\d+-obs1/",run)
 sessions=read("live_sessions");requests=read("live_requests");jobs=read("jobs");frag=read("fragments")
-jobmap={(j["run"],j["rid"]):j for j in jobs if j["h2d"]=="True"}
 byid=defaultdict(list)
 for j in jobs:
     if j["h2d"]=="True":byid[j["run"],j["rid"]].append(j)
@@ -45,7 +39,7 @@ perjob=defaultdict(list)
 for f in frag:perjob[f["run"],f["job"]].append(f)
 full=[];fs=Counter()
 for req in requests:
-    if not obs(req["run"]):continue
+    if not (obs(req["run"]) or req["run"].startswith("reference-")):continue
     for rid in req["engine_ids"].split("|"):
         for j in byid[req["run"],rid]:
             kept=req["temporal_return"]=="True"
@@ -57,7 +51,7 @@ for req in requests:
                  cpu_load_tokens=req["external_tokens"],gpu_hit_tokens=req["local_tokens"],bytes=int(j["bytes"]),
                  entries=int(j["entries"]),prep_ms=int(j["prep_ns"])/1e6,prep_thread_ms=int(j["prep_thread_ns"])/1e6,
                  submit_ms=delta(j["submit_start"],j["submit_end"]),submit_thread_ms=float(j["submit_thread_ns"] or 0)/1e6,
-                 submit_start=j["submit_start"],gpu_event_ms=j["event_ms"],poll_to_worker_ms=delta(j["poll_t"],j["worker_notice"]),
+                 submit_start=j["submit_start"],worker_polled_ns=j["poll_t"],gpu_event_ms=j["event_ms"],poll_to_worker_ms=delta(j["poll_t"],j["worker_notice"]),
                  worker_to_scheduler_ms=delta(j["worker_notice"],j["scheduler_notice"]),
                  scheduler_to_batch_ms=delta(j["scheduler_notice"],j["following_admission"]),first_content_ms=req["ttft_ms"],
                  worker_ok=j["ok"]))
@@ -89,6 +83,15 @@ for (run,wave),v in groups(sessions,["run","wave"]).items():
           union_async_wait_ms=sum(float(x["async_worker_to_admit_union_ms"]) for x in v),total_session_ms=sum(float(x["tct_ms"]) for x in v),
           success=sum(s["success"]=="True" for s in v)))
 save("agent_wave_exposure",roll)
+adjacent=[]
+for (run,wave),items in jobs_by.items():
+    ordered=sorted((j for j in items if j["temporal_return"]),key=lambda j:int(j["submit_start"]))
+    for left,right in zip(ordered,ordered[1:]):
+        a,b=int(left["bytes"]),int(right["bytes"])
+        adjacent.append(dict(setting=left["setting"],run=run,wave=wave,previous_job=left["job"],next_job=right["job"],
+            previous_MiB=a/2**20,next_MiB=b/2**20,submit_gap_ms=(int(right["submit_start"])-int(left["submit_start"]))/1e6,
+            twofold_smaller=b*2<=a,next_submit_before_previous_polled=int(right["submit_start"])<int(left["worker_polled_ns"]) if left["worker_polled_ns"] else None))
+save("natural_return_neighbors",adjacent)
 # Compare the same client workloads across sibling independent server starts.
 byshape=defaultdict(lambda:defaultdict(list))
 for s in sessions:

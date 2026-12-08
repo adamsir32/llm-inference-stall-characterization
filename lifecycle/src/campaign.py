@@ -53,13 +53,33 @@ def free_gpu():
         if not others:return
         time.sleep(1800)
 
-def stop(p):
+def stop(p,wait_workers=False):
+    # Multiprocess workers can retain CUDA contexts briefly after the API parent exits.
+    # Capture its descendants' birth times before stopping the server, protecting PID reuse.
+    identities={}
+    if wait_workers:
+        stack=[p.pid]
+        while stack:
+            parent=stack.pop()
+            try:children=Path(f"/proc/{parent}/task/{parent}/children").read_text().split()
+            except FileNotFoundError:continue
+            for child in map(int,children):
+                try:fields=Path(f"/proc/{child}/stat").read_text().rsplit(")",1)[1].split()
+                except FileNotFoundError:continue
+                identities[child]=fields[19];stack.append(child)
     if p.poll() is None:
         os.killpg(p.pid,signal.SIGTERM)
         try:p.wait(timeout=25)
         except sp.TimeoutExpired:
             os.killpg(p.pid,signal.SIGKILL)
             p.wait()
+    deadline=time.monotonic()+30
+    while identities and time.monotonic()<deadline:
+        for child,birth in list(identities.items()):
+            try:fields=Path(f"/proc/{child}/stat").read_text().rsplit(")",1)[1].split()
+            except FileNotFoundError:fields=[]
+            if not fields or fields[0]=="Z" or fields[19]!=birth:identities.pop(child)
+        if identities:time.sleep(.25)
 def spawn(cmd,log,extra=None):
     with log.open("x") as f:
         return sp.Popen(list(map(str,cmd)),stdout=f,stderr=sp.STDOUT,env=dict(env,**(extra or {})),start_new_session=True)
@@ -106,7 +126,7 @@ def agents(out,server,proxy,B,wait,rep,context=0):
     finally:
         for p,d in procs:stop(p)
 
-def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False,contexts=(),writeback=False):
+def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False,contexts=(),writeback=False,alignment=False):
     series=raw/label
     series.mkdir(exist_ok=True)
     if any(series.glob("*/done.json")):return
@@ -150,10 +170,14 @@ def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False,contex
             for context in (contexts or [0]):
                 if context:reset_cache(url,mode in ("native","budget"))
                 agents(out,server,proxy,B,100 if delayed else 0,rep,context)
-        if controlled or writeback:
+        if controlled or writeback or alignment:
             from controlled import run as admission
             from batch_controls import run as vary_batch
             def controls():
+                if alignment:
+                    from alignment import run as check_alignment
+                    check_alignment(url,out,rep,mode)
+                    return
                 if writeback:
                     from mixed_io import run as exercise_writer
                     exercise_writer(url,out,rep)
@@ -173,7 +197,7 @@ def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False,contex
         (out/"done.json").write_text(json.dumps(dict(completed=time.time())))
     finally:
         if proxy:stop(proxy)
-        stop(server)
+        stop(server,wait_workers=True)
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()

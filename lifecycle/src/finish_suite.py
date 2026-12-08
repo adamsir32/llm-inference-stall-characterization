@@ -1,5 +1,4 @@
 """Continue the finite campaign after its first pass, preserving every completed condition."""
-import os
 from pathlib import Path
 import subprocess
 import sys

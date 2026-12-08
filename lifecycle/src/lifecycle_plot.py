@@ -17,6 +17,20 @@ def read(name):
     if not f.exists():return []
     with gzip.open(f,"rt",encoding="utf8") as data:return list(csv.DictReader(data))
 timeline=read("timeline");sessions=read("live_sessions");http=read("live_requests")
+pools=read("pool")
+sizes=defaultdict(set)
+for j in read("jobs"):
+    if int(j["cpu_chunks"]) and int(j["bytes"]):
+        sizes[j["run"]].add(int(j["bytes"])/int(j["cpu_chunks"]))
+for p in pools:
+    observed=sizes[p["run"]]
+    scale=2**21 if p["pool"]=="batch" else int(next(iter(observed))) if len(observed)==1 else None
+    p["unit_bytes"]=scale
+    p["used_bytes"]=int(p["used"])*scale if scale is not None else None
+    p["capacity_bytes"]=int(p["capacity"])*scale if scale is not None else None
+if pools:
+    with gzip.open(tables/"pool_bytes.csv.gz","wt",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=pools[0]);w.writeheader();w.writerows(pools)
 groups=defaultdict(list)
 for r in sessions:groups[r["run"],r["wave"]].append(r)
 retention=[]
@@ -77,12 +91,11 @@ def plot_wave(case,filename):
         if dots:axes[1].scatter(*zip(*dots),s=3,color=col,label=cat)
     axes[1].set_ylabel("Batch admission");axes[1].set_yticks(list(ids.values()),[str(i+1) for i in ids.values()])
     axes[1].legend(ncol=2,fontsize=8)
-    pool=[r for r in read("pool") if r["run"]==case[0] and t0<=int(r["t"])<=t1]
+    pool=[r for r in pools if r["run"]==case[0] and t0<=int(r["t"])<=t1 and r["used_bytes"] is not None]
     for kind,label in [("batch","GPU referenced"),("cpu_pool","CPU occupied")]:
         vals=[r for r in pool if r["pool"]==kind]
-        # CPU chunk byte size follows configured byte budget / capacity; use fraction here.
-        if vals:axes[2].step([sec(r["t"]) for r in vals],[100*int(r["used"])/int(r["capacity"]) for r in vals],where="post",label=label)
-    axes[2].set_ylabel("% of pool");axes[2].legend()
+        if vals:axes[2].step([sec(r["t"]) for r in vals],[r["used_bytes"]/2**30 for r in vals],where="post",label=label)
+    axes[2].set_ylabel("KV in use (GiB)");axes[2].legend()
     vals=[r for r in retention if (r["run"],r["wave"])==case]
     axes[3].step([sec(r["t"]) for r in vals],[r["reachable_MiB"] for r in vals],where="post",color="#9b6230")
     axes[3].set(ylabel="Tool-session cached MiB",xlabel="Seconds since first session start")

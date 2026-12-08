@@ -53,6 +53,8 @@ if samples:
             display.append([op,mode,min(int(r["samples"]) for r in v),*[sample(name) for name in ("SM Active [Throughput %]","DRAM Read Bandwidth [Throughput %]","DRAM Write Bandwidth [Throughput %]","PCIe RX Throughput [Throughput %]")]])
     if display:sections.append("### 实际并行区间的设备级硬件采样\n\n"+tab(["算子","搬运模式","单窗口最少样本","SM active %","DRAM read %","DRAM write %","PCIe RX %"],display)+
         "\n\n数据来自标注窗口内模型 kernel 与搬运确实重叠的采样点；独立条件取模型活动区间。数值使用工具提供的吞吐百分比。少量采样点难以代表短 kernel 的稳态，无法按单个算子精确拆分共享流量。[已暴露的指标与样本数](tables/sampled_gpu_metrics.csv)")
+    if display and not any("L2" in r["metric"] for r in samples if r["family"]=="operators"):
+        sections.append("本次并行采样的硬件指标集没有 L2 事务计数。L2 的直接读数限于历史独立算子重放，因此未给出共置损失中归属于 L2 的百分比。")
 canonical={}
 for pat in ("canonical-8G-r*","native-8G-r*"):
     for p in raw.glob(pat+"/*/controlled.jsonl"):
@@ -137,6 +139,16 @@ if stagger:
                 fmt(med(v,"restored_ttft_ms")),fmt(med(v,"ttft_delta_ms"))])
     sections.append("### 长恢复后到达的短请求\n\n"+tab(["策略","请求","正确配对","实测到达相对释放 ms","驻留 TTFT ms","恢复 TTFT ms","配对 Δ ms"],vals)+
         "\n\n短请求的目标到达偏移为 4 ms。逐个 donor 核对输出和波次恢复增量。队列、批次边界与模型执行同时变化，TTFT 差值不等于 Copy Engine 排队时间。[逐请求对照](tables/controlled_request_effects.csv.gz)")
+    short_alone={r["run"]:r for r in requests if r["role"]=="donors" and r["B"]=="8" and r["background"]=="decode" and json.loads(r["config"])==[[1024,0]] and r["exact_bytes"]=="True" and r["equal_output"]=="True"}
+    effects=[]
+    for short in stagger:
+        if short["index"]!="1" or short["run"] not in short_alone:continue
+        alone=short_alone[short["run"]]
+        effects.append(dict(run=short["run"],policy=short["run"].split("-")[0],short_with_long_delta_ms=short["ttft_delta_ms"],
+                      short_alone_delta_ms=alone["ttft_delta_ms"],increment_ms=float(short["ttft_delta_ms"])-float(alone["ttft_delta_ms"])))
+    emit("short_under_long.csv",effects)
+    if effects:
+        sections.append("保持 8 条在线 decode，对同一服务另取单独到达的 128 MiB 恢复作对照。下表先在每种到达配置内扣除其 GPU 驻留 TTFT，再比较两者；长请求、到达相位和短提示的首个标识 token 一起改变。\n\n"+tab(["策略","进程","短恢复独立增量 ms","短恢复跟随长恢复增量 ms","差中差 ms"],[[p,len(v),fmt(med(v,"short_alone_delta_ms")),fmt(med(v,"short_with_long_delta_ms")),fmt(med(v,"increment_ms"))] for (p,),v in group(effects,["policy"]).items()])+"\n\n[逐进程差中差](tables/short_under_long.csv)")
 pol=read(tables/"budget_policy_effects.csv.gz")
 if pol:
     vals=[]
@@ -155,6 +167,15 @@ if contexts:
     sections.append("### 保留真实工具的长上下文扫描\n\n"+tab(["首请求目标 token","模型调用数","实际最短","实际中位","实际最长","H2D job"],rws)+
         "\n\n按会话槽位从冻结语料选取参考段落，首次请求校准后固定前缀，后续步骤保留真实工具结果和历史。原始提示已超过目标时保留原文。记录的是引擎实收长度，任务难度与自然短提示分别解释。")
 traces=read(tables/"live_cupti.csv")
+io=[r for r in read(tables/"directional_wave_bytes.csv.gz") if r["background"]=="writer_8k"]
+if io:
+    arms=[]
+    for (arm,),v in sorted(group(io,["arm"]).items()):
+        complete=[r for r in v if r["load_bytes"]!="" and r["store_bytes"]!=""]
+        if complete:arms.append([arm,len(complete),fmt(med(complete,"load_bytes")/2**20),fmt(med(complete,"store_bytes")/2**20),
+                                  sum(float(r["load_bytes"])>0 and float(r["store_bytes"])>0 for r in complete)])
+    sections.append("### 8K 写回与 1 GiB 恢复在同一波次发生\n\n"+tab(["路径","观测波次","H2D 中位 MiB","D2H 中位 MiB","两个方向均非零的波次"],arms)+
+        "\n\n从 writer 发布第 4 个 token 后，以 0、4、16 ms 偏移发起第二个请求。引擎累计计数覆盖整波；设备交集见下一表。额外的 CUPTI 窗口从目标 H2D job 启动，因此可能漏掉更早提交的写回。")
 if traces:
     vals=[]
     for r in traces:
@@ -163,6 +184,7 @@ if traces:
                      fmt(active/1e6),fmt(int(r["matched_bytes"])/span),fmt(int(r["compute_overlap_ns"])*100/active),fmt(int(r["concurrent_d2h_ns"])/1e6)])
     sections.append("### 本轮设备端关联与双向搬运\n\n"+tab(["服务","字节匹配","MiB","复制 API","H2D activity","H2D 并集 ms","GB/s","计算重叠 %","同时 D2H ms"],vals)+
         "\n\n使用同进程 CUPTI correlation ID 关联。D2H 交集只统计捕获窗口中确实出现的设备时间，不代表整波接收和写回总量。计数器增量与物理同时执行分别查阅。[物理活动与到达、通知、消费](tables/live_cupti.csv) · [按方向的累计字节增量](tables/directional_wave_bytes.csv.gz)")
+    if (root/"figures/live_restore_stages.png").exists():sections.append("![本轮共享服务中 1 GiB 恢复的端到端轨迹](figures/live_restore_stages.png)")
     stages=[]
     for r in traces:
         if not r.get("request_arrival_ns") or r["byte_match"]!="True":continue

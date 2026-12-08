@@ -42,7 +42,7 @@ if sessions:
     sections.append("## 本轮真实 Agent 观测\n\n"+tab(["服务条件","并发波次","会话","模型请求","工具返回候选","有来源记录","发生加载","所占比例","会话 TCT 中位数 ms"],counts)+
         "\n\n每个会话独立运行历史工作流。表中模型请求为关联到客户端代理的物理调用。比例的分母限于可关联到引擎查找的候选请求。低容量配置和显式复位分别标识。工作流失败仍进入时长统计。")
     if (root/"figures/live_wave.png").exists():
-        sections.append("![真实并发会话时间线及 KV 容量](figures/live_wave.png)\n\nGPU 引用中页数和 CPU 已分配 chunk 都除以各自池容量。底图按仍处于工具调用的会话，统计已释放、仍有有效缓存哈希且未观察到淘汰的去重 GPU 页。共享页只计一次；这表示可达的 cache 足迹，其中可能包括同时被其他请求使用的页。")
+        sections.append("![真实并发会话时间线及 KV 容量](figures/live_wave.png)\n\n容量曲线以 GiB 表示。GPU 按每页 2 MiB；CPU 用本次实际搬运字节数和 chunk 数核对换算因子。[逐时间点占用和容量](tables/pool_bytes.csv.gz)。底图按仍处于工具调用的会话，统计已释放、仍有有效缓存哈希且未观察到淘汰的去重 GPU 页。共享页只计一次；这表示可达的 cache 足迹，其中可能包括同时被其他请求使用的页。")
 jobs=read("jobs.csv.gz")
 if (root/"figures/live_restore_wave.png").exists():
     sections.append("![实际发生 CPU 恢复的并发波次](figures/live_restore_wave.png)\n\n红色区间表示观测到的异步加载至准入等待。第二行按实际物理批次显示每个 Agent 的 prefill 和 decode 准入时刻。同一形状的点并不代表相同 kernel 时长。")

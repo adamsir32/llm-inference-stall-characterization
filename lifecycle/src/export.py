@@ -3,6 +3,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import re
 from pathlib import Path
 import shutil
 
@@ -11,9 +12,16 @@ parser.add_argument("--completed",action="store_true")
 args=parser.parse_args()
 src=args.source.resolve();dst=args.destination.resolve();dst.mkdir(parents=True,exist_ok=False)
 allow={"requests.jsonl","controlled.jsonl","exit.json","operators.csv","stdout.csv","release","done.json","queue-exit.json","failures.jsonl",
-       "nsys_windows.csv","nsys_activity.csv.gz","nsys_samples.csv.gz"}
+       "nsys_windows.csv","nsys_activity.csv.gz","nsys_samples.csv.gz","alignment.jsonl"}
 span_fields=set("session_id event_id parent_id name kind agent phase task_id request_id branch_id start_ns end_ns thread_cpu_ns first_content_ns turn_id clock success status".split())
 manifest=[]
+worker_exits={}
+for done in src.glob("canonical-*/*/done.json"):
+    log=done.parent/"server.log"
+    if log.exists():
+        end=json.loads(done.read_text())["completed"]
+        for pid in re.findall(r"\((?:VllmWorker-[0-9]+|Worker) pid=([0-9]+)\)",log.read_text(errors="replace")):
+            worker_exits.setdefault(int(pid),[]).append(end)
 def digest(path):
     h=hashlib.sha256()
     with path.open("rb") as f:
@@ -47,7 +55,9 @@ for path in sorted(src.rglob("*")):
     elif name=="gpu_gate.jsonl":
         with path.open() as f,to.open("w") as out:
             for line in f:
-                r=json.loads(line);out.write(json.dumps({"unix":r["unix"],"foreign_process_count":len(r["other"]),"phase":r.get("phase","before_run")})+"\n")
+                r=json.loads(line)
+                own=sum(any(0<=r["unix"]-end<=90 for end in worker_exits.get(pid,[])) for pid in r["other"])
+                out.write(json.dumps({"unix":r["unix"],"detected_process_count":len(r["other"]),"verified_exiting_own_workers":own,"foreign_process_count":len(r["other"])-own,"phase":r.get("phase","before_run")})+"\n")
     elif name=="version.txt":
         lines=[line for line in path.read_text().splitlines() if not line.startswith(("-rwx","total "))]
         to.write_text("\n".join(line.replace(line.split()[-1],Path(line.split()[-1]).name) if "/" in line and line.split() else line for line in lines)+"\n")

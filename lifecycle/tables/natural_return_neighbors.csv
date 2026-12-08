@@ -1,0 +1,13 @@
+setting,run,wave,previous_job,next_job,previous_MiB,next_MiB,submit_gap_ms,twofold_smaller,next_submit_before_previous_polled
+native-1G,native-1G-r0-obs1/1796738658933707671,wave-8-wait100,68,78,14.0,12.0,369.511396,False,False
+native-1G,native-1G-r0-obs1/1796738658933707671,wave-8-wait100,78,81,12.0,22.0,304.495902,False,False
+native-1G,native-1G-r0-obs1/1796738658933707671,wave-8-wait100,81,89,22.0,12.0,1358.846892,False,False
+native-1G,native-1G-r2-obs1/1796739897330227866,wave-8-wait100,71,74,14.0,22.0,53.429449,False,False
+native-2G,native-2G-r0-obs1/1796732998612217989,wave-16-wait0,148,155,12.0,14.0,188.606884,False,False
+native-2G,native-2G-r0-obs1/1796732998612217989,wave-16-wait0,155,158,14.0,14.0,408.074572,False,False
+native-2G,native-2G-r1-obs1/1796738985783199682,wave-16-wait0,161,162,16.0,12.0,21.750222,False,True
+native-2G,native-2G-r1-obs1/1796738985783199682,wave-16-wait0,162,167,12.0,18.0,68.036663,False,False
+native-2G,native-2G-r1-obs1/1796738985783199682,wave-16-wait0,167,174,18.0,18.0,451.969124,False,False
+native-2G,native-2G-r1-obs1/1796738985783199682,wave-16-wait0,174,178,18.0,12.0,310.024821,False,False
+native-2G,native-2G-r1-obs1/1796738985783199682,wave-16-wait0,178,181,12.0,14.0,84.223481,False,False
+native-2G,native-2G-r2-obs1/1796739727226289262,wave-16-wait0,158,163,14.0,10.0,1415.007808,False,False

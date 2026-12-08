@@ -45,5 +45,7 @@ f+="| DMA 共享访存与 PCIe | 真实 1 GiB H2D 与计算重叠 97.4%，复制
 f+=f"| 完成通知和计算准入 | 同一真实请求 ID 上，通知至接收合计 {worker:.2f} ms。预算干预及其对同批请求的代价可复核。 | 建议立项为恢复准入与在线请求代价研究，固定轨迹上限和已有机制收益见上。 |\n"
 f+="| 批次组成变化 | 有驻留加入、恢复加入、只 decode、只拷贝及真实物理 prefill/decode 分类记录。 | 报告逐请求、整波和吞吐差值。不同步到达导致不同批次，单一新增计算的独立比例无充分证据。 |\n\n"
 f+="优先级依据包括事件频率、每次可干预的时间和受影响的其他请求。负收益和不同 token 输出的配对保留在原表中。分支、时间重叠和正常批次边界使各行的百分比不具有可加性。[逐阶段链条](tables/restore_stages.csv.gz) · [条件分母](tables/agent_wave_exposure.csv) · [全部恢复对照](tables/paired.csv.gz) · [逐请求尾部代价](tables/controlled_request_effects.csv.gz)\n"
+if (tables/"warm_boundary_trials.csv").exists() or any((root/"raw").glob("alignment-*/*/done.json")):
+    f+="\n另一个可独立立项的软件问题是本地与外部缓存对提示末页的命中规则。长上下文 LATS 中这一类恢复出现在分支重复请求上，工具返回计数会漏掉。相邻长度、GPU-only、具备真实模型输出的原生连接器对照及其时间上限见下一节。\n"
 doc=root/"REPORT.md";src=doc.read_text(encoding="utf8");marker="<!-- project-decision -->";src=src.split(marker)[0].rstrip()
 doc.write_text(src+"\n\n"+marker+"\n\n"+f,encoding="utf8")

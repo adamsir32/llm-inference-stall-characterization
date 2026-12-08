@@ -7,9 +7,13 @@ cd ~/zzy/experiments/agent_kv_lifecycle_20261208
 bash src/build.sh
 python3 src/run_suite.py
 python3 src/extra_profiles.py
+python3 src/alignment_suite.py
+python3 src/alignment_counted.py
 ```
 
 启动器按进程组串行运行。检测到外部计算进程时等待 1800 秒；运行时复查，在外部进程出现时停止本轮自己的负载。每个条件和尝试有独立目录。成功条件有 `done.json`，失败保留 stdout、stderr 和错误记录。框架日志含私有路径，公开时只选取本实验的测量字段。
+
+两个暂停发生在原生 canonical 多进程服务退出时。凭同一次服务日志中的 worker PID 和结束时间，核实为本实验正在退出的进程。公开门禁表分别记录最初检测数、核实的自身 worker 数和外部数。启动器现按 PID 与进程出生时间等待本服务子进程退出。[门禁记录](raw/gpu_gate.jsonl)
 
 ## 环境和输入
 
@@ -47,6 +51,7 @@ python src/interpret.py
 python src/additional_results.py
 python src/profile_report.py
 python src/decision.py
+python src/boundary_results.py
 python src/render.py
 python src/validate.py
 ```
