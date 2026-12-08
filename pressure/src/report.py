@@ -108,12 +108,15 @@ if not r.empty:
         link("timeline.csv.gz","各会话精确区间")+" · "+link("requests.csv.gz","请求来源和输出摘要")+" · "+link("transfers.csv.gz","逐 job 字节与调度事件")+" · "+link("fragments.csv.gz","软件传输条目粒度"))
 aud=w[w.N.isin([-1,-4])].copy()
 aud["protocol"]=aud.N.map({-1:"自由文本",-4:"工具及答案格式受约束"})
+free=aud[(aud.N==-1)&(aud["mode"]=="native")&(aud.gpu==48)&(aud.cpu==24)&(aud.observer==0)]
+source_groups=["protocol","mode","B","observer"]
 section("3　原始任务与源码工具形成的上下文",
     "新增的源码导航 Agent 在实际 vLLM 模块里寻找指定函数的参数，模型先选阅读或符号查找工具，随后消费真实源码，经语法编译后再给最终答案。上下文长度由所读模块与函数决定。原生历史工作流继续运行冻结检索及 LabelPack 任务。SLO goodput 定义为语义通过且完整 TCT 在 60 或 180 秒内的任务数除以整波秒数。请求级 TTFT 只使用实际流首内容，ITL 只统计有 token 计数且相邻计数增加一个的输出。表中实际输入长度按每波请求取中位。",
-    md(aud.groupby(["protocol","mode","B"],as_index=False).agg(process=("run","nunique"),sessions=("sessions","sum"),prompt=("actual_prompt_p50","median"),loaded=("load_GiB","median"),written=("store_GiB","median"),slo=("goodput180","median")) if len(aud) else aud,{"protocol":"输出协议","mode":"策略","B":"并发","process":"进程","sessions":"会话","prompt":"实收 token","loaded":"H2D GiB","written":"D2H GiB","slo":"成功任务／秒（180 s）"}),
+    (f"在固定 48 GiB GPU 池、24 GiB CPU 池、原生策略的自由文本正常运行中，{fmt(free.run.nunique())} 个独立服务进程共承载 {fmt(free.sessions.sum())} 个会话和 {fmt(free.calls.sum())} 次请求。{fmt(free.external_query_tokens.sum(min_count=1))} 个外部缓存查询 token 中，命中 {fmt(free.external_hit_tokens.sum(min_count=1))} 个。D2H 整波流量累计 {fmt(free.store_GiB.sum(min_count=1)/1024)} TiB，严格验收通过 {fmt(free.passed.sum())} 个会话。") if len(free) else "",
+    md(aud.groupby(source_groups,as_index=False).agg(process=("run","nunique"),sessions=("sessions","sum"),prompt=("actual_prompt_p50","median"),loaded=("load_GiB","median"),written=("store_GiB","median"),slo=("goodput180","median")) if len(aud) else aud,{"protocol":"输出协议","mode":"策略","B":"并发","observer":"引擎观测","process":"进程","sessions":"会话","prompt":"实收 token","loaded":"H2D GiB","written":"D2H GiB","slo":"成功任务／秒（180 s）"}),
     "源码任务预先定义的主指标要求只返回正确标识符。复核原始输出发现部分回答有 Answer 前缀或引号，因此另报事后确定的单行格式归一得分。首行答对但随后继续生成也单列，均不回填严格 goodput。未明确选出单一工具时，客户端默认读取模块。",
     "格式受约束的对照使用同一模型与源码，工具选择限制为两个真实工具，最终输出限制为整个模块的全部形参名。选项集合独立于目标函数及答案。中间分析、检索内容和后续到达继续闭环。",
-    md(aud.groupby(["protocol","mode","B"],as_index=False).agg(sessions=("sessions","sum"),strict=("passed","sum"),wrapped=("source_wrapped",lambda v:v.sum(min_count=1)),first=("source_first_correct",lambda v:v.sum(min_count=1)),explicit=("source_explicit_choice",lambda v:v.sum(min_count=1))) if len(aud) else aud,{"protocol":"输出协议","mode":"策略","B":"并发","sessions":"源码任务","strict":"严格通过","wrapped":"完整单行归一通过","first":"首行归一通过","explicit":"模型明确选工具"}),
+    md(aud.groupby(source_groups,as_index=False).agg(sessions=("sessions","sum"),strict=("passed","sum"),wrapped=("source_wrapped",lambda v:v.sum(min_count=1)),first=("source_first_correct",lambda v:v.sum(min_count=1)),explicit=("source_explicit_choice",lambda v:v.sum(min_count=1))) if len(aud) else aud,{"protocol":"输出协议","mode":"策略","B":"并发","observer":"引擎观测","sessions":"源码任务","strict":"严格通过","wrapped":"完整单行归一通过","first":"首行归一通过","explicit":"模型明确选工具"}),
     link("sessions.csv.gz","逐会话 TCT、工具及等待时间"))
 capacity_keys=["rep","B","N","gap","wait","observer"]
 automatic=w[w["mode"]=="auto"]
