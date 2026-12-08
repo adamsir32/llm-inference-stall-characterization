@@ -83,10 +83,11 @@ for config in args.raw.glob("*/*/config.json"):
                 for key in ids:
                     evs=stages[key]
                     has_lookup |= any(i["kind"] in ("gpu_hit","lookup") for i in evs)
-                    load_jobs.extend(i for i in evs if i["kind"]=="load_job")
+                    current_jobs=[i for i in evs if i["kind"]=="load_job"]
+                    load_jobs.extend(current_jobs)
                     local_hits.extend(i["tokens"] for i in evs if i["kind"]=="gpu_hit")
                     external.extend(i["external_tokens"] for i in evs if i["kind"]=="lookup" and i["external_tokens"] is not None)
-                    for item in load_jobs:
+                    for item in current_jobs:
                         if item.get("sync"):continue
                         admitted=next((t for t,n in maps[key] if t>=item["t"]),None)
                         if admitted:waiting.append((item["t"],admitted))

@@ -34,9 +34,13 @@
 
 ![历史 decode 算子与 H2D 共置时的设备时长变化](figures/historical_operators.png)
 
+### 命令生产达到链路带宽需要多快
+
+本模型每个 token 的 BF16 KV 为 32 层 × K/V 两份 × 8 个 KV 头 × 128 维 × 2 字节，共 128 KiB。16-token 页跨全层为 2 MiB，拆到单层为 64 KiB，再按 K/V 拆分为 32 KiB。以历史连续 4 GiB H2D 用时 74.40 ms 得到的 57.73 GB/s 作为本机参照，如果每个片段需要独立生产一条软件命令，持续供满链路分别需要约 2.75 万、88.09 万、176.17 万条命令每秒。它们是按布局推导的必要速率。实际 worker 片段和后端是否合并才决定应采用哪一行。批量 API 的主机调用率与列表条目生产率有不同分母。[模型配置和拓扑](raw/platform-public.txt)
+
 ## 平台与机制核对
 
-本轮在单张 NVIDIA H100 PCIe 上核对环境。驱动 570.124.06，显存 81,559 MiB，链路能力上限 PCIe Gen5 ×16，350 W；CPU 为 AMD Ryzen 9 9950X，16 核 32 线程。现代服务环境安装 vLLM 0.34.0、PyTorch 2.14.0，沿用历史 CUDA 13 用户态兼容库。独立 CUDA 程序使用 12.8.93 编译。早期 decode 对照来自 vLLM 0.11。服务器的原始环境和版本清单随本轮采集保留。
+本轮在单张 NVIDIA H100 PCIe 上核对环境。驱动 570.124.06，显存 81,559 MiB，链路能力上限 PCIe Gen5 ×16，350 W。CPU 为 AMD Ryzen 9 9950X，16 核 32 线程，单 NUMA 节点，主存 123.38 GiB。现代服务环境安装 vLLM 0.34.0、PyTorch 2.14.0，沿用历史 CUDA 13 用户态兼容库。独立 CUDA 程序使用 12.8.93 编译。早期 decode 对照来自 vLLM 0.11。[环境实测](raw/platform-public.txt) · [安装版本与源码指纹](raw/version.txt)
 
 | 机制或工作 | 本轮核对结果 |
 |---|---|

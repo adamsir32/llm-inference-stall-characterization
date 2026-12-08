@@ -55,6 +55,7 @@ if __name__=="__main__":
         if rep==0:
             attempt("smoke",run,"smoke",0,True,"native",4,[4])
         attempt("dma",benchmark,f"dma-r{rep}",[root/"private/bin/dma",rep])
+        attempt("prequeue",benchmark,f"prequeue-r{rep}",[root/"private/bin/prequeue",rep])
         attempt("operators",benchmark,f"operators-r{rep}",[Path.home()/"lujunqi/.venv-vllm/bin/python",src/"operators.py",rep,"@OUT@/operators.csv"])
         for mode,cap,B,delay,ctrl in real:
             for obs in ([True,False] if mode=="native" else [False]):
