@@ -98,7 +98,9 @@ def worker(module):
     remaining = None
     def start(fn, self, meta):
         nonlocal profiler, remaining
-        if os.getenv("KV_CUPTI") and remaining is None and meta.load_jobs:
+        # Rep 0's shuffled group 5 is the single 8192-token donor with eight peers.
+        target = os.getenv("KV_CUPTI_TARGET", "c0-5-restore-donor0")
+        if os.getenv("KV_CUPTI") and remaining is None and any(target in entry.req_id for entry in meta.load_jobs.values()):
             import ctypes
             from pathlib import Path
             folder=Path(os.environ["KV_EVENT_DIR"])/("cupti-"+str(os.getpid()))

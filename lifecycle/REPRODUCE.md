@@ -24,6 +24,7 @@ python3 src/run_suite.py
 
 ```bash
 # 从 lifecycle 目录运行。FINE、DECODE 指向历史工作区，其他目录用于补全逐会话原始事件。
+python src/package_raw.py unpack
 python src/history.py --fine "$FINE" --decode "$DECODE" --traces "$FINE_CHECKPOINT" "$V2" "$ATOM"
 python src/analyze_history.py
 python src/historical_cupti.py
@@ -31,6 +32,9 @@ python src/analyze_host_lists.py
 python src/summarize.py --raw raw --out tables
 python src/lifecycle_plot.py --raw raw
 python src/analyze_micro.py --raw raw
+python src/live_cupti.py --raw raw
+python src/diagnostics.py
+python src/live_report.py
 python src/render.py
 ```
 

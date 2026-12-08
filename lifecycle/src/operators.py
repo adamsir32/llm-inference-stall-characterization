@@ -12,6 +12,7 @@ from safetensors import safe_open
 from vllm import _custom_ops as ops
 
 rep=int(sys.argv[1]); out=Path(sys.argv[2])
+focused=len(sys.argv)>3 and sys.argv[3]=="focus"
 torch.manual_seed(438)
 model=Path(os.environ.get("LLAMA","/data/zhiyuan/llama-3.1-8b"))
 weight_map=json.loads((model/"model.safetensors.index.json").read_text())["weight_map"]
@@ -56,14 +57,17 @@ with out.open("x",newline="") as f:
     for name,fn in cases.items():
         gold=fn();gold=gold.clone() if gold is not None else None
         torch.cuda.synchronize()
-        graph=torch.cuda.CUDAGraph();n=8
+        graph=torch.cuda.CUDAGraph();n=64 if focused else 8
         with torch.cuda.graph(graph,stream=comp):
             for _ in range(n):result=fn()
         order=[(mode,i,idle) for mode in modes for i in range(4) for idle in ([False] if mode[0]=="alone" else [False,True])]
         random.Random(400+rep).shuffle(order)
         for (mode,d2h,blocks,frag),trial,idle in order:
+            if focused and (trial>1 or mode not in ("alone","h2d","d2h","h2d_sm114")):continue
             host.fill_(0 if d2h else 41);device.fill_(41 if d2h else 0);torch.cuda.synchronize()
             anchor,a,b,c,d=[torch.cuda.Event(enable_timing=True) for _ in range(5)]
+            if focused:
+                torch.cuda.nvtx.range_push(f"kv-op/{name}/{mode}/{trial}/{int(idle)}")
             # A short common device-side delay allows both streams to be submitted.
             # It is outside every timed event interval and the overlap is measured.
             torch.cuda._sleep(4_000_000)
@@ -79,6 +83,7 @@ with out.open("x",newline="") as f:
                     if rc:raise RuntimeError(f"copy returned CUDA error {rc}")
                     d.record()
             torch.cuda.synchronize()
+            if focused:torch.cuda.nvtx.range_pop()
             op_ms=0 if idle else a.elapsed_time(b);copy_ms=0 if mode=="alone" else c.elapsed_time(d)
             overlap=0 if idle or not copy_ms else max(0,min(anchor.elapsed_time(b),anchor.elapsed_time(d))-max(anchor.elapsed_time(a),anchor.elapsed_time(c)))
             ok=True if idle or gold is None else torch.equal(result,gold)

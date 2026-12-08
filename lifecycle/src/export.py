@@ -7,9 +7,11 @@ from pathlib import Path
 import shutil
 
 parser=argparse.ArgumentParser();parser.add_argument("source",type=Path);parser.add_argument("destination",type=Path)
+parser.add_argument("--completed",action="store_true")
 args=parser.parse_args()
 src=args.source.resolve();dst=args.destination.resolve();dst.mkdir(parents=True,exist_ok=False)
-allow={"requests.jsonl","controlled.jsonl","exit.json","operators.csv","stdout.csv","release","done.json","queue-exit.json","failures.jsonl"}
+allow={"requests.jsonl","controlled.jsonl","exit.json","operators.csv","stdout.csv","release","done.json","queue-exit.json","failures.jsonl",
+       "nsys_windows.csv","nsys_activity.csv.gz","nsys_samples.csv.gz"}
 span_fields=set("session_id event_id parent_id name kind agent phase task_id request_id branch_id start_ns end_ns thread_cpu_ns first_content_ns turn_id clock success status".split())
 manifest=[]
 def digest(path):
@@ -20,6 +22,7 @@ def digest(path):
 for path in sorted(src.rglob("*")):
     if not path.is_file() or path.is_symlink():continue
     name=path.name;rel=path.relative_to(src);to=dst/rel
+    if args.completed and len(rel.parts)>2 and not (src/rel.parts[0]/rel.parts[1]/"done.json").exists():continue
     if "repo" in rel.parts or "history" in rel.parts:continue
     engine=name.startswith("engine-") and name.endswith(".jsonl")
     activity=("activities.csv","anchors.csv","clone_map.csv")

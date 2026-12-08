@@ -1,0 +1,4 @@
+setting,run,wave,sessions,requests,candidates,observed,returns_loaded,return_H2D_jobs,return_H2D_bytes,all_agent_H2D_jobs,all_agent_H2D_bytes,gpu_local_tokens_at_return,cpu_external_tokens_at_return,cpu_bytes_min,cpu_bytes_max,consecutive_job_gaps,gaps_within_5ms,max_llm,max_tool,max_async_wait,max_tool_reachable_MiB,union_async_wait_ms,total_session_ms,success
+native-2G,native-2G-r0-obs1/1796732998612217989,wave-16-wait0,16,150,69,69,3,3,41943040,5,46137344,73696,320,12582912,14680064,2,0,16,3,1,378,202.893191,69374.930666,4
+native-2G,native-2G-r0-obs1/1796732998612217989,wave-4-wait0,4,29,16,16,0,0,0,0,0,16400,0,,,0,0,4,1,0,172,0.0,12026.223034,1
+native-2G,native-2G-r0-obs1/1796732998612217989,wave-8-wait0,8,79,29,29,1,1,2097152,1,2097152,29552,16,2097152,2097152,0,0,8,2,1,334,37.115103,33687.494589,3

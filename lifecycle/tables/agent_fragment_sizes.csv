@@ -1,0 +1,3 @@
+setting,temporal_return,fragment_B,entries,bytes
+native-2G,False,65536,64,4194304
+native-2G,True,65536,672,44040192

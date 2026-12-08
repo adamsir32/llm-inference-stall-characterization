@@ -70,8 +70,8 @@ def healthy(address):
 def monitor(server,workers=()):
     if server.poll() is not None:raise RuntimeError("server exited "+str(server.returncode))
     if foreign((server.pid,)):raise InterruptedError("foreign GPU process appeared")
-def agents(out,server,proxy,B,wait,rep):
-    folder=out/f"wave-{B}-wait{wait}"
+def agents(out,server,proxy,B,wait,rep,context=0):
+    folder=out/(f"wave-{B}-wait{wait}"+(f"-ctx{context}" if context else ""))
     folder.mkdir()
     release=folder/"release"
     # The real sessions have independent state; each model request goes to one server.
@@ -81,7 +81,7 @@ def agents(out,server,proxy,B,wait,rep):
         for j in range(B):
             family=tasks[(j+rep)%3]
             dest=folder/f"{family}-{j}"
-            p=spawn([mini_py if family=="mini" else agentpy,src/"agent.py",family,(j+rep)%6,dest,release,"--wait-ms",wait],
+            p=spawn([mini_py if family=="mini" else agentpy,src/"agent.py",family,(j+rep)%6,dest,release,"--wait-ms",wait,"--context",context],
                     folder/f"client-{j}.log")
             procs.append((p,dest))
         deadline=time.monotonic()+240
@@ -102,7 +102,7 @@ def agents(out,server,proxy,B,wait,rep):
     finally:
         for p,d in procs:stop(p)
 
-def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False):
+def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False,contexts=()):
     series=raw/label
     series.mkdir(exist_ok=True)
     if any(series.glob("*/done.json")):return
@@ -110,7 +110,7 @@ def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False):
     out=series/str(time.time_ns());out.mkdir()
     args=[modern,"-m","vllm.entrypoints.openai.api_server","--host","127.0.0.1","--port","19417",
         "--model",model,"--chat-template",template,"--served-model-name","llama-3.1-8b-base","--dtype","bfloat16",
-        "--max-model-len",str(min(32832,cap*8192-128)),"--enable-prefix-caching","--max-num-seqs","48",
+        "--max-model-len",str(min(40960 if contexts else 32832,cap*8192-128)),"--enable-prefix-caching","--max-num-seqs","48",
         "--max-num-batched-tokens","2048","--kv-cache-memory-bytes",str(cap*2**30),"--block-size","16",
         "--enable-request-id-headers","--generation-config","vllm","--compilation-config",
         '{"cudagraph_capture_sizes":[1,2,4,8,16,32,48]}']
@@ -131,15 +131,18 @@ def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False):
             monitor(server)
             time.sleep(1)
         else:raise TimeoutError("vllm startup")
-        proxy=spawn([modern,src/"proxy.py",out/"requests.jsonl",url,19418],out/"proxy.log")
-        for _ in range(30):
+        pxenv={"KV_REFERENCE":"1","LLAMA":model,"CHAT_TEMPLATE":template} if contexts else {}
+        proxy=spawn([modern,src/"proxy.py",out/"requests.jsonl",url,19418],out/"proxy.log",pxenv)
+        for _ in range(100 if contexts else 30):
             if healthy(env["SERVICE_URL"]+"/health"):break
             time.sleep(.3)
         else:raise RuntimeError("proxy startup")
         for B in batches:
             from controlled import reset_cache
             reset_cache(url,mode in ("native","budget"))
-            agents(out,server,proxy,B,100 if delayed else 0,rep)
+            for context in (contexts or [0]):
+                if context:reset_cache(url,mode in ("native","budget"))
+                agents(out,server,proxy,B,100 if delayed else 0,rep,context)
         if controlled:
             from controlled import run as admission
             from batch_controls import run as vary_batch

@@ -13,7 +13,23 @@ args.add_argument("task",type=int)
 args.add_argument("out",type=Path)
 args.add_argument("barrier",type=Path)
 args.add_argument("--wait-ms",type=int,default=0)
+args.add_argument("--context",type=int,default=0)
 a=args.parse_args()
+if a.context:
+    import httpx
+    sync_send=httpx.Client.send
+    async_send=httpx.AsyncClient.send
+    def tag(req):
+        if str(req.url).startswith(os.environ["SERVICE_URL"]):
+            req.headers.update({"X-KV-Session":a.out.name,"X-KV-Context":str(a.context)})
+    def send(self,request,*args,**kwargs):
+        tag(request)
+        return sync_send(self,request,*args,**kwargs)
+    async def asend(self,request,*args,**kwargs):
+        tag(request)
+        return await async_send(self,request,*args,**kwargs)
+    httpx.Client.send=send
+    httpx.AsyncClient.send=asend
 original=Path(os.environ["AGENT_SOURCE"])
 sys.path.insert(0,str(original))
 import study_trace

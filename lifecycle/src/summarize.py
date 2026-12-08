@@ -103,11 +103,11 @@ for config in args.raw.glob("*/*/config.json"):
                     engine_arrival=min((x["t"] for key in ids for x in stages[key] if x["kind"]=="engine_arrival"),default=None),
                     same_branch_return=(any(x.get("branch_id")==e["branch_id"] for x in returns[rid]) if e.get("branch_id") and ret else None),
                     tool_end=max((x["end_ns"] for x in returns[rid]),default=None),
-                    engine_ids="|".join(ids),source_observed=known,local_tokens=max(local_hits,default=None),external_tokens=max(external,default=None),
+                    engine_ids="|".join(ids),source_observed=known,prompt_tokens=max((x["prompt"] for key in ids for x in stages[key] if x["kind"]=="gpu_hit"),default=None),local_tokens=max(local_hits,default=None),external_tokens=max(external,default=None),
                     restore_jobs=len(load_jobs) if known or load_jobs else None,ttft_ms=(chunks[0][0]-r["start"])/1e6 if chunks else None,
-                    first_content_only=bool(chunks),chunks=len(chunks),output_tokens=out_tokens,output_sha=r["output_sha"]))
+                    first_content_only=bool(chunks),chunks=len(chunks),output_tokens=out_tokens,prompt_sha=r["prompt_sha"],output_sha=r["output_sha"]))
             sessions[sid]=(sess,calls,tools,waiting)
-            tables["live_sessions"].append(dict(run=tag,wave=wave.name,sid=sid,agent=sess["agent"],start=sess["start_ns"],end=sess["end_ns"],
+            tables["live_sessions"].append(dict(run=tag,wave=wave.name,sid=sid,slot=f.relative_to(wave).parts[0],agent=sess["agent"],start=sess["start_ns"],end=sess["end_ns"],
                     tct_ms=(sess["end_ns"]-sess["start_ns"])/1e6,tool_events=len(tools),http_requests=len(served),temporal_returns=sum(bool(v) for v in returns.values()),
                     observed_returns=coverage,returns_with_load=hits,async_worker_to_admit_union_ms=union(waiting)/1e6,success=sess.get("success")))
             for ev in [sess,*calls,*tools]:
