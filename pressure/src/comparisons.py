@@ -105,7 +105,7 @@ def paired():
             row=dict(zip(["mode","gpu","cpu","B","N","gap","wait","observer"],key))
             row.update(independent=block.rep.nunique(),sessions=block.sessions.sum(),calls=block.calls.sum())
             for col in ("wall_s","tct_p95_ms","ttft_p95_ms","load_GiB","store_GiB","output_tok_s","goodput180","max_new_GiB"):
-                reps=block.groupby("rep")[col].mean().dropna();lo,hi=interval(reps);row[col]=reps.median() if len(reps) else None;row[col+"_low"]=lo;row[col+"_high"]=hi
+                reps=block.groupby("rep")[col].mean().dropna();lo,hi=interval(reps);row[col]=reps.median() if len(reps) else None;row[col+"_mean"]=reps.mean() if len(reps) else None;row[col+"_low"]=lo;row[col+"_high"]=hi
             process_stats.append(row)
     save("process_intervals.csv",process_stats)
     print("controlled and agent comparisons",len(rows),len(wr))

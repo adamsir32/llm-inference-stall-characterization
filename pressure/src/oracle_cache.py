@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import bisect
 import statistics
-from trace_analysis import raw,tables,jsonl,get,rid,save,measure,clip
+from trace_analysis import raw,tables,jsonl,get,rid,save,measure,clip,isolated_bandwidths
 
 def ideal(seq,following,cap):
     hits=bytearray(len(seq))
@@ -69,6 +69,7 @@ if __name__=="__main__":
         for j in csv.DictReader(f):
             if j["h2d"]=="1" and j["admission"]:jobs[j["run"],j["rid"]].append((int(j["start"]),int(j["admission"])))
     curve=recompute_curve();rows=[];decisions=[]
+    h_rate,_=isolated_bandwidths()
     for tag,requests in grouped.items():
         folder=raw/tag;cfg=get(folder/"config.json");by=collections.defaultdict(list)
         for file in folder.glob("engine-*.jsonl"):
@@ -94,7 +95,7 @@ if __name__=="__main__":
                 if ng>na:raise ValueError("inconsistent cache stack")
                 ext=na-ng;offset=end
                 # Page service demand and observed own-request wait are different denominators.
-                dma=ext*2**21/52e6;compute=estimate(curve,ext*16)
+                dma=ext*2**21/(h_rate*1e6);compute=estimate(curve,ext*16)
                 _,arr,done=requests[r]
                 observed=measure(clip(jobs[tag,r],[(arr,done)]))/1e6
                 cost=min(dma,compute) if compute is not None else None
@@ -104,6 +105,6 @@ if __name__=="__main__":
                         direct_wait_opportunity_ms=max(0.,observed-cost) if cost is not None else None))
             rows.append(dict(run=tag,rep=cfg["rep"],mode=cfg["mode"],gpu=cfg["gpu"],cpu=cfg["cpu"],B=b,N=n,gap=g,wait=w,
                              prompts=len(reqs),page_references=len(seq),unique=len(seen),lru_gpu_hits=lru(seq,gpu),clairvoyant_gpu_hits=gh,
-                             clairvoyant_any_hits=both,external_opportunities=both-gh,pci_seconds_if_all_loaded=cpu_need/52e9,
+                             clairvoyant_any_hits=both,external_opportunities=both-gh,pci_seconds_if_all_loaded=cpu_need/(h_rate*1e9),
                              compulsory_or_evicted_misses=compulsory))
     save("oracle_cache.csv",rows);save("oracle_decisions.csv.gz",decisions);print("cache reference waves",len(rows))

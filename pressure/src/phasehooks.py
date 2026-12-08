@@ -40,6 +40,20 @@ def install():
             return output
         k.around(module.Scheduler,"schedule",sample)
     k.installers[target]=observe
+    runner_name="vllm.v1.worker.gpu.model_runner"
+    runner_base=k.installers[runner_name]
+    def observed_runner(module):
+        runner_base(module)
+        def inputs(fn,self,scheduler_output,batch_req_state,batch_desc,*args,**kw):
+            result=fn(self,scheduler_output,batch_req_state,batch_desc,*args,**kw)
+            n=int(result.num_reqs)
+            prefills=int((result.num_computed_tokens_np[:n]<result.prefill_len_np[:n]).sum())
+            k.emit("model_batch",rids=list(result.req_ids[:n]),real_reqs=n,padded_reqs=int(result.num_reqs_after_padding),
+                   real_tokens=int(result.num_tokens),padded_tokens=int(result.num_tokens_after_padding),
+                   prefill_reqs=prefills,decode_reqs=n-prefills,graph=str(batch_desc.cg_mode))
+            return result
+        k.around(module.GPUModelRunner,"prepare_inputs",inputs)
+    k.installers[runner_name]=observed_runner
     worker_name="vllm.distributed.kv_transfer.kv_connector.v1.offloading.worker"
     worker_base=k.installers[worker_name]
     def store_owners(module):
@@ -77,7 +91,12 @@ def byte_cap(installers):
             if not fn(self):return False
             reserved=sum((allocated.get(rid,0) if incremental else sum(map(len,self.kv_cache_manager.get_block_ids(rid)))) for rid,req in self.requests.items()
                          if getattr(req.status,"name","")=="WAITING_FOR_REMOTE_KVS")
-            return not reserved or (reserved+getattr(k.local,"candidate",0))*2**21<=limit
+            candidate=getattr(k.local,"candidate",0)
+            allowed=not reserved or (reserved+candidate)*2**21<=limit
+            if os.getenv("KV_EVENT_DIR"):
+                k.emit("policy",policy="new_bytes" if incremental else "referenced_bytes",allowed=allowed,
+                       reserved_pages=reserved,candidate_pages=candidate,limit_bytes=limit)
+            return allowed
         k.around(module.Scheduler,"_admits_inflight_kv_load",admit)
     installers[connector_name]=observe_lookup
     installers[scheduler_name]=gate
@@ -86,6 +105,6 @@ def byte_cap(installers):
             if base_pages:base_pages(mod)
             def free(fn,self,req):
                 allocated.pop(req.request_id,None);return fn(self,req)
-            k.local.new_page_ledger=allocated
+            k.new_page_ledger=allocated
             k.around(mod.KVCacheManager,"free",free)
         installers[page_name]=record

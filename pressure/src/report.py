@@ -34,10 +34,16 @@ intro=["# 高并发长上下文 Agent 的 KV 搬运、写回与恢复准入",
 cols={"B":"Agent 数","N":"参考材料目标 token","observer":"引擎观测","independent":"独立进程","calls":"模型请求","wall_s":"整波 s","load_GiB":"H2D GiB","store_GiB":"D2H GiB","tct_p95_ms":"进程内 TCT p95 的中位数 ms"}
 base=ci[(ci["mode"]=="native")&(ci.gpu==48)&(ci.cpu==24)&(ci.N>=0)].sort_values(["B","N","observer"])
 obs=read("observer_pairs.csv")
+shapes=w[w.model_batches.notna()].groupby(["B","N"],as_index=False).agg(r=("run","nunique"),running=("engine_peak","max"),waiting=("queued_main_peak","max"),live=("model_live_peak","max"),padded=("model_padded_peak","max"),tokens=("model_tokens_peak","max"))
+normal=w[(w["mode"]=="native")&(w.gpu==48)&(w.cpu==24)&(w.N>=0)&(w.observer==0)]
+normal=normal.groupby(["B","N"],as_index=False).agg(n=("run","nunique"),passed=("passed","sum"),sessions=("sessions","sum"),ttft=("ttft_p95_ms","median"),itl=("itl_request_p95_median_ms","median"),itl_n=("itl_requests","sum"),throughput=("output_tok_s","median"),goodput=("goodput180","median"))
 section("1　扩大并发后真实发生了多少搬运",md(base,cols),
     "N 为 0 表示历史工作流原始提示，其他非负目标是取自冻结语料的参考文档扩充。该实验改变每个独立会话看到的材料，输入和模型决定后续分支、工具及调用数。相同的名义并发乘积仍会形成不同的实际工作集。首个加载计数器惰性建立；缺少计数器时显示空值，具备完整引擎观察的无加载由逐请求 job 核实。",
     fig("traffic","左为整波两个方向的搬运量，右为等待请求引用的页与分配器新取出的页。"),link("process_intervals.csv","各工况进程间区间")+" · "+link("waves.csv","每次波次和指标分母"),
-    ("观测扰动按同种模型、同任务编号、同并发和独立重启比较。闭环分支可能发生变化，配对表另列全部输入与输出摘要逐次相同的会话数。整波耗时差混合了插桩开销与轨迹差异。"+link("observer_pairs.csv","插桩与正常进程配对")) if len(obs) else "")
+    ("观测扰动按同种模型、同任务编号、同并发和独立重启比较。闭环分支可能发生变化，配对表另列全部输入与输出摘要逐次相同的会话数。整波耗时差混合了插桩开销与轨迹差异。"+link("observer_pairs.csv","插桩与正常进程配对")) if len(obs) else "",
+    "正常服务的流式性能和语义验收如下。TTFT 取波内请求 p95 再跨进程取中位，ITL 取请求内 p95 再按请求和进程逐级取中位。源客户端使用非流式响应时只进入任务完成时间和成功率。",
+    md(normal,{"B":"并发","N":"目标 token","n":"进程","passed":"验收通过","sessions":"任务数","ttft":"TTFT p95 ms","itl":"请求 p95 ITL 中位 ms","itl_n":"有 ITL 的请求","throughput":"输出 token/s","goodput":"180 s SLO 成功任务/s"}),
+    md(shapes,{"B":"客户端 Agent","N":"目标 token","r":"观测进程","running":"引擎运行峰值","waiting":"主等待队列峰值","live":"模型实际请求峰值","padded":"填充后请求峰值","tokens":"填充后 token 峰值"}) if len(shapes) else "早期波次记录调度器每步的有效请求数。Worker 的实际输入和 CUDA Graph 填充维度只在新增 InputBatch 观测中登记。")
 if not r.empty:
     observed=r[(r.observer==1)&(r["mode"]=="native")&(r.gpu==48)&(r.cpu==24)&(r.N>=0)].copy()
     observed["returned"]=observed.candidate*observed.return_observed;observed["return_load"]=(observed.returned>0)&(observed.jobs>0)
@@ -89,7 +95,7 @@ section("9　CPU 工具、CUDA 控制路径和采样边界",
     "工具包括文件读取、AST、语法编译、CPU 哈希和 24 MiB 主机复制。分别记录单调时钟和线程 CPU 时间，内存复制字节按读加写记。推理独立、工具独立、工具与 DMA、工具与推理及三者共置采用不同工况；传输提交线程对照保留实际短任务发起延迟。这台机器的 perf_event_paranoid 为 4，可见 PMU 缺少主机内存控制器读写计数。工具搬移字节率和 CUDA API 时间可测，主机控制器饱和度、驱动内部锁归因及硬件 DMA 描述符数仍属未知。")
 section("10　反事实和固定轨迹收益上界",
     "固定实际批次与稠密 BF16 模型。额外保留新算提示 token 的 Q/K/V、输出投影与三层 MLP 矩阵乘所需时间，以及同一批次顺序下每次完整 forward 的权重读取下界。按 800 TFLOP/s、2.1 TB/s 的宽松上限估计，并允许每批保留 256 MiB 权重，丢弃一个边界批次。两个下界与其他约束取最大值。权重读取模型假设装机路径按 BF16 原始字节取权重，改变批次、压缩权重或使用替代算法均会改变该参考值。[Hopper 架构说明](https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/) · [H100 PCIe 80 GB 规格](https://lenovopress.lenovo.com/lp1732-thinksystem-nvidia-h100-pcie-gen5-gpu)",
-    "Oracle-1 固定原始请求、工具依赖与服务顺序，允许删除提交至 worker 获取完成的宽区间及请求自身恢复至后续准入的并集。它还允许这些区间内同时发生的计算消失，因此给出偏宽的端到端上界。Oracle-2 在此基础上为完全落在波次内的 H2D、D2H 分别保留 52 GB/s 带宽约束，取两个方向及工具依赖的最大值。双向完全可重叠、整个波次可任意仲裁属于理想化假设。52 GB/s 来自同机历史实测量级。",
+    "Oracle-1 固定原始请求、工具依赖与服务顺序，允许删除提交至 worker 获取完成的宽区间及请求自身恢复至后续准入的并集。窗内可并行执行的工作仅受上述计算与访存下界约束。Oracle-2 为完全落在波次内的 H2D、D2H 分别保留带宽约束，其余约束取最大值。每个方向取本机隔离长传输中最高的重复中位带宽；对应方向样本尚未取得时采用同机历史参考 52 GB/s。"+(f"本次重建采用 H2D {fmt(ora.oracle2_h_GBs.max())}、D2H {fmt(ora.oracle2_d_GBs.max())} GB/s。" if len(ora) else "")+"双向完全重叠、整个波次任意仲裁属于模型假设。",
     md(ora[(ora["mode"]=="native")&(ora.gpu==48)].groupby(["B","N"],as_index=False).agg(n=("rep","nunique"),wall=("wall_s","median"),o1=("O1_saving_s","median"),o2=("O2_saving_s","median"),own=("own_exposure_sum_s","median")) if len(ora) else ora,{"B":"并发","N":"目标 token","n":"进程","wall":"实测整波 s","o1":"Oracle-1 最多可省 s","o2":"Oracle-2 最多可省 s","own":"会话自身恢复等待之和 s"}),
     "Oracle-3 对记录了完整页身份的工况使用未来访问信息，模拟单位页最优替换，并报告 GPU 命中、GPU 加 CPU 可命中以及必须重新生成的页。以相同请求顺序的 LRU 为参照。此模型放宽任意页可重用、活跃请求占位和预取约束。它给出消除不必要恢复后仍可选择加载或重算的页数和条件性 PCIe 时间，不把多个差值相加。",
     md(cache.groupby(["mode","gpu"],as_index=False).agg(waves=("run","size"),pages=("page_references","sum"),unique=("unique","sum"),external=("external_opportunities","sum"),load_s=("pci_seconds_if_all_loaded","sum")) if len(cache) else cache,{"mode":"策略","gpu":"池 GiB","waves":"轨迹","pages":"页引用","unique":"各波唯一页之和","external":"CPU 可补页","load_s":"若全加载，PCIe s"}))

@@ -79,7 +79,8 @@ def run(rep,mode,gpu,cpu,waves,observe):
         ex["KV_CUPTI"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
         ex["KV_CUPTI_TARGET"]="J-1-8192-16-restore-donor0"
     if observe and mode=="pr69923":ex["PRESSURE_META"]="1"
-    (out/"config.json").write_text(json.dumps(dict(rep=rep,mode=mode,gpu=gpu,cpu=cpu,waves=waves,observe=observe,args=[str(x) for x in args])))
+    options={name:value for name,value in ex.items() if name.startswith(("VLLM_KV_OFFLOAD_","PRESSURE_")) and name not in ("PRESSURE_IO","PRESSURE_PROFILE","PRESSURE_COUNTERFACT")}
+    (out/"config.json").write_text(json.dumps(dict(rep=rep,mode=mode,gpu=gpu,cpu=cpu,waves=waves,observe=observe,args=[str(x) for x in args],process_options=options)))
     if c.healthy(c.url+"/health") or c.healthy(c.env["SERVICE_URL"]+"/health"):raise RuntimeError("ports in use")
     server=c.spawn(args,out/"server.log",ex)
     proxy=None

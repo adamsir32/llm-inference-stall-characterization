@@ -2,7 +2,7 @@
 import collections
 import os
 import time
-from kvhooks import around
+from kvhooks import around,emit
 def install(installers):
     name="vllm.v1.core.kv_cache_manager"
     original=installers.get(name)
@@ -17,6 +17,7 @@ def install(installers):
             while queue and (force or queue[0][0]<=now):
                 _,blocks=queue.popleft()
                 self.block_pool.free_blocks(blocks)
+                if os.getenv("KV_EVENT_DIR"):emit("policy",policy="ttl_reclaim",pages=len(blocks),forced=force)
                 self._pressure_ids.difference_update(b.block_id for b in blocks)
         def free(fn,self,request):
             expire(self)
@@ -28,6 +29,7 @@ def install(installers):
                 p.touch(pages)
                 self._pressure_leases.append((time.monotonic()+.25,pages))
                 self._pressure_ids.update(b.block_id for b in pages)
+                if os.getenv("KV_EVENT_DIR"):emit("policy",policy="ttl_grant",rid=request.request_id,pages=len(pages))
             return fn(self,request)
         def alloc(fn,self,request,*a,**kw):
             expire(self,force=self.block_pool.get_num_free_blocks()<self.block_pool.num_gpu_blocks//5)

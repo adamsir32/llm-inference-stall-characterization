@@ -17,6 +17,8 @@ for option in sys.argv[2:]:
 def add(t,path,content):
     info=tarfile.TarInfo(path);info.size=len(content);t.addfile(info,io.BytesIO(content))
 with tarfile.open(root/"private"/(sys.argv[1]+".tar"),"w") as t:
+    from campaign_coverage import coverage
+    add(t,"campaign-status.json",json.dumps(coverage(root),indent=2).encode())
     add(t,"catalog.json",(dest/"catalog.json").read_bytes())
     for row in catalog:
         if row["sha256"] not in previous:t.add(dest/row["file"],arcname="archives/"+row["file"],recursive=False)

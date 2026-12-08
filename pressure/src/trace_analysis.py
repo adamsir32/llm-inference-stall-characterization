@@ -51,7 +51,26 @@ def uspan(p):
     spans=list(jsonl(p));sess=next((e for e in spans if e["kind"]=="session"),None)
     return sess,[(e["start_ns"],e["end_ns"]) for e in spans if e["kind"]=="tool" and e.get("end_ns")]
 
+def isolated_bandwidths():
+    # Highest repeat-median sustained rate across available isolated sizes for each direction.
+    groups=defaultdict(list)
+    for f in raw.glob("arbitration-*/data.csv"):
+        if not ((f.parent/".verified").exists() and (f.parent/"done.json").exists()):continue
+        if not re.fullmatch(r"arbitration-r\d+",get(f.parent/".condition.json")["label"]):continue
+        with f.open(encoding="utf8") as fp:
+            lines=iter(fp)
+            header=next((line for line in lines if line.startswith("rep,case_id,sample,")),None)
+            if header is None:continue
+            for r in csv.DictReader(lines,fieldnames=header.strip().split(",")):
+                if r.get("verified")!="1" or r["short_bytes"]!="0" or r["dir"] not in ("0","1"):continue
+                ms=float(r["long_end_ms"])-float(r["long_begin_ms"])
+                if ms>0:groups[r["dir"],r["rep"],r["long_bytes"]].append(int(r["long_bytes"])/ms/1e6)
+    return tuple(max((st.median(v) for (direction,rep,n),v in groups.items() if direction==d),default=52.) for d in ("0","1"))
+
+_bandwidths=None
 def analyze(folder):
+    global _bandwidths
+    if _bandwidths is None:_bandwidths=isolated_bandwidths()
     cfg=get(folder/"config.json");agentwaves=[];sessionrows=[];requestrows=[];jobrows=[];timelines=[];pressrows=[];oracles=[];frags=[];revisits=[];pools=[]
     if all(n in (-2,-3) for b,n,g,w in cfg["waves"]):return [[],[],[],[],[],[],[],[],[],[]]
     base=dict(run=folder.name,rep=cfg["rep"],mode=cfg["mode"],gpu=cfg["gpu"],cpu=cfg["cpu"],observer=int(cfg["observe"]))
@@ -198,6 +217,7 @@ def analyze(folder):
         queried=[r for r in real_requests if r["fresh"] is not None];den=sum(r["prompt"] for r in queried)
         own_ids={j["rid"] for j in good}
         batch_e=[e for e in events if e["kind"]=="batch" and t0<=e["t"]<t1]
+        model_e=[e for e in events if e["kind"]=="model_batch" and t0<=e["t"]<t1]
         pool_state={};last_bin=None
         for e in events:
             if e["t"]>t1:break
@@ -213,6 +233,8 @@ def analyze(folder):
         row=dict(**key,sessions=len(sessions),calls=len(calls),valid_calls=sum(q.get("status")==200 for q in calls),wall_s=active_span,
                  passed=sum(r[2] is True for r in sessions.values()),tct_p50_ms=pct([r["TCT_ms"] for r in session_records],.5),
                  tct_p95_ms=pct([r["TCT_ms"] for r in session_records],.95),ttft_n=len(tt),ttft_p95_ms=pct(tt,.95),actual_prompt_p50=pct([r["prompt"] for r in real_requests],.5),
+                 itl_requests=sum(q["itl_samples"]>0 for q in real_requests),itl_samples=sum(q["itl_samples"] for q in real_requests),
+                 itl_request_p95_median_ms=pct([q["itl_p95"] for q in real_requests],.5),
                  load_GiB=h/2**30 if h is not None else None,store_GiB=d/2**30 if d is not None else None,load_counter_before=metric(before,"kv_offload_load_bytes_total") is not None,
                  preemptions=delta(before,after,"num_preemptions_total"),own_jobs=len(good) if events else None,own_GiB=own_h/2**30 if events else None,
                  peer_envelope_requests=sum((q["peer_transfer_envelope_ms"] or 0)>0 for q in real_requests) if events else None,
@@ -224,6 +246,9 @@ def analyze(folder):
                  max_remote_requests=max((len(e["remote"]) for e in pressure_w),default=None),max_remote_GiB=max_pages/512 if max_pages is not None else None,
                  referenced_GiB_s=occupied_ns/512/1e9 if pressure_w else None,new_GiB_s=new_ns/512/1e9 if pressure_w and checkouts else None,
                  max_new_GiB=max(page_samples)/512 if page_samples and checkouts else None,engine_peak=max(running,default=None),batch_peak=max(phys,default=None),queued_main_peak=max((e["queued"] for e in pressure_w),default=None),
+                 model_batches=len(model_e) if model_e else None,model_live_peak=max((e["real_reqs"] for e in model_e),default=None),
+                 model_padded_peak=max((e["padded_reqs"] for e in model_e),default=None),model_tokens_peak=max((e["padded_tokens"] for e in model_e),default=None),
+                 mixed_batches=sum(e["prefill_reqs"]>0 and e["decode_reqs"]>0 for e in model_e) if model_e else None,
                  peak_evictions=max((e["evicted"] for e in batch_e),default=None),evictions=sum(e["evicted"] for e in batch_e) if batch_e else None,
                  source_requests=len(queried),gpu_token_hit=sum(r["local"] for r in queried)/den if den else None,cpu_token_hit=sum(r["external"] for r in queried)/den if den else None,
                  fresh_token_fraction=sum(r["fresh"] for r in queried)/den if den else None,output_tok_s=(delta(before,after,"generation_tokens_total") or 0)/active_span,
@@ -246,11 +271,11 @@ def analyze(folder):
             lb1=max(active_span-exposure,long_tool,compute_floor,weight_floor,0)
             eligible=[j for j in work if j["polled"] and t0<=j["start"]<=j["polled"]<=t1]
             h_b=sum(j["bytes"] for j in eligible if j["h2d"]);d_b=sum(j["bytes"] for j in eligible if not j["h2d"])
-            # The directional rates come from the older same-host calibration, explicitly a model assumption.
-            lower2=max(lb1,h_b/52e9,d_b/52e9)
+            bh,bd=_bandwidths
+            lower2=max(lb1,h_b/(bh*1e9),d_b/(bd*1e9))
             oracles.append(dict(**key,wall_s=active_span,exposure_s=exposure,tool_span_lower_s=long_tool,
                         O1_saving_s=max(0,active_span-lb1),O2_saving_s=max(0,active_span-lower2),h2d_inside=h_b,d2h_inside=d_b,
-                        model_forwards=forwards,prompt_matmul_floor_s=compute_floor,weight_read_floor_s=weight_floor,
+                        model_forwards=forwards,prompt_matmul_floor_s=compute_floor,weight_read_floor_s=weight_floor,oracle2_h_GBs=bh,oracle2_d_GBs=bd,
                         own_exposure_sum_s=sum(r["own_restore_union_ms"] for r in session_records)/1000,session_sum_s=sum(r["TCT_ms"] for r in session_records)/1000))
     return [agentwaves,sessionrows,requestrows,jobrows,timelines,pressrows,oracles,frags,revisits,pools]
 

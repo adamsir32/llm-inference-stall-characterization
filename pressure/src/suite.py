@@ -3,11 +3,23 @@ import json
 import os
 from pathlib import Path
 import random
+import re
 import subprocess as sp
 import sys
 import time
 import traceback
 from services import c,run,root,src
+
+def snapshot_between_cases():
+    request=root/"private/snapshot-request"
+    if not request.exists():return
+    name=request.read_text().strip()
+    if not re.fullmatch(r"snapshot-[a-z0-9-]+",name):raise ValueError("unexpected snapshot name")
+    request.rename(request.with_name(name+"-requested"))
+    with (root/"private"/(name+".log")).open("w") as log:
+        known=root/"private/downloaded-sha256"
+        opts=["--known="+known.name] if known.exists() else []
+        sp.run([sys.executable,str(src/"snapshot.py"),name,*opts],stdout=log,stderr=log,check=False)
 
 def standalone(label,cmd,extra=None,companion=False):
     series=root/"raw"/label;series.mkdir(exist_ok=True)
@@ -47,6 +59,9 @@ def cases(group):
             yield standalone,(f"arbitration-r{rep}",[profile,rep])
             yield standalone,(f"tail-r{rep}",[profile,rep,"tail"])
             yield standalone,(f"layers-r{rep}",[modern,src/"layers.py",rep,"@OUT@/layers.jsonl"])
+            if rep==0:
+                # Run the unextended real-tool workload early. Its later entry reuses the completed run.
+                yield run,(rep,"native",48,24,[(32,-1,0,0),(64,-1,0,0),(128,-1,6,0),(128,0,0,0)],0)
             yield standalone,(f"host-alone-r{rep}",[sys.executable,src/"tools_host.py","@OUT@/tools.json",3,8])
             yield standalone,(f"host-control-r{rep}",[profile,rep,"host"])
             yield standalone,(f"host-dma-r{rep}",[profile,rep,"host"],None,True)
@@ -59,6 +74,7 @@ def cases(group):
                 yield standalone,("arbitration-nsys",["/usr/local/cuda/bin/nsys","profile","--sample=none","--cpuctxsw=none","--trace=cuda,nvtx","-o","@OUT@/arb",profile,rep,"profile"])
         if group=="source":
             if rep==0:yield run,(rep,"native",48,24,[(16,65536,0,0)],1)
+            if rep==3:yield run,(rep,"native",48,24,[(32,32768,0,0),(64,16384,0,0)],1)
             yield run,(rep,"native",48,24,[(32,-1,0,0),(64,-1,0,0),(128,-1,6,0),(128,0,0,0)],int(rep==3))
             yield run,(rep,"gpu",48,0,[(64,-1,0,0)],int(rep==3))
             if rep<3:yield run,(rep,"relay100",48,24,[(128,0,0,0)],0)
@@ -82,6 +98,7 @@ if __name__=="__main__":
     if group=="hardware" and not (root/"raw/model-hashes.json").exists():
         sp.run([sys.executable,str(src/"model_hashes.py")],env=c.env,check=True)
     for fn,args in cases(group):
+        snapshot_between_cases()
         while True:
             try:fn(*args);break
             except InterruptedError:
@@ -89,4 +106,5 @@ if __name__=="__main__":
             except Exception:
                 with open("raw/failures.jsonl","a") as f:f.write(json.dumps({"case":str(args),"trace":traceback.format_exc()})+"\n")
                 break
+    snapshot_between_cases()
     (root/"private"/(group+"-finished")).write_text(str(time.time()))

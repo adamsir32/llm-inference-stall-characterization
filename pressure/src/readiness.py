@@ -1,6 +1,7 @@
 """Poll completion events without consuming native notifications. Only enabled in separate profiling runs."""
 import threading
 import time
+import os
 import kvhooks as k
 
 def install_probe(installers):
@@ -46,7 +47,10 @@ def install_adaptive(installers):
         def reserve(fn,self,state,*a,**kw):
             if getattr(k.local,"busy",False):
                 self._current_batch_sync_loads.discard(state.req.request_id)
+                if os.getenv("KV_EVENT_DIR"):k.emit("policy",policy="adaptive_busy_async",rid=state.req.request_id)
                 return False
-            return fn(self,state,*a,**kw)
+            result=fn(self,state,*a,**kw)
+            if os.getenv("KV_EVENT_DIR"):k.emit("policy",policy="adaptive_idle",rid=state.req.request_id,allowed=bool(result))
+            return result
         k.around(mod.OffloadingConnectorScheduler,"_reserve_sync_load",reserve)
     installers[sched]=scheduler;installers[conn]=connector

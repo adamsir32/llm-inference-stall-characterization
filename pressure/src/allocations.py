@@ -12,7 +12,7 @@ def install(installers,observed):
                 n=k.local.checkout_count
                 if result is not None:
                     if observed:k.emit("alloc_physical",rid=req.request_id,n=n)
-                    if getattr(k.local,"new_page_ledger",None) is not None:k.local.new_page_ledger[req.request_id]=n
+                    if getattr(k,"new_page_ledger",None) is not None:k.new_page_ledger[req.request_id]=n
                 return result
             finally:k.local.checkout_count=None
         k.around(mod.KVCacheManager,"allocate_slots",alloc)
