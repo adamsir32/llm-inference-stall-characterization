@@ -79,7 +79,7 @@ def handler(module):
         return result
     def fill(fn, self, *a, **kw):
         result, timing = timed(fn, self, *a, **kw)
-        emit("list", job=local.job, **timing)
+        emit("list", job=local.job, layout_method=fn.__name__, **timing)
         return result
     def finished(fn, self, *a, **kw):
         result = fn(self, *a, **kw)
@@ -89,7 +89,8 @@ def handler(module):
         return result
     around(cls, "__init__", init)
     around(cls, "transfer_async", transfer)
-    around(cls, "_fill_group_ops", fill)
+    around(cls, "_fill_direct_ops", fill)
+    around(cls, "_fill_canonical_ops", fill)
     around(cls, "get_finished", finished)
 
 def worker(module):

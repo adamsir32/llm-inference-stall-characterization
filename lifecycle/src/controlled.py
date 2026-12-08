@@ -39,6 +39,16 @@ def counters(url):
         result[key]=result.get(key,0)+float(line.rsplit(" ",1)[1])
     return result
 
+def reset_cache(url,external):
+    for attempt in range(40):
+        response=requests.post(url+"/reset_prefix_cache",params={"reset_external":str(external).lower()},timeout=30)
+        response.raise_for_status()
+        if response.json().get("success") is True:return
+        # A short uncached request advances deferred connector completions.
+        request(url,[111+attempt],1,f"reset-drain-{clock()}")
+        time.sleep(.025)
+    raise RuntimeError("prefix reset still has referenced blocks")
+
 def run(url,out,rep,extended=False):
     # Bytes per full token are 128 KiB in the target BF16 32-layer dense model.
     settings=[(1,[(1024,0)]),(8,[(1024,0)]),(8,[(8192,0)]),(8,[(4096,0)]*2),
@@ -48,20 +58,17 @@ def run(url,out,rep,extended=False):
     rng=random.Random(808+rep)
     rng.shuffle(settings)
     for group,(B,config) in enumerate(settings):
-        peers=[[1500+j,555,777,999]*128 for j in range(B)]
+        peers=[[1500+j,555,777,999]*128+[917] for j in range(B)]
         donors=[[3001+j]+([421,571,613,733]*(L//4)) for j,(L,delay) in enumerate(config)]
         arms=["resident","restore","decode_only"]
         rng.shuffle(arms)
         for arm in arms:
             key=f"c{rep}-{group}-{arm}"
             # Start each arm with identical GPU and external cache reset.
-            def reset(external):
-                res=requests.post(url+"/reset_prefix_cache",params={"reset_external":str(external).lower()},timeout=30)
-                res.raise_for_status()
-            reset(True)
+            reset_cache(url,True)
             for j,p in enumerate(donors):request(url,p,1,key+f"-primeD{j}")
             request(url,[83,91],1,key+"-flush")
-            if arm=="restore":reset(False)
+            if arm=="restore":reset_cache(url,False)
             for j,p in enumerate(peers):request(url,p,1,key+f"-primeP{j}")
             before=counters(url)
             gate=threading.Event()

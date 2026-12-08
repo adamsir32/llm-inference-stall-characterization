@@ -26,10 +26,22 @@ python3 src/run_suite.py
 # 从 lifecycle 目录运行。FINE、DECODE 指向历史工作区，其他目录用于补全逐会话原始事件。
 python src/history.py --fine "$FINE" --decode "$DECODE" --traces "$FINE_CHECKPOINT" "$V2" "$ATOM"
 python src/analyze_history.py
+python src/historical_cupti.py
+python src/analyze_host_lists.py
 python src/summarize.py --raw raw --out tables
+python src/lifecycle_plot.py --raw raw
+python src/analyze_micro.py --raw raw
 python src/render.py
 ```
 
 仓库内 `raw/history` 已保存用于本次分析的会话元数据、事件时间戳、算子表以及输入源文件 SHA-256，复算历史表可从第二条命令开始。历史准入负载保存在同一提交的 `../phase2`。绘图需要 NumPy 和 Matplotlib，HTML 构建需要支持 table 插件的 Mistune。
 
 新实验原始记录按实际使用的组件提供如下。服务完成一次请求后记录 SSE 分片或非流式结果摘要，非流式响应缺少用户可见首 token 时间。每个 `engine-*.jsonl` 对应一个进程。调度、worker、客户端使用同一台机器的单调时钟。CUDA Event 提供设备区间长度，精确的 H2D 起止需要单独的 CUPTI 轨迹。单纯的调度返回时刻不能充当 Attention 开始时刻。硬件内部 DMA 描述符数量未知。
+
+在新的空目录复采 CPU 列表数据时，设置 `VLLM_PYTHON` 和 `WORKER_SOURCE` 分别指向现代环境的 Python 与其 `vllm/v1/kv_offload/cpu/gpu_worker.py`。脚本读取并编译装机版本中原样的 AST 函数，不导入 CUDA。每次启动一个新进程。
+
+```bash
+for b in 0 1 2 3 4; do
+  OPENBLAS_NUM_THREADS=1 nice -n 10 "$VLLM_PYTHON" src/host_lists.py "$WORKER_SOURCE" "$b" "raw/cpu-lists-v2-$b"
+done
+```

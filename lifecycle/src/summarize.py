@@ -128,5 +128,19 @@ for config in args.raw.glob("*/*/config.json"):
                     donor_ttft_ms=median((p["pub"][0][1]-p["arr"])/1e6 for p in loads) if loads else None,
                     throughput=sum(len(p["tokens"]) for p in peers+loads)*1e9/(end-start),
                     peer_hashes="|".join(p["sha"] for p in peers),donor_hashes="|".join(p["sha"] for p in loads)))
-for name,rows in tables.items():save(name,rows)
+paired=defaultdict(dict)
+for r in tables["waves"]:paired[r["run"],r["B"],r["config"],r["rep"]][r["arm"]]=r
+for (run,B,config,rep),arms in paired.items():
+    if not {"resident","restore"}.issubset(arms):continue
+    baseline,restored=arms["resident"],arms["restore"]
+    delta={k:restored[k]-baseline[k] for k in ("wave_ms","peer_last_ms","median_peer_itl_ms","max_peer_itl_ms","donor_ttft_ms","throughput") if restored[k] is not None and baseline[k] is not None}
+    tables["paired"].append(dict(run=run,B=B,config=config,rep=rep,
+        restored_bytes=restored["measured_bytes"],resident_bytes=baseline["measured_bytes"],expected=restored["expected"],
+        exact_restore=restored["measured_bytes"]==restored["expected"] and baseline["measured_bytes"]==0,
+        matched_increment=(restored["measured_bytes"] is not None and baseline["measured_bytes"] is not None and
+                           restored["measured_bytes"]-baseline["measured_bytes"]==restored["expected"]),
+        donor_output_match=restored["donor_hashes"]==baseline["donor_hashes"],
+        peer_output_match=restored["peer_hashes"]==baseline["peer_hashes"],**delta))
+for name,rows in tables.items():
+    if rows:save(name,rows)
 print({k:len(v) for k,v in tables.items()})

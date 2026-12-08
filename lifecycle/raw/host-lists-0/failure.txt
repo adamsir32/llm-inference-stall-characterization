@@ -1,0 +1,3 @@
+First CPU-only attempt. NumPy destination pointer array had dtype int64; vLLM DevicePointers.ptrs requires uint64.
+numpy._core._exceptions._UFuncOutputCastingError: Cannot cast ufunc 'add' output from dtype('float64') to dtype('uint64') with casting rule 'same_kind'
+No timing rows passed validation in this attempt. The rerun explicitly constructs the uint64 pointer array. The complete original traceback and initial scripts are retained in the server experiment directory.

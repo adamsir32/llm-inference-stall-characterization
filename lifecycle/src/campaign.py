@@ -137,8 +137,8 @@ def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False):
             time.sleep(.3)
         else:raise RuntimeError("proxy startup")
         for B in batches:
-            import requests
-            r=requests.post(url+"/reset_prefix_cache",params={"reset_external":"true"},timeout=30);r.raise_for_status()
+            from controlled import reset_cache
+            reset_cache(url,mode in ("native","budget"))
             agents(out,server,proxy,B,100 if delayed else 0,rep)
         if controlled:
             from controlled import run as admission
