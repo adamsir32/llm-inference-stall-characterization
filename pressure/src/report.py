@@ -30,6 +30,7 @@ triple=read("host_cupti.csv.gz")
 chains=read("controlled_cupti.csv");factorial=read("factorial.csv");revisits=read("revisits.csv.gz")
 stages=read("controlled_stages.csv.gz")
 shortcuts=read("notification_pairs.csv")
+ordering=read("restore_order.csv.gz");entry_sizes=read("restore_fragments.csv")
 frontier=read("policy_frontier.csv")
 modules=read("runtime_modules.csv");slices=read("software_slices.csv.gz")
 calibration_file=root/"raw/calibrations.json"
@@ -84,11 +85,17 @@ if not r.empty:
     burst=w[(w["mode"]=="native")&(w.gpu==48)&(w.cpu==24)&(w.observer==1)&(w.N>=0)].groupby(["B","N"],as_index=False).agg(short=("burst_pairs5ms","sum"),pairs=("gap_pairs","sum"),remote=("max_remote_requests","max"),local=("gpu_token_hit","median"),external=("cpu_token_hit","median"),fresh=("fresh_token_fraction","median"))
     peers=w[(w["mode"]=="native")&(w.gpu==48)&(w.cpu==24)&(w.observer==1)&(w.d2h_owner_coverage>=.99)&(w.h2d_owner_coverage>=.99)&(w.N>=0)]
     peers=peers.groupby(["B","N"],as_index=False).agg(n=("run","nunique"),requests=("calls","sum"),exposed=("peer_envelope_requests","sum"))
+    ordered=ordering[(ordering["mode"]=="native")&(ordering.gpu==48)&(ordering.cpu==24)&(ordering.N>=0)] if len(ordering) else ordering
+    fragments=entry_sizes[(entry_sizes["mode"]=="native")&(entry_sizes.gpu==48)&(entry_sizes.cpu==24)&(entry_sizes.N>=0)] if len(entry_sizes) else entry_sizes
     section("2　恢复机会、突发和工作流依赖",md(freq,{"B":"并发","N":"目标 token","req":"请求","candidates":"可追踪工具返回候选","loads":"其中实际加载","all_jobs":"全部请求的加载 job","GiB":"请求关联 H2D GiB"}),
         "候选指同一会话工具结束后的下一次物理请求。LATS 的并行分支会穿插请求，因此这个口径只建立时间邻接。所有加载另外按请求 ID 与连接器 job 关联。突发统计采用同一波次内相邻加载提交相距不超过 5 ms 的对数；设备同时在搬运的判据另见 CUPTI。GPU 命中、CPU 外部命中与剩余需要计算的 token 以初次准入为准。剩余 token 含首次计算，严格重新计算另查抢占和页重访。",
         md(burst,{"B":"并发","N":"材料 token","short":"间隔 ≤5 ms 对数","pairs":"相邻恢复对","remote":"同时等 KV 请求峰值","local":"GPU 命中 token 比例","external":"CPU 命中 token 比例","fresh":"剩余计算 token 比例"}),
         md(peers,{"B":"并发","N":"材料 token","n":"高归属覆盖进程","requests":"请求总数","exposed":"与其他会话搬运区间相交的请求"}) if len(peers) else "",
         "其他会话的干扰暴露只在双向 job 归属率均至少 99% 的波次汇总。区间从 worker 开始提交到查询完成，可能包含排队和间隔。相交说明有干扰机会，实际延迟增加需要相同输出的前台对照。",
+        md(ordered.groupby(["B","N","size_class"],as_index=False).agg(n=("rid","size"),polled=("last_poll","count"),mb=("load_bytes",lambda x:x.median()/2**20),during=("ongoing_long_at_arrival",lambda x:(x>0).sum()),submit=("ongoing_long_at_submit",lambda x:(x>0).sum())) if len(ordered) else ordered,{"B":"并发","N":"材料 token","size_class":"恢复量组","n":"请求","polled":"全部完成可见","mb":"恢复量中位 MiB","during":"到达落在其他长恢复区间","submit":"提交落在其他长恢复区间"}) if len(ordered) else "",
+        ("短恢复按每请求总量 ≤16 MiB，长恢复按 ≥1 GiB，其余归中间组。每个长请求的区间从首次 worker 提交到最后一个作业被观测完成，只纳入全部作业都有结束观测的长请求。前台到达和恢复提交分别计时。"+link("restore_order.csv.gz","真实请求到达、前序恢复量组及重叠机会")) if len(ordered) else "",
+        md(fragments.groupby(["bytes_per_entry"],as_index=False).agg(entries=("entries","sum"),waves=("run","nunique"),gib=("bytes",lambda x:x.sum()/2**30)) if len(fragments) else fragments,{"bytes_per_entry":"单个软件搬运条目 B","entries":"条目总数","waves":"独立服务进程","gib":"请求已归属 H2D GiB"}) if len(fragments) else "",
+        ("条目来自真实连接器提交给搬运接口的地址与长度列表。逐页条目和 CUPTI 拷贝活动在批量 API 下可呈多对一，硬件描述符数未知。"+link("restore_fragments.csv","逐波次、逐大小的条目分布")) if len(fragments) else "",
         md(attributable,{"family":"工作流","passed_session":"通过任务验收","sessions":"会话","calls":"请求","loads":"恢复 job","GiB":"H2D GiB","tools":"可追踪工具返回"}),"模型请求完成、工具实际运行和任务答对分别计数。搜索工作流可以产生大量模型分支而始终没有成功执行工具。该组恢复对成功任务的代表性由上表限定。",
         fig("timeline","32×32K 一个完整闭环波次，横轴为同机单调时钟秒，纵轴为实际会话。"),
         fig("concurrency","64 和 128 路波次从首个会话开始至最后会话结束的状态变化。各条曲线在同一状态内按会话去重；一个 Agent 的并行模型请求和工具可以重叠。模型曲线包括服务排队。"),
@@ -102,11 +109,17 @@ section("3　原始任务与源码工具形成的上下文",
     "格式受约束的对照使用同一模型与源码，工具选择限制为两个真实工具，最终输出限制为整个模块的全部形参名。选项集合独立于目标函数及答案。中间分析、检索内容和后续到达继续闭环。",
     md(aud.groupby(["protocol","mode","B"],as_index=False).agg(sessions=("sessions","sum"),strict=("passed","sum"),wrapped=("source_wrapped",lambda v:v.sum(min_count=1)),first=("source_first_correct",lambda v:v.sum(min_count=1)),explicit=("source_explicit_choice",lambda v:v.sum(min_count=1))) if len(aud) else aud,{"protocol":"输出协议","mode":"策略","B":"并发","sessions":"源码任务","strict":"严格通过","wrapped":"完整单行归一通过","first":"首行归一通过","explicit":"模型明确选工具"}),
     link("sessions.csv.gz","逐会话 TCT、工具及等待时间"))
+capacity_keys=["rep","B","N","gap","wait","observer"]
+automatic=w[w["mode"]=="auto"]
+explicit=w[(w["mode"]=="native")&(w.gpu==48)&(w.cpu==24)]
+capacity_pairs=automatic.merge(explicit,on=capacity_keys,suffixes=("","_fixed"),validate="one_to_one") if len(automatic) else pd.DataFrame()
 section("4　装机版本、强基线及补丁",
     "装机 vLLM 为 0.34.0，wheel 内嵌版本为 g62d4bc3c7。服务使用的上游提交为 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca。四个补丁分别保存安装适配及独立运行结果。CUDA 微基准由 nvcc 12.8.93 编译。[vLLM 装机提交](https://github.com/vllm-project/vllm/commit/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca)",
     "H100 PCIe 81,559 MiB，PCIe Gen5 ×16，驱动 570.124.06，单 NUMA 节点的 AMD Ryzen 9 9950X，16 核 32 线程。模型服务沿用 CUDA 13 兼容运行时、BF16、原生前缀缓存、异步调度及 CUDA Graph。页大小为 16 token，完整模型每页 2 MiB。48 GiB 对照固定 KV 池；auto 条件由框架自行核定池容量。跨层 canonical 路径依照装机要求使用 mp executor。采样回传使用原生独立输出流。[平台实测](raw/platform.txt) · [历史环境及工具链](../lifecycle/REPRODUCE.md)",
     "| PR | 当日状态 | 单卡消融路径 |\n|---|---|---|\n"+"\n".join(f"| [#{p['number']}]({p['url']}) | {p['state']}，合并 {fmt(p['merged'])} | "+{65519:"按步限制提交的软件条目",66511:"单卡直接布局的 DMA／Triton 启动校准",69923:"单卡 MRV2 关键批元数据的 SM 复制",70741:"按步提交及未完成条目上限"}[p["number"]]+" |" for p in ports),
     "原生对照包括跨层布局、同步预算、GPU-only 重算、异步加载请求数上限与 CPU 写回访问次数门槛。250 ms 软 TTL 额外给最近释放的有效页租约，最多占池的八分之一，低余量时主动解除。滑窗和 Mamba 的 token 间隔检查点与这个时间租约具有不同语义。阈值、源文件指纹和适配范围可逐项审计。[上游状态](upstream/pulls.json) · [工作树和运行补丁](raw/ports.json)",
+    md(capacity_pairs,{"rep":"进程编号","B":"并发","N":"材料 token","observer":"观测","effective_gpu_GiB":"自动池实际 GiB","load_GiB":"自动 H2D GiB","load_GiB_fixed":"固定池 H2D GiB","store_GiB":"自动 D2H GiB","store_GiB_fixed":"固定池 D2H GiB","passed":"自动通过任务","passed_fixed":"固定池通过任务"}) if len(capacity_pairs) else "",
+    "自动池使用引擎启动日志的实际 token 容量换算。每行与相同任务种子、相同 CPU 池的显式 48 GiB 运行配对。策略改变后闭环会话可能分支；同一任务完整输入输出相同的数量见策略配对表。" if len(capacity_pairs) else "",
     md(calibration,{"rep":"独立进程","observer":"重型观测","entry_bytes":"校准片段 B","startup_ms":"启动校准 ms","selected":"实选路径","default":"原默认路径","comparison":"Triton 与 DMA 对照"}) if len(calibration) else "",
     link("runtime_modules.csv","运行进程实际加载的源码 SHA-256 及运行时参数") if len(modules) else "",
     md(slices.groupby("mode",as_index=False).agg(jobs=("job","size"),largest=("entries","max"),prior=("prior_inflight_entries","max")) if len(slices) else slices,{"mode":"策略","jobs":"已归属的提交片段数","largest":"单次最多软件条目","prior":"提交前已登记在途软件条目峰值"}) if len(slices) else "")

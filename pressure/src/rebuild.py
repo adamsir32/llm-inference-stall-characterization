@@ -3,5 +3,5 @@ from pathlib import Path
 import subprocess
 import sys
 src=Path(__file__).resolve().parent
-for step in ("unpack","trace_analysis","hardware_analysis","host_analysis","stage_analysis","comparisons","oracle_cache","figures","report","validate"):
+for step in ("unpack","trace_analysis","restore_mix","hardware_analysis","host_analysis","stage_analysis","comparisons","oracle_cache","figures","report","validate"):
     subprocess.run([sys.executable,str(src/(step+".py"))],cwd=src.parent,check=True)
