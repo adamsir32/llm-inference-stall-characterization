@@ -13,6 +13,8 @@ python3 src/extra_profiles.py
 
 ## 环境和输入
 
+独立复现可将 `raw/workflow-source.tar.gz` 解至 `$AGENT_SOURCE`。包中包含本次使用的工作流代码、上游许可证、六个固定问题、LabelPack 测试仓库、聊天模板，以及各文件 SHA-256。已在独立解包目录验证三个工作流入口的导入。将 `CHAT_TEMPLATE` 指向解出目录的 `chat-template.jinja`。从 HotpotQA 官方获取 distractor 开发集，以解出的 `agents/build_corpus.py <开发集JSON> $AGENT_SOURCE/agents/hotpot.sqlite` 重建全文检索库，并按 `agents/corpus_manifest.json` 核对输入和数据库的散列值。权重由复现方按 Llama 许可证提供。[HotpotQA 数据集及许可证](https://hotpotqa.github.io/)
+
 - `PHASE1` 默认指向同级 `inference_stalls_v1`。服务使用其中的 `local/vlatest`、CUDA 13 Toolkit 及前向兼容库。驱动能力和运行时版本分别记录。
 - `LLAMA` 指向 Llama-3.1-8B BF16 权重。共享服务沿用原实验的基础模型和聊天模板。用 `CHAT_TEMPLATE` 指定模板，端口使用回环地址 19417 和 19418。
 - `AGENT_SOURCE` 为历史 `h100_fine_grained_agent_*` 根目录，包含 `agents/workload.py`、SQLite 工具语料、`study_trace.py`、Mini-SWE-Agent 源码和 LabelPack 固定题。默认客户端环境为 `~/lujunqi/.venv-bench/bin/python`，可通过 `AGENT_PY` 和 `MINI_PY` 指定。
@@ -35,6 +37,7 @@ python src/lifecycle_plot.py --raw raw
 python src/analyze_micro.py --raw raw
 python src/live_cupti.py --raw raw
 python src/diagnostics.py
+python src/cohort_results.py
 python src/request_effects.py
 python src/stages.py
 python src/live_report.py

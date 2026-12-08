@@ -20,6 +20,14 @@ def med(v,k):return median(float(x[k]) for x in v if x.get(k) not in (None,""))
 def tab(head,rows):
     return "\n".join(["| "+" | ".join(head)+" |","|"+"|".join(["---"]*len(head))+"|",*["| "+" | ".join(map(str,r))+" |" for r in rows]])
 sections=[]
+prior=read(root.parent/"study/tables/counter_instances.csv")
+prior=[r for r in prior if r["model"]=="llama" and r["unit"] in ("qkv","attention")]
+if prior:
+    stat=[]
+    for (phase,unit),v in sorted(group(prior,["phase","unit"]).items()):
+        stat.append([phase,unit,len(v),fmt(med(v,"duration_ns")/1000),fmt(med(v,"sm_active")),fmt(med(v,"l2_hit_pct")),fmt(med(v,"dram_GB_s"))])
+    sections.append("### 历史 Llama 独立算子的计数器基线\n\n"+tab(["阶段","算子","独立样本","持续 µs","SM active %","L2 命中 %","DRAM GB/s"],stat)+
+        "\n\n数据取自相同服务器上的独立 NCU 算子采样。Decode QKV 已消耗较高的 HBM 读写带宽；prefill 的 SM 活跃度和 L2 命中率更高。具体形状、kernel 符号和 DRAM 读写字节见原表。这组数值用于解释资源需求，不能代替共置时的原位计数。[独立计数器实例](../study/tables/counter_instances.csv)")
 batch_by_run=group(read(tables/"physical_batches.csv.gz"),["run"])
 classes=[]
 for (tag,),batches in batch_by_run.items():

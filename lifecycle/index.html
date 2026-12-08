@@ -801,6 +801,59 @@ details{margin:1rem 0}summary{cursor:pointer;color:#174951}nav{display:grid;gap:
 </table>
 <p>同一权重、输入、输出及 Graph 配置，计算和 256 MiB 拷贝分别设单独运行对照。百分比须结合绝对微秒解读，极短 kernel 的百分比可很大。候选低干扰窗口需要同时检查算子代价、搬运进度和共享服务的尾延迟。旧 NCU 单独重放的 L2/HBM/SM 数值保留在历史表中。<a href="tables/operator_interference.csv">全部方向、大小和区间</a> · <a href="../study/tables/counter_instances.csv">历史独立硬件计数</a></p>
 <p>&lt;!-- additional-measurements --&gt;</p>
+<h3>历史 Llama 独立算子的计数器基线</h3>
+<table>
+<thead>
+<tr>
+  <th>阶段</th>
+  <th>算子</th>
+  <th>独立样本</th>
+  <th>持续 µs</th>
+  <th>SM active %</th>
+  <th>L2 命中 %</th>
+  <th>DRAM GB/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>decode</td>
+  <td>attention</td>
+  <td>3</td>
+  <td>37.60</td>
+  <td>44.87</td>
+  <td>4.95</td>
+  <td>1026.14</td>
+</tr>
+<tr>
+  <td>decode</td>
+  <td>qkv</td>
+  <td>3</td>
+  <td>33.54</td>
+  <td>66.70</td>
+  <td>3.90</td>
+  <td>1628.99</td>
+</tr>
+<tr>
+  <td>prefill</td>
+  <td>attention</td>
+  <td>3</td>
+  <td>136.10</td>
+  <td>92.19</td>
+  <td>76.66</td>
+  <td>605.31</td>
+</tr>
+<tr>
+  <td>prefill</td>
+  <td>qkv</td>
+  <td>3</td>
+  <td>405.22</td>
+  <td>94.78</td>
+  <td>72.31</td>
+  <td>776.24</td>
+</tr>
+</tbody>
+</table>
+<p>数据取自相同服务器上的独立 NCU 算子采样。Decode QKV 已消耗较高的 HBM 读写带宽；prefill 的 SM 活跃度和 L2 命中率更高。具体形状、kernel 符号和 DRAM 读写字节见原表。这组数值用于解释资源需求，不能代替共置时的原位计数。<a href="../study/tables/counter_instances.csv">独立计数器实例</a></p>
 <h3>长恢复后到达的短请求</h3>
 <table>
 <thead>

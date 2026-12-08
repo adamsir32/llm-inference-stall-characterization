@@ -24,7 +24,7 @@ agentpy=Path(env.get("AGENT_PY",Path.home()/"lujunqi/.venv-bench/bin/python"))
 mini_py=Path(env.get("MINI_PY",agentpy))
 toolkit=base/"local/toolkit/usr/local/cuda-13.0"
 compat=base/"local/compat/usr/local/cuda-13.0/compat"
-agent_src=Path(env.get("AGENT_SOURCE",next(root.parent.glob("h100_fine_grained_agent_*"))))
+agent_src=Path(env["AGENT_SOURCE"]) if env.get("AGENT_SOURCE") else next(root.parent.glob("h100_fine_grained_agent_*"))
 env.update(OMP_NUM_THREADS="1",HF_HUB_OFFLINE="1",VLLM_NO_USAGE_STATS="1",PYTHONDONTWRITEBYTECODE="1",
            AGENT_SOURCE=str(agent_src),CUDA_HOME=str(toolkit),CUDA_PATH=str(toolkit),
            PATH=f"{toolkit}/bin:"+env["PATH"],LD_LIBRARY_PATH=f"{compat}:{toolkit}/targets/x86_64-linux/lib:"+env.get("LD_LIBRARY_PATH",""),

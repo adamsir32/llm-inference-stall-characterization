@@ -215,6 +215,17 @@ GPU 引用中页数和 CPU 已分配 chunk 都除以各自池容量。底图按�
 
 <!-- additional-measurements -->
 
+### 历史 Llama 独立算子的计数器基线
+
+| 阶段 | 算子 | 独立样本 | 持续 µs | SM active % | L2 命中 % | DRAM GB/s |
+|---|---|---|---|---|---|---|
+| decode | attention | 3 | 37.60 | 44.87 | 4.95 | 1026.14 |
+| decode | qkv | 3 | 33.54 | 66.70 | 3.90 | 1628.99 |
+| prefill | attention | 3 | 136.10 | 92.19 | 76.66 | 605.31 |
+| prefill | qkv | 3 | 405.22 | 94.78 | 72.31 | 776.24 |
+
+数据取自相同服务器上的独立 NCU 算子采样。Decode QKV 已消耗较高的 HBM 读写带宽；prefill 的 SM 活跃度和 L2 命中率更高。具体形状、kernel 符号和 DRAM 读写字节见原表。这组数值用于解释资源需求，不能代替共置时的原位计数。[独立计数器实例](../study/tables/counter_instances.csv)
+
 ### 长恢复后到达的短请求
 
 | 策略 | 请求 | 正确配对 | 实测到达相对释放 ms | 驻留 TTFT ms | 恢复 TTFT ms | 配对 Δ ms |
