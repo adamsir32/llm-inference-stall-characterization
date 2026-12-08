@@ -37,6 +37,10 @@ for config in args.raw.glob("*/*/config.json"):
         if "job" in e:byjob[e["job"]].append(e)
         if e["kind"]=="batch":
             for rid,n in e["tokens"].items():maps[rid].append((e["end"],n))
+        if e["kind"]=="batch_composition":
+            tables["physical_batches"].append(dict(run=tag,t=e["t"],prefill_json=json.dumps(e["prefill"]),
+                decode_json=json.dumps(e["decode"]),prefill_tokens=sum(e["prefill"].values()),
+                decode_tokens=sum(e["decode"].values()),requests=len(set(e["prefill"])|set(e["decode"]))))
         if e["kind"] in ("cpu_pool","batch"):
             kind=e["kind"];used=e["used"] if kind=="cpu_pool" else e["capacity"]-e["free"]-1
             tables["pool"].append(dict(run=tag,t=e["t"],pool=kind,used=used,capacity=e["capacity"],
@@ -95,7 +99,10 @@ for config in args.raw.glob("*/*/config.json"):
                 coverage+=int(ret and known);hits+=int(ret and bool(load_jobs))
                 chunks=r.get("chunks",[]);out_tokens=(r.get("usage") or {}).get("completion_tokens")
                 tables["live_requests"].append(dict(run=tag,wave=wave.name,sid=sid,rid=rid,agent=sess["agent"],start=r["start"],end=r["end"],
-                    branch=e.get("branch_id"),temporal_return=ret,tool_end=max((x["end_ns"] for x in returns[rid]),default=None),
+                    branch=e.get("branch_id"),temporal_return=ret,
+                    engine_arrival=min((x["t"] for key in ids for x in stages[key] if x["kind"]=="engine_arrival"),default=None),
+                    same_branch_return=(any(x.get("branch_id")==e["branch_id"] for x in returns[rid]) if e.get("branch_id") and ret else None),
+                    tool_end=max((x["end_ns"] for x in returns[rid]),default=None),
                     engine_ids="|".join(ids),source_observed=known,local_tokens=max(local_hits,default=None),external_tokens=max(external,default=None),
                     restore_jobs=len(load_jobs) if known or load_jobs else None,ttft_ms=(chunks[0][0]-r["start"])/1e6 if chunks else None,
                     first_content_only=bool(chunks),chunks=len(chunks),output_tokens=out_tokens,output_sha=r["output_sha"]))
@@ -121,7 +128,7 @@ for config in args.raw.glob("*/*/config.json"):
         before=r["before"];after=r["after"];k="vllm:kv_offload_load_bytes_total"
         peers=r["peers"];loads=r["donors"];start=min(p["arr"] for p in peers);end=max(p["end"] for p in peers+loads)
         itls=[(b[1]-a[1])/1e6 for p in peers for a,b in zip(p["pub"],p["pub"][1:]) if b[0]-a[0]==1]
-        tables["waves"].append(dict(run=tag,case=r["key"],B=r["B"],config=json.dumps(r["config"]),arm=r["arm"],rep=r["rep"],
+        tables["waves"].append(dict(run=tag,case=r["key"],B=r["B"],config=json.dumps(r["config"]),background=r.get("background","decode"),arm=r["arm"],rep=r["rep"],
                     expected=r["expected"],measured_bytes=after[k]-before[k] if k in after and k in before else None,
                     wave_ms=(end-start)/1e6,peer_last_ms=(max(p["end"] for p in peers)-start)/1e6,
                     median_peer_itl_ms=median(itls) if itls else None,max_peer_itl_ms=max(itls,default=None),
@@ -129,12 +136,12 @@ for config in args.raw.glob("*/*/config.json"):
                     throughput=sum(len(p["tokens"]) for p in peers+loads)*1e9/(end-start),
                     peer_hashes="|".join(p["sha"] for p in peers),donor_hashes="|".join(p["sha"] for p in loads)))
 paired=defaultdict(dict)
-for r in tables["waves"]:paired[r["run"],r["B"],r["config"],r["rep"]][r["arm"]]=r
-for (run,B,config,rep),arms in paired.items():
+for r in tables["waves"]:paired[r["run"],r["B"],r["config"],r["rep"],r["background"]][r["arm"]]=r
+for (run,B,config,rep,background),arms in paired.items():
     if not {"resident","restore"}.issubset(arms):continue
     baseline,restored=arms["resident"],arms["restore"]
     delta={k:restored[k]-baseline[k] for k in ("wave_ms","peer_last_ms","median_peer_itl_ms","max_peer_itl_ms","donor_ttft_ms","throughput") if restored[k] is not None and baseline[k] is not None}
-    tables["paired"].append(dict(run=run,B=B,config=config,rep=rep,
+    tables["paired"].append(dict(run=run,B=B,config=config,rep=rep,background=background,
         restored_bytes=restored["measured_bytes"],resident_bytes=baseline["measured_bytes"],expected=restored["expected"],
         exact_restore=restored["measured_bytes"]==restored["expected"] and baseline["measured_bytes"]==0,
         matched_increment=(restored["measured_bytes"] is not None and baseline["measured_bytes"] is not None and

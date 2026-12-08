@@ -142,8 +142,13 @@ def run(label,rep,observe,mode,cap,batches,controlled=False,delayed=False):
             agents(out,server,proxy,B,100 if delayed else 0,rep)
         if controlled:
             from controlled import run as admission
+            from batch_controls import run as vary_batch
+            def controls():
+                admission(url,out,rep,rep==0 and cap>=8)
+                if label not in ("byte-check","cupti"):
+                    vary_batch(url,out,rep)
             with cf.ThreadPoolExecutor(1) as pool:
-                future=pool.submit(admission,url,out,rep,rep==0 and cap>=8)
+                future=pool.submit(controls)
                 while not future.done():
                     try:monitor(server)
                     except BaseException:

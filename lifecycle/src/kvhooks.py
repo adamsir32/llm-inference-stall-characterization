@@ -167,6 +167,18 @@ def pool(module):
     around(module.BlockPool,"_maybe_evict_cached_block",evict)
 
 def scheduler(module):
+    def arrival(fn,self,request):
+        emit("engine_arrival",rid=request.request_id,prompt=int(request.num_prompt_tokens))
+        return fn(self,request)
+    def cursor(fn,self,scheduler_output):
+        prefill={};decode={}
+        for rid,n in scheduler_output.num_scheduled_tokens.items():
+            req=self.requests[rid]
+            p=min(n,max(0,req.num_prompt_tokens-req.num_computed_tokens))
+            if p:prefill[rid]=int(p)
+            if n>p:decode[rid]=int(n-p)
+        if prefill or decode:emit("batch_composition",prefill=prefill,decode=decode)
+        return fn(self,scheduler_output)
     def schedule(fn,self,*a,**kw):
         result,timing=timed(fn,self,*a,**kw)
         if result.num_scheduled_tokens or evicted:
@@ -176,6 +188,8 @@ def scheduler(module):
             evicted.clear()
         return result
     around(module.Scheduler,"schedule",schedule)
+    around(module.Scheduler,"add_request",arrival)
+    around(module.Scheduler,"_update_after_schedule",cursor)
 
 def cpu(module):
     cls=module.CPUOffloadingManager
@@ -191,6 +205,14 @@ def cpu(module):
         if hasattr(cls,name):
             around(cls,name,sample)
 
+def runner(module):
+    def execute(fn,self,scheduler_output,*a,**kw):
+        result,timing=timed(fn,self,scheduler_output,*a,**kw)
+        if scheduler_output.num_scheduled_tokens:
+            emit("execute",rids=list(scheduler_output.num_scheduled_tokens),**timing)
+        return result
+    around(module.GPUModelRunner,"execute_model",execute)
+
 installers={
     "vllm.v1.kv_offload.cpu.gpu_worker":handler,
     "vllm.distributed.kv_transfer.kv_connector.v1.offloading.worker":worker,
@@ -199,4 +221,5 @@ installers={
     "vllm.v1.core.block_pool":pool,
     "vllm.v1.core.sched.scheduler":scheduler,
     "vllm.v1.kv_offload.cpu.manager":cpu,
+    "vllm.v1.worker.gpu.model_runner":runner,
 }

@@ -57,14 +57,14 @@ if pairs:
     coverage=sum(r["exact_restore"]=="True" for r in pairs)
     clean=[r for r in pairs if r["exact_restore"]=="True" and r["donor_output_match"]=="True" and r["peer_output_match"]=="True"]
     rows=[]
-    for (B,config),v in sorted(group(clean,["B","config"]).items(),key=lambda x:(int(x[0][0]),x[0][1])):
+    for (B,config,background),v in sorted(group(clean,["B","config","background"]).items(),key=lambda x:(int(x[0][0]),x[0][1])):
         for prefix in ("native","budget"):
             w=[r for r in v if r["run"].startswith(prefix) and "-obs0" in r["run"]]
             if not w:continue
-            rows.append([prefix,B,config,len(w),fmt(med(w,"donor_ttft_ms")),fmt(med(w,"median_peer_itl_ms")),
+            rows.append([prefix,B,background,config,len(w),fmt(med(w,"donor_ttft_ms")),fmt(med(w,"median_peer_itl_ms")),
                         fmt(med(w,"max_peer_itl_ms")),fmt(med(w,"wave_ms")),fmt(med(w,"throughput"))])
     s=f"## 受控恢复与同批损益\n\n共 {len(pairs)} 对观测，{coverage} 对通过实际字节匹配，{len(clean)} 对还满足恢复方和所有在线方的输出摘要一致。以下仅取无引擎插桩的正确配对，正延迟表示恢复臂更慢。\n\n"
-    if rows:s+=tab(["策略","在线请求","恢复 token 数与延迟秒","配对","donor TTFT Δ ms","peer ITL 中位 Δ ms","peer 最大 ITL Δ ms","整波 Δ ms","输出 token/s Δ"],rows)
+    if rows:s+=tab(["策略","在线请求","背景配置","恢复 token 数与延迟秒","配对","donor TTFT Δ ms","peer ITL 中位 Δ ms","peer 最大 ITL Δ ms","整波 Δ ms","输出 token/s Δ"],rows)
     sections.append(s)
 dma=read("dma_granularity.csv");dev=read("producer_device.csv")
 if dma:

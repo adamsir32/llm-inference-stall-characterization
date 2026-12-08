@@ -1,6 +1,7 @@
 // CUDA 12.8 header ABI. Compile with nvcc -O3 -arch=sm_90 dma.cu -lcuda -o dma
 #include <cuda.h>
 #include <cuda_runtime.h>
+#include <nvtx3/nvToolsExt.h>
 #include <algorithm>
 #include <chrono>
 #include <cstdint>
@@ -48,6 +49,8 @@ int main(int argc,char** argv){
     std::shuffle(jobs.begin(),jobs.end(),rng);
     puts("rep,kib,direction,layout,mode,trial,bytes,entries,host_calls,prep_us,prep_thread_us,submit_us,submit_thread_us,wall_us,event0_ms,event1_ms,verified,status");
     for(const auto job:jobs){
+        const bool focused=argc>2 && std::string(argv[2])=="focus";
+        if(focused && (job.layout!=1 || job.dir!=0 || (job.kib!=4 && job.kib!=32 && job.kib!=128 && job.kib!=2048)))continue;
         const int count=job.dir==2?2:1;
         const size_t total=budget/count, frag=job.kib*1024, n=total/frag;
         auto p0=Clock::now();double pt=thread_us();
@@ -82,6 +85,8 @@ int main(int argc,char** argv){
                 else{std::memcpy(l.host,reference.data(),total);CK(cudaMemset(l.device,0,total));}
             }
             CK(cudaDeviceSynchronize());
+            std::string marker="kv-dma/"+std::to_string(job.kib)+"/"+std::to_string(job.mode)+"/"+std::to_string(trial);
+            if(focused)nvtxRangePushA(marker.c_str());
             auto start=Clock::now();double st=thread_us();
             int status=0;
             for(int i=0;i<count;i++){
@@ -104,6 +109,7 @@ int main(int argc,char** argv){
             float ms[2]={0,0};
             for(int i=0;i<count;i++)CK(cudaEventSynchronize(lanes[i].end));
             const double wall=micros(start,Clock::now());
+            if(focused)nvtxRangePop();
             bool verified=!status;
             for(int i=0;i<count;i++){
                 bool d2h=job.dir==1||i==1;auto& l=lanes[i];CK(cudaEventElapsedTime(&ms[i],l.start,l.end));

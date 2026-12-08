@@ -66,4 +66,8 @@ if __name__=="__main__":
     env.pop("KV_CUPTI")
     env["KV_VERIFY_BYTES"]="1"
     attempt("byte-check",run,"byte-check",0,True,"native",8,[],True)
+    attempt("dma-focus",benchmark,"dma-focus",[root/"private/bin/dma",0,"focus"])
+    attempt("dma-nsys",benchmark,"dma-nsys",["/usr/local/cuda/bin/nsys","profile","--sample=none","--cpuctxsw=none",
+            "--trace=cuda,nvtx","--cuda-graph-trace=node","--gpu-metrics-devices=0","--gpu-metrics-frequency=10000",
+            "-o","@OUT@/dma",root/"private/bin/dma",0,"focus"])
     (raw/"queue-exit.json").write_text(json.dumps(dict(end=time.time())))

@@ -42,6 +42,8 @@
 
 ![每个工况对应首 token 中位重复的真实时间线](figures/historical_chain.png)
 
+**只搬运、不加入恢复请求的对照。** 在 vLLM 0.34 上固定 8 条 decode 和 24-token 输出，每个进程内将相同 rep 的 H2D 注入与空操作配对，再取三个进程中位数。在执行模型前提交，128 MiB、1 GiB、4 GiB 的设备 Event 时长分别为 2.40、18.71、74.53 ms，整波只增加 0.36、1.60、5.06 ms，最大 ITL 增量为 0.16、0.44、0.97 ms。4 GiB 工况的在线上下文为 4K，其余为 1K。若在模型主体提交后发射，4 GiB 的整波增量为 4.71 ms。这里没有加入新的推理请求，结果约束了将真实恢复的全部损失解释成纯 H2D 搬运的假设。[配对差值](tables/historical_copy_only.csv) · [原试验源码](../modern_dma.py)
+
 下图复算 vLLM 0.11 的真实 Llama decode kernel，比较在模型主体提交后注入 4 GiB H2D 与同形状空操作对照。每个单元为这一类 kernel 总时长的相对变化。它说明实际重叠的计算也可能减速。旧版模型关键输入被同向复制阻塞的长延迟，以及新版生产服务的影响，需分别判断。相同形状的重复 profile 不能提供真实多 Agent 事件频率。[数据](raw/history/operator_kick.csv)
 
 ![历史 decode 算子与 H2D 共置时的设备时长变化](figures/historical_operators.png)

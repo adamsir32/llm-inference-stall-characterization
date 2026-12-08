@@ -77,7 +77,7 @@ for (B,L),items in sorted(group(ops,["B","L"]).items(),key=lambda x:int(x[0][0])
     labels.append(f"B{B} × {L}")
 fig,ax=plt.subplots(figsize=(9,2.9));m=np.array(matrix)
 im=ax.imshow(m,aspect="auto",cmap="RdBu_r",vmin=-15,vmax=15)
-ax.set(xticks=range(len(families)),xticklabels=families,yticks=range(len(labels)),yticklabels=labels,
+ax.set(xticks=range(len(families)),xticklabels=["QKV","Attention","O proj.","Gate/Up","Down","RMSNorm","KV write","SiLU"],yticks=range(len(labels)),yticklabels=labels,
        title="4 GiB H2D submitted after model body | kernel duration change (%)")
 for i,j in itertools.product(range(len(labels)),range(len(families))):
     if np.isfinite(m[i,j]):ax.text(j,i,f"{m[i,j]:+.1f}",ha="center",va="center",fontsize=9)
