@@ -1,6 +1,6 @@
 setting,temporal_return,fragment_B,entries,bytes
-native-1G,False,65536,64,4194304
-native-1G,True,65536,960,62914560
-native-2G,False,65536,64,4194304
-native-2G,True,65536,672,44040192
-native-36G,False,65536,128,8388608
+native-1G,False,65536,4096,268435456
+native-1G,True,65536,1984,130023424
+native-2G,False,65536,96,6291456
+native-2G,True,65536,2496,163577856
+native-36G,False,65536,192,12582912

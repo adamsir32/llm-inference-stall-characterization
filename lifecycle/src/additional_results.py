@@ -20,6 +20,65 @@ def med(v,k):return median(float(x[k]) for x in v if x.get(k) not in (None,""))
 def tab(head,rows):
     return "\n".join(["| "+" | ".join(head)+" |","|"+"|".join(["---"]*len(head))+"|",*["| "+" | ".join(map(str,r))+" |" for r in rows]])
 sections=[]
+prof=read(tables/"profiler_perturbation.csv");windows=read(tables/"nsys_windows.csv")
+if prof:
+    perturb=[]
+    for (family,metric),v in sorted(group(prof,["family","metric"]).items()):
+        factors=[float(r["profiled"])/float(r["plain"]) for r in v]
+        perturb.append([family,metric,len(v),fmt(median(factors)),fmt(min(factors)),fmt(max(factors))])
+    sections.append("### Nsight Systems 的测时扰动\n\n"+tab(["对象","指标","同条件配对","profiled/plain 中位","最小","最大"],perturb)+
+        "\n\n聚焦测量沿用同一随机顺序、Graph 长度、输入和输出校验。次数是同一对进程内的工况数。重型采集的时长不纳入正常性能曲线。[逐条件配对](tables/profiler_perturbation.csv)")
+if windows:
+    data=[]
+    for kib in (4,32,128,2048):
+        for mode in (0,1,2):
+            v=[r for r in windows if r["family"]=="dma" and r["range"].startswith(f"kv-dma/{kib}/{mode}/") and not r["range"].endswith("/-1")]
+            if not v:continue
+            observed=[r for r in v if int(r["memcpy_bytes"])==32*2**20]
+            data.append([kib,("逐块","批量","Graph")[mode],f"{len(observed)}/{len(v)}",
+                fmt(med(observed,"memcpy_records")) if observed else "—",fmt(med(observed,"memcpy_union_ns")/1e6) if observed else "—",
+                fmt(med(observed,"memcpy_gaps_ns")/1e6) if observed else "—",fmt(100*med(observed,"copy_window_fraction")) if observed else "—"])
+    sections.append("### 固定净荷的物理搬运活动和空隙\n\n"+tab(["片段 KiB","发射路径","32 MiB 字节匹配","activity 数","活动并集 ms","首末搬运间空隙 ms","活动/标注窗口 %"],data)+
+        "\n\n字节数不匹配的窗口以缺测标记。旧版 Nsight 对部分批量 API 缺少 memcpy activity；该行仍有独立的设备 Event、全量字节校验和无 profiler 带宽。活动占比表示可见时间覆盖率，硬件描述符和 Copy Engine 内部队列长度未知。[窗口表](tables/nsys_windows.csv)")
+samples=read(tables/"sampled_gpu_metrics.csv")
+if samples:
+    display=[]
+    for op in ("prefill_qkv","decode_qkv","decode_sdpa","kv_update"):
+        for mode in ("alone","h2d","h2d_sm114"):
+            v=[r for r in samples if r["family"]=="operators" and r["range"].startswith(f"kv-op/{op}/{mode}/") and r["range"].endswith("/0")]
+            if not v:continue
+            def sample(name):
+                selected=[r for r in v if r["metric"]==name]
+                return fmt(med(selected,"median")) if selected else "—"
+            display.append([op,mode,min(int(r["samples"]) for r in v),*[sample(name) for name in ("SM Active [Throughput %]","DRAM Read Bandwidth [Throughput %]","DRAM Write Bandwidth [Throughput %]","PCIe RX Throughput [Throughput %]")]])
+    if display:sections.append("### 实际并行区间的设备级硬件采样\n\n"+tab(["算子","搬运模式","单窗口最少样本","SM active %","DRAM read %","DRAM write %","PCIe RX %"],display)+
+        "\n\n数据来自标注窗口内模型 kernel 与搬运确实重叠的采样点；独立条件取模型活动区间。数值使用工具提供的吞吐百分比。少量采样点难以代表短 kernel 的稳态，无法按单个算子精确拆分共享流量。[已暴露的指标与样本数](tables/sampled_gpu_metrics.csv)")
+canonical={}
+for pat in ("canonical-8G-r*","native-8G-r*"):
+    for p in raw.glob(pat+"/*/controlled.jsonl"):
+        if not (p.parent/"done.json").exists():continue
+        mode=p.parent.parent.name.split("-")[0]
+        observe=p.parent.parent.name.rsplit("obs",1)[1]
+        for r in map(json.loads,p.open()):
+            if r["arm"]!="restore":continue
+            key=(r["rep"],observe,r["B"],json.dumps(r["config"]),r.get("background","decode"))
+            canonical.setdefault(key,{})[mode]=r
+comparison=[]
+for (rep,obs,B,cfg,bg),arms in canonical.items():
+    if set(arms)!={"native","canonical"}:continue
+    left,right=arms["native"],arms["canonical"]
+    metric="vllm:kv_offload_load_bytes_total"
+    exact=all(metric in w["before"] and metric in w["after"] and w["after"][metric]-w["before"][metric]==w["expected"] for w in arms.values())
+    match=all(a["tokens"]==b["tokens"] for k in ("donors","peers") for a,b in zip(left[k],right[k]))
+    def timing(w):
+        return median((d["pub"][0][1]-d["arr"])/1e6 for d in w["donors"]),(max(r["end"] for r in w["peers"])-min(r["arr"] for r in w["peers"]))/1e6
+    a,b=timing(left),timing(right)
+    comparison.append(dict(rep=rep,observe=obs,B=B,config=cfg,background=bg,exact_bytes=exact,equal_all_outputs=match,
+                           canonical_minus_direct_donor_TTFT_ms=b[0]-a[0],canonical_minus_direct_last_peer_ms=b[1]-a[1]))
+emit("canonical_compare.csv",comparison)
+if comparison:
+    clean=[r for r in comparison if r["exact_bytes"] and r["equal_all_outputs"] and r["observe"]=="0"]
+    sections.append(f"### 安装版本的 canonical CPU 布局\n\n原生 canonical 布局以相同任务、容量和观测模式对照默认直接布局。共 {len(comparison)} 对真实恢复波次，其中 {len(clean)} 对满足无引擎插桩、字节及全部输出一致。不同形状的绝对延迟分别列出。该路径还显式指定了装机版本所需的 mp executor，布局的独立因果份额无法从这组服务对照识别。[逐波次对照](tables/canonical_compare.csv)")
 if (tables/"workflow_distributions.csv").exists():
     sections.append("按工作流和并发波次分组的表列出会话 TCT 的 p50、p95、p99、可观测流式 TTFT、任务通过数和进程级区间。恢复频率另以独立服务为单位给出各自分子、分母汇总及比例。三个进程使用双自由度 t 区间，独立重复不足时留空。任务编号会随重复轮换，区间也反映任务组合差异。[工作流分布](tables/workflow_distributions.csv) · [各独立服务的恢复率](tables/recovery_rate_by_restart.csv)")
 prior=read(root.parent/"study/tables/counter_instances.csv")
@@ -104,6 +163,13 @@ if traces:
                      fmt(active/1e6),fmt(int(r["matched_bytes"])/span),fmt(int(r["compute_overlap_ns"])*100/active),fmt(int(r["concurrent_d2h_ns"])/1e6)])
     sections.append("### 本轮设备端关联与双向搬运\n\n"+tab(["服务","字节匹配","MiB","复制 API","H2D activity","H2D 并集 ms","GB/s","计算重叠 %","同时 D2H ms"],vals)+
         "\n\n使用同进程 CUPTI correlation ID 关联。D2H 交集只统计捕获窗口中确实出现的设备时间，不代表整波接收和写回总量。计数器增量与物理同时执行分别查阅。[物理活动与到达、通知、消费](tables/live_cupti.csv) · [按方向的累计字节增量](tables/directional_wave_bytes.csv.gz)")
+    stages=[]
+    for r in traces:
+        if not r.get("request_arrival_ns") or r["byte_match"]!="True":continue
+        origin=int(r["request_arrival_ns"])
+        keys=("tool_return_ns","api_return","first_h2d","last_h2d","poll_ns","worker_notice_ns","scheduler_notice_ns","batch_ns","attention_ns","first_token_ns")
+        stages.append([r["run"].split("/")[0],*[fmt((int(r[k])-origin)/1e6) if r.get(k) else "—" for k in keys]])
+    if stages:sections.append("下列时刻以同一请求的 HTTP 到达为 0 ms。驱动返回、设备搬运、主机通知和首 token 属于不同时间点；首个 Attention 指首次包含恢复请求的消费批次。\n\n"+tab(["服务","模拟工具返回","复制 API 返回","首 H2D","末 H2D","观察完成","worker 通知","scheduler 接收","批次准入","首 Attention","首 token"],stages))
 chain=read(tables/"restore_stages.csv.gz")
 if chain:sections.append(f"合计 {len(chain)} 条具备请求归属的恢复链。文件逐列保存工具返回、HTTP 和引擎到达、GPU/CPU 查询、GPU 分页、列表准备、提交、H2D 完成、通知、准入和首次消费批次的 Attention。缺少物理轨迹或非流式首 token 的字段留空。[完整阶段表](tables/restore_stages.csv.gz)")
 doc=root/"REPORT.md";marker="<!-- additional-measurements -->"

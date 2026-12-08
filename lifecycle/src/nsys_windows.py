@@ -60,10 +60,19 @@ for l,h,title in sorted(windows):
     both=union((max(l1,l2),min(h1,h2)) for l1,h1 in ou for l2,h2 in xfer)
     span=cu[-1][1]-cu[0][0] if cu else 0
     gaps=[max(0,s-e) for s,e in zip(kstarts[1:],kends[:-1])]
+    launch_times=[]
+    for name in ("CUPTI_ACTIVITY_KIND_RUNTIME","CUPTI_ACTIVITY_KIND_DRIVER"):
+        if name not in names:continue
+        for r in db.execute("select start,nameId from "+name+" where start>=? and start<? order by start",(l,h)):
+            symbol=str(strings.get(r["nameId"],"")).lower()
+            if "launch" in symbol and ("kernel" in symbol or "graph" in symbol):launch_times.append(r["start"])
+    launch_times.sort()
+    api_gaps=[b-a for a,b in zip(launch_times,launch_times[1:])]
     summary.append(dict(range=title,window_ns=h-l,memcpy_records=len(co),memcpy_bytes=copybytes,memcpy_union_ns=elapsed(cu),
               memcpy_envelope_ns=span,memcpy_gaps_ns=span-elapsed(cu),copy_window_fraction=elapsed(cu)/(h-l),
               sm_copy_union_ns=elapsed(su),model_kernels=len(ops),model_union_ns=elapsed(ou),model_xfer_overlap_ns=elapsed(both),
-              launch_gap_median_ns=median(gaps) if gaps else None,launch_gap_max_ns=max(gaps,default=None)))
+              kernel_idle_gap_median_ns=median(gaps) if gaps else None,kernel_idle_gap_max_ns=max(gaps,default=None),
+              kernel_or_graph_launch_api_records=len(launch_times),api_start_gap_median_ns=median(api_gaps) if api_gaps else None))
     selected=both if ou and xfer else union(ou+xfer)
     if metrics:
         for start,end in selected:

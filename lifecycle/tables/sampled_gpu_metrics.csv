@@ -1,0 +1,1409 @@
+family,range,metric,samples,median,minimum,maximum
+dma,kv-dma/128/0/-1,Compute Warps in Flight [Avg Warps per Cycle],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,Compute Warps in Flight [Avg],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,Compute Warps in Flight [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,DRAM Read Bandwidth [Throughput %],29,1.0,0.0,1.0
+dma,kv-dma/128/0/-1,DRAM Write Bandwidth [Throughput %],29,1.0,1.0,1.0
+dma,kv-dma/128/0/-1,GPC Clock Frequency [MHz],29,1754953750.0,1754908750.0,1754987500.0
+dma,kv-dma/128/0/-1,GR Active [Throughput %],29,1.0,1.0,1.0
+dma,kv-dma/128/0/-1,PCIe RX Throughput [Throughput %],29,17.0,13.0,20.0
+dma,kv-dma/128/0/-1,PCIe TX Throughput [Throughput %],29,1.0,1.0,5.0
+dma,kv-dma/128/0/-1,Pixel Warps in Flight [Avg Warps per Cycle],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,Pixel Warps in Flight [Avg],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,Pixel Warps in Flight [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,SM Issue [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,SMs Active [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,SYS Clock Frequency [MHz],29,1522840000.0,1522560000.0,1523020000.0
+dma,kv-dma/128/0/-1,Tensor Active [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,Unallocated Warps in Active SMs [Avg],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,Unallocated Warps in Active SMs [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,Vertex/Tess/Geometry Warps in Flight [Avg],29,0.0,0.0,0.0
+dma,kv-dma/128/0/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Compute Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Compute Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Compute Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,DRAM Read Bandwidth [Throughput %],27,1.0,0.0,1.0
+dma,kv-dma/128/0/0,DRAM Write Bandwidth [Throughput %],27,1.0,1.0,1.0
+dma,kv-dma/128/0/0,GPC Clock Frequency [MHz],27,1754958750.0,1754932500.0,1754996250.0
+dma,kv-dma/128/0/0,GR Active [Throughput %],27,1.0,1.0,1.0
+dma,kv-dma/128/0/0,PCIe RX Throughput [Throughput %],27,17.0,15.0,20.0
+dma,kv-dma/128/0/0,PCIe TX Throughput [Throughput %],27,1.0,1.0,1.0
+dma,kv-dma/128/0/0,Pixel Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Pixel Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Pixel Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,SM Issue [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,SMs Active [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,SYS Clock Frequency [MHz],27,1522660000.0,1522470000.0,1522990000.0
+dma,kv-dma/128/0/0,Tensor Active [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Unallocated Warps in Active SMs [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Unallocated Warps in Active SMs [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Vertex/Tess/Geometry Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/0/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Compute Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Compute Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Compute Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,DRAM Read Bandwidth [Throughput %],27,1.0,0.0,1.0
+dma,kv-dma/128/0/1,DRAM Write Bandwidth [Throughput %],27,1.0,1.0,1.0
+dma,kv-dma/128/0/1,GPC Clock Frequency [MHz],27,1754942500.0,1753870000.0,1754997500.0
+dma,kv-dma/128/0/1,GR Active [Throughput %],27,1.0,1.0,1.0
+dma,kv-dma/128/0/1,PCIe RX Throughput [Throughput %],27,17.0,15.0,24.0
+dma,kv-dma/128/0/1,PCIe TX Throughput [Throughput %],27,1.0,1.0,2.0
+dma,kv-dma/128/0/1,Pixel Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Pixel Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Pixel Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,SM Issue [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,SMs Active [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,SYS Clock Frequency [MHz],27,1522780000.0,1522510000.0,1523050000.0
+dma,kv-dma/128/0/1,Tensor Active [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Unallocated Warps in Active SMs [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Unallocated Warps in Active SMs [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Vertex/Tess/Geometry Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/0/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Compute Warps in Flight [Avg Warps per Cycle],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Compute Warps in Flight [Avg],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Compute Warps in Flight [Throughput %],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,DRAM Read Bandwidth [Throughput %],24,1.0,0.0,1.0
+dma,kv-dma/128/0/2,DRAM Write Bandwidth [Throughput %],24,1.0,1.0,1.0
+dma,kv-dma/128/0/2,GPC Clock Frequency [MHz],24,1754973125.0,1754925000.0,1755003750.0
+dma,kv-dma/128/0/2,GR Active [Throughput %],24,1.0,1.0,1.0
+dma,kv-dma/128/0/2,PCIe RX Throughput [Throughput %],24,17.0,1.0,24.0
+dma,kv-dma/128/0/2,PCIe TX Throughput [Throughput %],24,1.0,1.0,36.0
+dma,kv-dma/128/0/2,Pixel Warps in Flight [Avg Warps per Cycle],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Pixel Warps in Flight [Avg],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Pixel Warps in Flight [Throughput %],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,SM Issue [Throughput %],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,SMs Active [Throughput %],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,SYS Clock Frequency [MHz],24,1522780000.0,1522570000.0,1522990000.0
+dma,kv-dma/128/0/2,Tensor Active [Throughput %],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Unallocated Warps in Active SMs [Avg],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Unallocated Warps in Active SMs [Throughput %],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Vertex/Tess/Geometry Warps in Flight [Avg],24,0.0,0.0,0.0
+dma,kv-dma/128/0/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],24,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Compute Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Compute Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Compute Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,DRAM Read Bandwidth [Throughput %],27,1.0,1.0,1.0
+dma,kv-dma/128/2/-1,DRAM Write Bandwidth [Throughput %],27,1.0,1.0,1.0
+dma,kv-dma/128/2/-1,GPC Clock Frequency [MHz],27,1750185000.0,1749852500.0,1752372500.0
+dma,kv-dma/128/2/-1,GR Active [Throughput %],27,1.0,1.0,1.0
+dma,kv-dma/128/2/-1,PCIe RX Throughput [Throughput %],27,17.0,7.0,22.0
+dma,kv-dma/128/2/-1,PCIe TX Throughput [Throughput %],27,1.0,1.0,32.0
+dma,kv-dma/128/2/-1,Pixel Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Pixel Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Pixel Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,SM Issue [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,SMs Active [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,SYS Clock Frequency [MHz],27,1522920000.0,1522710000.0,1523330000.0
+dma,kv-dma/128/2/-1,Tensor Active [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Unallocated Warps in Active SMs [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Unallocated Warps in Active SMs [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Vertex/Tess/Geometry Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/2/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Compute Warps in Flight [Avg Warps per Cycle],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Compute Warps in Flight [Avg],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Compute Warps in Flight [Throughput %],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,DRAM Read Bandwidth [Throughput %],28,1.0,0.0,1.0
+dma,kv-dma/128/2/0,DRAM Write Bandwidth [Throughput %],28,1.0,1.0,1.0
+dma,kv-dma/128/2/0,GPC Clock Frequency [MHz],28,1750129375.0,1749921250.0,1751741250.0
+dma,kv-dma/128/2/0,GR Active [Throughput %],28,1.0,1.0,1.0
+dma,kv-dma/128/2/0,PCIe RX Throughput [Throughput %],28,17.0,15.0,22.0
+dma,kv-dma/128/2/0,PCIe TX Throughput [Throughput %],28,1.0,1.0,1.0
+dma,kv-dma/128/2/0,Pixel Warps in Flight [Avg Warps per Cycle],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Pixel Warps in Flight [Avg],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Pixel Warps in Flight [Throughput %],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,SM Issue [Throughput %],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,SMs Active [Throughput %],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,SYS Clock Frequency [MHz],28,1522990000.0,1522630000.0,1523470000.0
+dma,kv-dma/128/2/0,Tensor Active [Throughput %],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Unallocated Warps in Active SMs [Avg],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Unallocated Warps in Active SMs [Throughput %],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Vertex/Tess/Geometry Warps in Flight [Avg],28,0.0,0.0,0.0
+dma,kv-dma/128/2/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],28,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Compute Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Compute Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Compute Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,DRAM Read Bandwidth [Throughput %],27,1.0,0.0,1.0
+dma,kv-dma/128/2/1,DRAM Write Bandwidth [Throughput %],27,1.0,1.0,1.0
+dma,kv-dma/128/2/1,GPC Clock Frequency [MHz],27,1750148750.0,1749997500.0,1751550000.0
+dma,kv-dma/128/2/1,GR Active [Throughput %],27,1.0,1.0,3.0
+dma,kv-dma/128/2/1,PCIe RX Throughput [Throughput %],27,17.0,11.0,22.0
+dma,kv-dma/128/2/1,PCIe TX Throughput [Throughput %],27,1.0,1.0,10.0
+dma,kv-dma/128/2/1,Pixel Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Pixel Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Pixel Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,SM Issue [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,SMs Active [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,SYS Clock Frequency [MHz],27,1523010000.0,1522730000.0,1523330000.0
+dma,kv-dma/128/2/1,Tensor Active [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Unallocated Warps in Active SMs [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Unallocated Warps in Active SMs [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Vertex/Tess/Geometry Warps in Flight [Avg],27,0.0,0.0,0.0
+dma,kv-dma/128/2/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],27,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Compute Warps in Flight [Avg Warps per Cycle],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Compute Warps in Flight [Avg],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Compute Warps in Flight [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,DRAM Read Bandwidth [Throughput %],29,1.0,0.0,1.0
+dma,kv-dma/128/2/2,DRAM Write Bandwidth [Throughput %],29,1.0,1.0,1.0
+dma,kv-dma/128/2/2,GPC Clock Frequency [MHz],29,1750125000.0,1749838750.0,1751567500.0
+dma,kv-dma/128/2/2,GR Active [Throughput %],29,1.0,1.0,1.0
+dma,kv-dma/128/2/2,PCIe RX Throughput [Throughput %],29,17.0,9.0,20.0
+dma,kv-dma/128/2/2,PCIe TX Throughput [Throughput %],29,1.0,1.0,15.0
+dma,kv-dma/128/2/2,Pixel Warps in Flight [Avg Warps per Cycle],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Pixel Warps in Flight [Avg],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Pixel Warps in Flight [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,SM Issue [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,SMs Active [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,SYS Clock Frequency [MHz],29,1522930000.0,1522710000.0,1523220000.0
+dma,kv-dma/128/2/2,Tensor Active [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Unallocated Warps in Active SMs [Avg],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Unallocated Warps in Active SMs [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Vertex/Tess/Geometry Warps in Flight [Avg],29,0.0,0.0,0.0
+dma,kv-dma/128/2/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],29,0.0,0.0,0.0
+dma,kv-dma/128/3/-1,Compute Warps in Flight [Avg Warps per Cycle],13,1.0,1.0,1.0
+dma,kv-dma/128/3/-1,Compute Warps in Flight [Avg],13,197044.0,119074.0,197046.0
+dma,kv-dma/128/3/-1,Compute Warps in Flight [Throughput %],13,1.0,1.0,1.0
+dma,kv-dma/128/3/-1,DRAM Read Bandwidth [Throughput %],13,1.0,1.0,1.0
+dma,kv-dma/128/3/-1,DRAM Write Bandwidth [Throughput %],13,1.0,1.0,1.0
+dma,kv-dma/128/3/-1,GPC Clock Frequency [MHz],13,1754928750.0,1754875000.0,1754975000.0
+dma,kv-dma/128/3/-1,GR Active [Throughput %],13,100.0,66.0,100.0
+dma,kv-dma/128/3/-1,PCIe RX Throughput [Throughput %],13,45.0,27.0,47.0
+dma,kv-dma/128/3/-1,PCIe TX Throughput [Throughput %],13,5.0,5.0,5.0
+dma,kv-dma/128/3/-1,Pixel Warps in Flight [Avg Warps per Cycle],13,0.0,0.0,0.0
+dma,kv-dma/128/3/-1,Pixel Warps in Flight [Avg],13,0.0,0.0,0.0
+dma,kv-dma/128/3/-1,Pixel Warps in Flight [Throughput %],13,0.0,0.0,0.0
+dma,kv-dma/128/3/-1,SM Issue [Throughput %],13,1.0,1.0,1.0
+dma,kv-dma/128/3/-1,SMs Active [Throughput %],13,7.0,4.0,7.0
+dma,kv-dma/128/3/-1,SYS Clock Frequency [MHz],13,1523090000.0,1522790000.0,1523230000.0
+dma,kv-dma/128/3/-1,Tensor Active [Throughput %],13,0.0,0.0,0.0
+dma,kv-dma/128/3/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],13,8.0,5.0,8.0
+dma,kv-dma/128/3/-1,Unallocated Warps in Active SMs [Avg],13,1379299.0,835043.0,1379348.0
+dma,kv-dma/128/3/-1,Unallocated Warps in Active SMs [Throughput %],13,6.0,4.0,6.0
+dma,kv-dma/128/3/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],13,0.0,0.0,0.0
+dma,kv-dma/128/3/-1,Vertex/Tess/Geometry Warps in Flight [Avg],13,0.0,0.0,0.0
+dma,kv-dma/128/3/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],13,0.0,0.0,0.0
+dma,kv-dma/128/3/0,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/128/3/0,Compute Warps in Flight [Avg],11,197039.0,91756.0,197050.0
+dma,kv-dma/128/3/0,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/128/3/0,DRAM Read Bandwidth [Throughput %],11,0.0,0.0,1.0
+dma,kv-dma/128/3/0,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/128/3/0,GPC Clock Frequency [MHz],11,1754930000.0,1754880000.0,1754947500.0
+dma,kv-dma/128/3/0,GR Active [Throughput %],11,100.0,53.0,100.0
+dma,kv-dma/128/3/0,PCIe RX Throughput [Throughput %],11,51.0,24.0,52.0
+dma,kv-dma/128/3/0,PCIe TX Throughput [Throughput %],11,6.0,6.0,22.0
+dma,kv-dma/128/3/0,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/128/3/0,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/128/3/0,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/128/3/0,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/128/3/0,SMs Active [Throughput %],11,7.0,3.0,7.0
+dma,kv-dma/128/3/0,SYS Clock Frequency [MHz],11,1522820000.0,1522730000.0,1523070000.0
+dma,kv-dma/128/3/0,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/128/3/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,4.0,8.0
+dma,kv-dma/128/3/0,Unallocated Warps in Active SMs [Avg],11,1379291.0,643127.0,1379324.0
+dma,kv-dma/128/3/0,Unallocated Warps in Active SMs [Throughput %],11,6.0,3.0,6.0
+dma,kv-dma/128/3/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/128/3/0,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/128/3/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/128/3/1,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/128/3/1,Compute Warps in Flight [Avg],11,197041.0,128952.0,197046.0
+dma,kv-dma/128/3/1,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/128/3/1,DRAM Read Bandwidth [Throughput %],11,0.0,0.0,1.0
+dma,kv-dma/128/3/1,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/128/3/1,GPC Clock Frequency [MHz],11,1754926250.0,1754896250.0,1754955000.0
+dma,kv-dma/128/3/1,GR Active [Throughput %],11,100.0,71.0,100.0
+dma,kv-dma/128/3/1,PCIe RX Throughput [Throughput %],11,51.0,33.0,52.0
+dma,kv-dma/128/3/1,PCIe TX Throughput [Throughput %],11,6.0,6.0,12.0
+dma,kv-dma/128/3/1,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/128/3/1,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/128/3/1,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/128/3/1,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/128/3/1,SMs Active [Throughput %],11,7.0,5.0,7.0
+dma,kv-dma/128/3/1,SYS Clock Frequency [MHz],11,1522860000.0,1522790000.0,1523170000.0
+dma,kv-dma/128/3/1,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/128/3/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,5.0,8.0
+dma,kv-dma/128/3/1,Unallocated Warps in Active SMs [Avg],11,1379302.0,903186.0,1379322.0
+dma,kv-dma/128/3/1,Unallocated Warps in Active SMs [Throughput %],11,6.0,4.0,6.0
+dma,kv-dma/128/3/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/128/3/1,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/128/3/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/128/3/2,Compute Warps in Flight [Avg Warps per Cycle],12,1.0,1.0,1.0
+dma,kv-dma/128/3/2,Compute Warps in Flight [Avg],12,197040.0,7292.0,197048.0
+dma,kv-dma/128/3/2,Compute Warps in Flight [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/128/3/2,DRAM Read Bandwidth [Throughput %],12,1.0,0.0,1.0
+dma,kv-dma/128/3/2,DRAM Write Bandwidth [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/128/3/2,GPC Clock Frequency [MHz],12,1754913750.0,1754867500.0,1754967500.0
+dma,kv-dma/128/3/2,GR Active [Throughput %],12,100.0,9.0,100.0
+dma,kv-dma/128/3/2,PCIe RX Throughput [Throughput %],12,51.0,2.0,52.0
+dma,kv-dma/128/3/2,PCIe TX Throughput [Throughput %],12,6.0,6.0,36.0
+dma,kv-dma/128/3/2,Pixel Warps in Flight [Avg Warps per Cycle],12,0.0,0.0,0.0
+dma,kv-dma/128/3/2,Pixel Warps in Flight [Avg],12,0.0,0.0,0.0
+dma,kv-dma/128/3/2,Pixel Warps in Flight [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/128/3/2,SM Issue [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/128/3/2,SMs Active [Throughput %],12,7.0,1.0,7.0
+dma,kv-dma/128/3/2,SYS Clock Frequency [MHz],12,1522905000.0,1522650000.0,1523220000.0
+dma,kv-dma/128/3/2,Tensor Active [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/128/3/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],12,8.0,1.0,8.0
+dma,kv-dma/128/3/2,Unallocated Warps in Active SMs [Avg],12,1379281.5,51793.0,1379335.0
+dma,kv-dma/128/3/2,Unallocated Warps in Active SMs [Throughput %],12,6.0,1.0,6.0
+dma,kv-dma/128/3/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],12,0.0,0.0,0.0
+dma,kv-dma/128/3/2,Vertex/Tess/Geometry Warps in Flight [Avg],12,0.0,0.0,0.0
+dma,kv-dma/128/3/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/128/4/-1,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,8.0,16.0
+dma,kv-dma/128/4/-1,Compute Warps in Flight [Avg],6,2807902.0,1476006.0,2807952.0
+dma,kv-dma/128/4/-1,Compute Warps in Flight [Throughput %],6,12.5,7.0,13.0
+dma,kv-dma/128/4/-1,DRAM Read Bandwidth [Throughput %],6,1.0,0.0,1.0
+dma,kv-dma/128/4/-1,DRAM Write Bandwidth [Throughput %],6,1.5,1.0,2.0
+dma,kv-dma/128/4/-1,GPC Clock Frequency [MHz],6,1754953750.0,1754928750.0,1754972500.0
+dma,kv-dma/128/4/-1,GR Active [Throughput %],6,100.0,63.0,100.0
+dma,kv-dma/128/4/-1,PCIe RX Throughput [Throughput %],6,93.0,53.0,93.0
+dma,kv-dma/128/4/-1,PCIe TX Throughput [Throughput %],6,11.0,11.0,21.0
+dma,kv-dma/128/4/-1,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/128/4/-1,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/128/4/-1,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/128/4/-1,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/128/4/-1,SMs Active [Throughput %],6,100.0,56.0,100.0
+dma,kv-dma/128/4/-1,SYS Clock Frequency [MHz],6,1522790000.0,1522730000.0,1523320000.0
+dma,kv-dma/128/4/-1,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/128/4/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,64.0,112.0
+dma,kv-dma/128/4/-1,Unallocated Warps in Active SMs [Avg],6,19655297.0,11152278.0,19655635.0
+dma,kv-dma/128/4/-1,Unallocated Warps in Active SMs [Throughput %],6,87.0,50.0,88.0
+dma,kv-dma/128/4/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/128/4/-1,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/128/4/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/128/4/0,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,14.0,16.0
+dma,kv-dma/128/4/0,Compute Warps in Flight [Avg],6,2807893.5,2424877.0,2807923.0
+dma,kv-dma/128/4/0,Compute Warps in Flight [Throughput %],6,12.0,11.0,13.0
+dma,kv-dma/128/4/0,DRAM Read Bandwidth [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/128/4/0,DRAM Write Bandwidth [Throughput %],6,1.5,1.0,2.0
+dma,kv-dma/128/4/0,GPC Clock Frequency [MHz],6,1754946875.0,1754932500.0,1754986250.0
+dma,kv-dma/128/4/0,GR Active [Throughput %],6,100.0,97.0,100.0
+dma,kv-dma/128/4/0,PCIe RX Throughput [Throughput %],6,93.0,85.0,93.0
+dma,kv-dma/128/4/0,PCIe TX Throughput [Throughput %],6,11.0,10.0,11.0
+dma,kv-dma/128/4/0,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/128/4/0,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/128/4/0,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/128/4/0,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/128/4/0,SMs Active [Throughput %],6,100.0,90.0,100.0
+dma,kv-dma/128/4/0,SYS Clock Frequency [MHz],6,1522825000.0,1522630000.0,1523500000.0
+dma,kv-dma/128/4/0,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/128/4/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,102.0,112.0
+dma,kv-dma/128/4/0,Unallocated Warps in Active SMs [Avg],6,19655318.5,17826383.0,19655368.0
+dma,kv-dma/128/4/0,Unallocated Warps in Active SMs [Throughput %],6,88.0,79.0,88.0
+dma,kv-dma/128/4/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/128/4/0,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/128/4/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/128/4/1,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,12.0,16.0
+dma,kv-dma/128/4/1,Compute Warps in Flight [Avg],6,2802479.0,2140252.0,2808006.0
+dma,kv-dma/128/4/1,Compute Warps in Flight [Throughput %],6,13.0,10.0,13.0
+dma,kv-dma/128/4/1,DRAM Read Bandwidth [Throughput %],6,1.0,0.0,1.0
+dma,kv-dma/128/4/1,DRAM Write Bandwidth [Throughput %],6,1.5,1.0,2.0
+dma,kv-dma/128/4/1,GPC Clock Frequency [MHz],6,1751361875.0,1750312500.0,1755006250.0
+dma,kv-dma/128/4/1,GR Active [Throughput %],6,100.0,87.0,100.0
+dma,kv-dma/128/4/1,PCIe RX Throughput [Throughput %],6,93.0,76.0,93.0
+dma,kv-dma/128/4/1,PCIe TX Throughput [Throughput %],6,11.0,9.0,11.0
+dma,kv-dma/128/4/1,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/128/4/1,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/128/4/1,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/128/4/1,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/128/4/1,SMs Active [Throughput %],6,100.0,80.0,100.0
+dma,kv-dma/128/4/1,SYS Clock Frequency [MHz],6,1522695000.0,1522650000.0,1523030000.0
+dma,kv-dma/128/4/1,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/128/4/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,90.0,112.0
+dma,kv-dma/128/4/1,Unallocated Warps in Active SMs [Avg],6,19617367.5,15819715.0,19656033.0
+dma,kv-dma/128/4/1,Unallocated Warps in Active SMs [Throughput %],6,87.0,71.0,88.0
+dma,kv-dma/128/4/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/128/4/1,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/128/4/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/128/4/2,Compute Warps in Flight [Avg Warps per Cycle],7,16.0,1.0,16.0
+dma,kv-dma/128/4/2,Compute Warps in Flight [Avg],7,2799335.0,132523.0,2800108.0
+dma,kv-dma/128/4/2,Compute Warps in Flight [Throughput %],7,12.0,1.0,13.0
+dma,kv-dma/128/4/2,DRAM Read Bandwidth [Throughput %],7,1.0,0.0,1.0
+dma,kv-dma/128/4/2,DRAM Write Bandwidth [Throughput %],7,1.0,1.0,3.0
+dma,kv-dma/128/4/2,GPC Clock Frequency [MHz],7,1749706250.0,1747866250.0,1750575000.0
+dma,kv-dma/128/4/2,GR Active [Throughput %],7,100.0,15.0,100.0
+dma,kv-dma/128/4/2,PCIe RX Throughput [Throughput %],7,93.0,8.0,93.0
+dma,kv-dma/128/4/2,PCIe TX Throughput [Throughput %],7,11.0,11.0,36.0
+dma,kv-dma/128/4/2,Pixel Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/128/4/2,Pixel Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/128/4/2,Pixel Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/128/4/2,SM Issue [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/128/4/2,SMs Active [Throughput %],7,100.0,8.0,100.0
+dma,kv-dma/128/4/2,SYS Clock Frequency [MHz],7,1522860000.0,1522770000.0,1524030000.0
+dma,kv-dma/128/4/2,Tensor Active [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/128/4/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],7,112.0,9.0,112.0
+dma,kv-dma/128/4/2,Unallocated Warps in Active SMs [Avg],7,19595441.0,1636598.0,19613058.0
+dma,kv-dma/128/4/2,Unallocated Warps in Active SMs [Throughput %],7,88.0,7.0,88.0
+dma,kv-dma/128/4/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/128/4/2,Vertex/Tess/Geometry Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/128/4/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Compute Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Compute Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Compute Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,DRAM Read Bandwidth [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/2048/0/-1,DRAM Write Bandwidth [Throughput %],6,1.0,1.0,2.0
+dma,kv-dma/2048/0/-1,GPC Clock Frequency [MHz],6,1750071250.0,1749830000.0,1752265000.0
+dma,kv-dma/2048/0/-1,GR Active [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/2048/0/-1,PCIe RX Throughput [Throughput %],6,73.0,72.0,81.0
+dma,kv-dma/2048/0/-1,PCIe TX Throughput [Throughput %],6,5.0,4.0,5.0
+dma,kv-dma/2048/0/-1,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,SM Issue [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,SMs Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,SYS Clock Frequency [MHz],6,1523120000.0,1522830000.0,1523250000.0
+dma,kv-dma/2048/0/-1,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Unallocated Warps in Active SMs [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Unallocated Warps in Active SMs [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Compute Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Compute Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Compute Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,DRAM Read Bandwidth [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/2048/0/0,DRAM Write Bandwidth [Throughput %],6,1.0,1.0,2.0
+dma,kv-dma/2048/0/0,GPC Clock Frequency [MHz],6,1750116875.0,1749840000.0,1751093750.0
+dma,kv-dma/2048/0/0,GR Active [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/2048/0/0,PCIe RX Throughput [Throughput %],6,72.5,67.0,88.0
+dma,kv-dma/2048/0/0,PCIe TX Throughput [Throughput %],6,4.5,4.0,5.0
+dma,kv-dma/2048/0/0,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,SM Issue [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,SMs Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,SYS Clock Frequency [MHz],6,1523060000.0,1522980000.0,1523270000.0
+dma,kv-dma/2048/0/0,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Unallocated Warps in Active SMs [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Unallocated Warps in Active SMs [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Compute Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Compute Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Compute Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,DRAM Read Bandwidth [Throughput %],8,1.0,1.0,1.0
+dma,kv-dma/2048/0/1,DRAM Write Bandwidth [Throughput %],8,1.0,1.0,2.0
+dma,kv-dma/2048/0/1,GPC Clock Frequency [MHz],8,1750215625.0,1749822500.0,1750742500.0
+dma,kv-dma/2048/0/1,GR Active [Throughput %],8,1.0,1.0,1.0
+dma,kv-dma/2048/0/1,PCIe RX Throughput [Throughput %],8,71.5,17.0,81.0
+dma,kv-dma/2048/0/1,PCIe TX Throughput [Throughput %],8,4.0,4.0,35.0
+dma,kv-dma/2048/0/1,Pixel Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Pixel Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Pixel Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,SM Issue [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,SMs Active [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,SYS Clock Frequency [MHz],8,1522985000.0,1522770000.0,1523180000.0
+dma,kv-dma/2048/0/1,Tensor Active [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Unallocated Warps in Active SMs [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Unallocated Warps in Active SMs [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Vertex/Tess/Geometry Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Compute Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Compute Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Compute Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,DRAM Read Bandwidth [Throughput %],8,1.0,1.0,1.0
+dma,kv-dma/2048/0/2,DRAM Write Bandwidth [Throughput %],8,1.0,1.0,1.0
+dma,kv-dma/2048/0/2,GPC Clock Frequency [MHz],8,1750045000.0,1749457500.0,1750263750.0
+dma,kv-dma/2048/0/2,GR Active [Throughput %],8,1.0,1.0,1.0
+dma,kv-dma/2048/0/2,PCIe RX Throughput [Throughput %],8,73.0,26.0,79.0
+dma,kv-dma/2048/0/2,PCIe TX Throughput [Throughput %],8,5.0,4.0,29.0
+dma,kv-dma/2048/0/2,Pixel Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Pixel Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Pixel Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,SM Issue [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,SMs Active [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,SYS Clock Frequency [MHz],8,1523060000.0,1522690000.0,1523270000.0
+dma,kv-dma/2048/0/2,Tensor Active [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Unallocated Warps in Active SMs [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Unallocated Warps in Active SMs [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Vertex/Tess/Geometry Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/0/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Compute Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Compute Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Compute Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,DRAM Read Bandwidth [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/2048/2/-1,DRAM Write Bandwidth [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/2048/2/-1,GPC Clock Frequency [MHz],7,1754970000.0,1754955000.0,1754986250.0
+dma,kv-dma/2048/2/-1,GR Active [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/2048/2/-1,PCIe RX Throughput [Throughput %],7,74.0,46.0,81.0
+dma,kv-dma/2048/2/-1,PCIe TX Throughput [Throughput %],7,5.0,4.0,5.0
+dma,kv-dma/2048/2/-1,Pixel Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Pixel Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Pixel Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,SM Issue [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,SMs Active [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,SYS Clock Frequency [MHz],7,1523070000.0,1522890000.0,1523160000.0
+dma,kv-dma/2048/2/-1,Tensor Active [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Unallocated Warps in Active SMs [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Unallocated Warps in Active SMs [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Vertex/Tess/Geometry Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Compute Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Compute Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Compute Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,DRAM Read Bandwidth [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/2048/2/0,DRAM Write Bandwidth [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/2048/2/0,GPC Clock Frequency [MHz],7,1754953750.0,1754938750.0,1754972500.0
+dma,kv-dma/2048/2/0,GR Active [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/2048/2/0,PCIe RX Throughput [Throughput %],7,73.0,70.0,81.0
+dma,kv-dma/2048/2/0,PCIe TX Throughput [Throughput %],7,5.0,4.0,5.0
+dma,kv-dma/2048/2/0,Pixel Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Pixel Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Pixel Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,SM Issue [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,SMs Active [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,SYS Clock Frequency [MHz],7,1523020000.0,1522960000.0,1523310000.0
+dma,kv-dma/2048/2/0,Tensor Active [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Unallocated Warps in Active SMs [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Unallocated Warps in Active SMs [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Vertex/Tess/Geometry Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Compute Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Compute Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Compute Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,DRAM Read Bandwidth [Throughput %],8,1.0,0.0,1.0
+dma,kv-dma/2048/2/1,DRAM Write Bandwidth [Throughput %],8,1.0,1.0,1.0
+dma,kv-dma/2048/2/1,GPC Clock Frequency [MHz],8,1754928750.0,1754918750.0,1754958750.0
+dma,kv-dma/2048/2/1,GR Active [Throughput %],8,1.0,1.0,1.0
+dma,kv-dma/2048/2/1,PCIe RX Throughput [Throughput %],8,73.0,1.0,81.0
+dma,kv-dma/2048/2/1,PCIe TX Throughput [Throughput %],8,5.0,4.0,36.0
+dma,kv-dma/2048/2/1,Pixel Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Pixel Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Pixel Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,SM Issue [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,SMs Active [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,SYS Clock Frequency [MHz],8,1522965000.0,1522850000.0,1523150000.0
+dma,kv-dma/2048/2/1,Tensor Active [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Unallocated Warps in Active SMs [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Unallocated Warps in Active SMs [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Vertex/Tess/Geometry Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Compute Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Compute Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Compute Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,DRAM Read Bandwidth [Throughput %],8,1.0,1.0,1.0
+dma,kv-dma/2048/2/2,DRAM Write Bandwidth [Throughput %],8,1.0,1.0,1.0
+dma,kv-dma/2048/2/2,GPC Clock Frequency [MHz],8,1754942500.0,1754931250.0,1754980000.0
+dma,kv-dma/2048/2/2,GR Active [Throughput %],8,1.0,1.0,1.0
+dma,kv-dma/2048/2/2,PCIe RX Throughput [Throughput %],8,73.0,11.0,79.0
+dma,kv-dma/2048/2/2,PCIe TX Throughput [Throughput %],8,5.0,4.0,36.0
+dma,kv-dma/2048/2/2,Pixel Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Pixel Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Pixel Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,SM Issue [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,SMs Active [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,SYS Clock Frequency [MHz],8,1522890000.0,1522810000.0,1523140000.0
+dma,kv-dma/2048/2/2,Tensor Active [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Unallocated Warps in Active SMs [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Unallocated Warps in Active SMs [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Vertex/Tess/Geometry Warps in Flight [Avg],8,0.0,0.0,0.0
+dma,kv-dma/2048/2/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],8,0.0,0.0,0.0
+dma,kv-dma/2048/3/-1,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/-1,Compute Warps in Flight [Avg],11,197044.0,100988.0,197050.0
+dma,kv-dma/2048/3/-1,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/-1,DRAM Read Bandwidth [Throughput %],11,1.0,0.0,1.0
+dma,kv-dma/2048/3/-1,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/-1,GPC Clock Frequency [MHz],11,1754965000.0,1754923750.0,1754997500.0
+dma,kv-dma/2048/3/-1,GR Active [Throughput %],11,100.0,57.0,100.0
+dma,kv-dma/2048/3/-1,PCIe RX Throughput [Throughput %],11,51.0,26.0,52.0
+dma,kv-dma/2048/3/-1,PCIe TX Throughput [Throughput %],11,6.0,6.0,23.0
+dma,kv-dma/2048/3/-1,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/-1,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/-1,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/-1,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/-1,SMs Active [Throughput %],11,7.0,4.0,7.0
+dma,kv-dma/2048/3/-1,SYS Clock Frequency [MHz],11,1522890000.0,1522730000.0,1523260000.0
+dma,kv-dma/2048/3/-1,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,4.0,8.0
+dma,kv-dma/2048/3/-1,Unallocated Warps in Active SMs [Avg],11,1379309.0,707370.0,1379348.0
+dma,kv-dma/2048/3/-1,Unallocated Warps in Active SMs [Throughput %],11,6.0,3.0,6.0
+dma,kv-dma/2048/3/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/-1,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/0,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/0,Compute Warps in Flight [Avg],11,197046.0,136374.0,197050.0
+dma,kv-dma/2048/3/0,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/0,DRAM Read Bandwidth [Throughput %],11,1.0,0.0,1.0
+dma,kv-dma/2048/3/0,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/0,GPC Clock Frequency [MHz],11,1754966250.0,1754947500.0,1754997500.0
+dma,kv-dma/2048/3/0,GR Active [Throughput %],11,100.0,75.0,100.0
+dma,kv-dma/2048/3/0,PCIe RX Throughput [Throughput %],11,52.0,35.0,52.0
+dma,kv-dma/2048/3/0,PCIe TX Throughput [Throughput %],11,6.0,6.0,12.0
+dma,kv-dma/2048/3/0,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/0,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/0,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/0,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/0,SMs Active [Throughput %],11,7.0,5.0,7.0
+dma,kv-dma/2048/3/0,SYS Clock Frequency [MHz],11,1522900000.0,1522770000.0,1523180000.0
+dma,kv-dma/2048/3/0,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,5.0,8.0
+dma,kv-dma/2048/3/0,Unallocated Warps in Active SMs [Avg],11,1379311.0,955112.0,1379343.0
+dma,kv-dma/2048/3/0,Unallocated Warps in Active SMs [Throughput %],11,6.0,4.0,6.0
+dma,kv-dma/2048/3/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/0,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/1,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/1,Compute Warps in Flight [Avg],11,197041.0,132305.0,197050.0
+dma,kv-dma/2048/3/1,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/1,DRAM Read Bandwidth [Throughput %],11,0.0,0.0,1.0
+dma,kv-dma/2048/3/1,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/1,GPC Clock Frequency [MHz],11,1754946250.0,1754845000.0,1754978750.0
+dma,kv-dma/2048/3/1,GR Active [Throughput %],11,100.0,73.0,100.0
+dma,kv-dma/2048/3/1,PCIe RX Throughput [Throughput %],11,51.0,35.0,52.0
+dma,kv-dma/2048/3/1,PCIe TX Throughput [Throughput %],11,6.0,6.0,14.0
+dma,kv-dma/2048/3/1,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/1,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/1,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/1,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/1,SMs Active [Throughput %],11,7.0,5.0,7.0
+dma,kv-dma/2048/3/1,SYS Clock Frequency [MHz],11,1522820000.0,1522730000.0,1523270000.0
+dma,kv-dma/2048/3/1,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,5.0,8.0
+dma,kv-dma/2048/3/1,Unallocated Warps in Active SMs [Avg],11,1379299.0,926589.0,1379327.0
+dma,kv-dma/2048/3/1,Unallocated Warps in Active SMs [Throughput %],11,6.0,4.0,6.0
+dma,kv-dma/2048/3/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/1,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/2,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/2,Compute Warps in Flight [Avg],11,197041.0,124216.0,197050.0
+dma,kv-dma/2048/3/2,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/2,DRAM Read Bandwidth [Throughput %],11,0.0,0.0,1.0
+dma,kv-dma/2048/3/2,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/2,GPC Clock Frequency [MHz],11,1754943750.0,1754911250.0,1754985000.0
+dma,kv-dma/2048/3/2,GR Active [Throughput %],11,100.0,69.0,100.0
+dma,kv-dma/2048/3/2,PCIe RX Throughput [Throughput %],11,51.0,32.0,52.0
+dma,kv-dma/2048/3/2,PCIe TX Throughput [Throughput %],11,6.0,6.0,16.0
+dma,kv-dma/2048/3/2,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/2,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/2,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/2,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/2048/3/2,SMs Active [Throughput %],11,7.0,4.0,7.0
+dma,kv-dma/2048/3/2,SYS Clock Frequency [MHz],11,1522910000.0,1522700000.0,1523050000.0
+dma,kv-dma/2048/3/2,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,5.0,8.0
+dma,kv-dma/2048/3/2,Unallocated Warps in Active SMs [Avg],11,1379290.0,870087.0,1379352.0
+dma,kv-dma/2048/3/2,Unallocated Warps in Active SMs [Throughput %],11,6.0,4.0,6.0
+dma,kv-dma/2048/3/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/2,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/2048/3/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/2048/4/-1,Compute Warps in Flight [Avg Warps per Cycle],7,16.0,1.0,16.0
+dma,kv-dma/2048/4/-1,Compute Warps in Flight [Avg],7,2807920.0,224007.0,2807954.0
+dma,kv-dma/2048/4/-1,Compute Warps in Flight [Throughput %],7,12.0,1.0,13.0
+dma,kv-dma/2048/4/-1,DRAM Read Bandwidth [Throughput %],7,1.0,0.0,1.0
+dma,kv-dma/2048/4/-1,DRAM Write Bandwidth [Throughput %],7,2.0,1.0,3.0
+dma,kv-dma/2048/4/-1,GPC Clock Frequency [MHz],7,1754958750.0,1754932500.0,1755017500.0
+dma,kv-dma/2048/4/-1,GR Active [Throughput %],7,100.0,18.0,100.0
+dma,kv-dma/2048/4/-1,PCIe RX Throughput [Throughput %],7,93.0,11.0,93.0
+dma,kv-dma/2048/4/-1,PCIe TX Throughput [Throughput %],7,11.0,11.0,37.0
+dma,kv-dma/2048/4/-1,Pixel Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/-1,Pixel Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/-1,Pixel Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/-1,SM Issue [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/2048/4/-1,SMs Active [Throughput %],7,100.0,12.0,100.0
+dma,kv-dma/2048/4/-1,SYS Clock Frequency [MHz],7,1522750000.0,1522640000.0,1523600000.0
+dma,kv-dma/2048/4/-1,Tensor Active [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],7,112.0,13.0,112.0
+dma,kv-dma/2048/4/-1,Unallocated Warps in Active SMs [Avg],7,19655485.0,2364228.0,19659877.0
+dma,kv-dma/2048/4/-1,Unallocated Warps in Active SMs [Throughput %],7,88.0,11.0,88.0
+dma,kv-dma/2048/4/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/-1,Vertex/Tess/Geometry Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/0,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,4.0,16.0
+dma,kv-dma/2048/4/0,Compute Warps in Flight [Avg],6,2807854.0,743747.0,2807972.0
+dma,kv-dma/2048/4/0,Compute Warps in Flight [Throughput %],6,12.5,3.0,13.0
+dma,kv-dma/2048/4/0,DRAM Read Bandwidth [Throughput %],6,1.0,0.0,1.0
+dma,kv-dma/2048/4/0,DRAM Write Bandwidth [Throughput %],6,1.5,1.0,2.0
+dma,kv-dma/2048/4/0,GPC Clock Frequency [MHz],6,1754931250.0,1754880000.0,1754975000.0
+dma,kv-dma/2048/4/0,GR Active [Throughput %],6,100.0,36.0,100.0
+dma,kv-dma/2048/4/0,PCIe RX Throughput [Throughput %],6,93.0,29.0,93.0
+dma,kv-dma/2048/4/0,PCIe TX Throughput [Throughput %],6,11.0,11.0,37.0
+dma,kv-dma/2048/4/0,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/0,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/0,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/0,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/2048/4/0,SMs Active [Throughput %],6,100.0,30.0,100.0
+dma,kv-dma/2048/4/0,SYS Clock Frequency [MHz],6,1522735000.0,1522650000.0,1523350000.0
+dma,kv-dma/2048/4/0,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,34.0,112.0
+dma,kv-dma/2048/4/0,Unallocated Warps in Active SMs [Avg],6,19655061.5,5990102.0,19655702.0
+dma,kv-dma/2048/4/0,Unallocated Warps in Active SMs [Throughput %],6,87.0,27.0,88.0
+dma,kv-dma/2048/4/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/0,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/1,Compute Warps in Flight [Avg Warps per Cycle],7,16.0,1.0,16.0
+dma,kv-dma/2048/4/1,Compute Warps in Flight [Avg],7,2807801.0,22997.0,2807846.0
+dma,kv-dma/2048/4/1,Compute Warps in Flight [Throughput %],7,12.0,1.0,13.0
+dma,kv-dma/2048/4/1,DRAM Read Bandwidth [Throughput %],7,0.0,0.0,1.0
+dma,kv-dma/2048/4/1,DRAM Write Bandwidth [Throughput %],7,2.0,1.0,3.0
+dma,kv-dma/2048/4/1,GPC Clock Frequency [MHz],7,1754897500.0,1754861250.0,1754973750.0
+dma,kv-dma/2048/4/1,GR Active [Throughput %],7,100.0,9.0,100.0
+dma,kv-dma/2048/4/1,PCIe RX Throughput [Throughput %],7,93.0,3.0,93.0
+dma,kv-dma/2048/4/1,PCIe TX Throughput [Throughput %],7,11.0,11.0,36.0
+dma,kv-dma/2048/4/1,Pixel Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/1,Pixel Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/1,Pixel Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/1,SM Issue [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/2048/4/1,SMs Active [Throughput %],7,100.0,2.0,100.0
+dma,kv-dma/2048/4/1,SYS Clock Frequency [MHz],7,1522820000.0,1522620000.0,1523580000.0
+dma,kv-dma/2048/4/1,Tensor Active [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],7,112.0,3.0,112.0
+dma,kv-dma/2048/4/1,Unallocated Warps in Active SMs [Avg],7,19654663.0,500122.0,19690465.0
+dma,kv-dma/2048/4/1,Unallocated Warps in Active SMs [Throughput %],7,87.0,2.0,88.0
+dma,kv-dma/2048/4/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/1,Vertex/Tess/Geometry Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/2048/4/2,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,4.0,16.0
+dma,kv-dma/2048/4/2,Compute Warps in Flight [Avg],6,2807869.0,709699.0,2807936.0
+dma,kv-dma/2048/4/2,Compute Warps in Flight [Throughput %],6,12.0,3.0,13.0
+dma,kv-dma/2048/4/2,DRAM Read Bandwidth [Throughput %],6,1.0,0.0,1.0
+dma,kv-dma/2048/4/2,DRAM Write Bandwidth [Throughput %],6,1.5,1.0,2.0
+dma,kv-dma/2048/4/2,GPC Clock Frequency [MHz],6,1754942500.0,1754912500.0,1754983750.0
+dma,kv-dma/2048/4/2,GR Active [Throughput %],6,100.0,35.0,100.0
+dma,kv-dma/2048/4/2,PCIe RX Throughput [Throughput %],6,93.0,27.0,93.0
+dma,kv-dma/2048/4/2,PCIe TX Throughput [Throughput %],6,11.0,11.0,37.0
+dma,kv-dma/2048/4/2,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/2,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/2,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/2,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/2048/4/2,SMs Active [Throughput %],6,100.0,29.0,100.0
+dma,kv-dma/2048/4/2,SYS Clock Frequency [MHz],6,1522875000.0,1522780000.0,1523170000.0
+dma,kv-dma/2048/4/2,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,33.0,112.0
+dma,kv-dma/2048/4/2,Unallocated Warps in Active SMs [Avg],6,19655083.0,5741028.0,19655570.0
+dma,kv-dma/2048/4/2,Unallocated Warps in Active SMs [Throughput %],6,87.5,26.0,88.0
+dma,kv-dma/2048/4/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/2,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/2048/4/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Compute Warps in Flight [Avg Warps per Cycle],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Compute Warps in Flight [Avg],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Compute Warps in Flight [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,DRAM Read Bandwidth [Throughput %],96,1.0,0.0,1.0
+dma,kv-dma/32/0/-1,DRAM Write Bandwidth [Throughput %],96,1.0,1.0,1.0
+dma,kv-dma/32/0/-1,GPC Clock Frequency [MHz],96,1750167500.0,1749881250.0,1752578750.0
+dma,kv-dma/32/0/-1,GR Active [Throughput %],96,1.0,1.0,1.0
+dma,kv-dma/32/0/-1,PCIe RX Throughput [Throughput %],96,5.0,4.0,11.0
+dma,kv-dma/32/0/-1,PCIe TX Throughput [Throughput %],96,1.0,1.0,25.0
+dma,kv-dma/32/0/-1,Pixel Warps in Flight [Avg Warps per Cycle],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Pixel Warps in Flight [Avg],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Pixel Warps in Flight [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,SM Issue [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,SMs Active [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,SYS Clock Frequency [MHz],96,1522785000.0,1522580000.0,1523080000.0
+dma,kv-dma/32/0/-1,Tensor Active [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Unallocated Warps in Active SMs [Avg],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Unallocated Warps in Active SMs [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Vertex/Tess/Geometry Warps in Flight [Avg],96,0.0,0.0,0.0
+dma,kv-dma/32/0/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Compute Warps in Flight [Avg Warps per Cycle],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Compute Warps in Flight [Avg],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Compute Warps in Flight [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,DRAM Read Bandwidth [Throughput %],96,1.0,0.0,1.0
+dma,kv-dma/32/0/0,DRAM Write Bandwidth [Throughput %],96,1.0,1.0,1.0
+dma,kv-dma/32/0/0,GPC Clock Frequency [MHz],96,1750111250.0,1749793750.0,1752453750.0
+dma,kv-dma/32/0/0,GR Active [Throughput %],96,1.0,1.0,3.0
+dma,kv-dma/32/0/0,PCIe RX Throughput [Throughput %],96,5.0,4.0,11.0
+dma,kv-dma/32/0/0,PCIe TX Throughput [Throughput %],96,1.0,1.0,1.0
+dma,kv-dma/32/0/0,Pixel Warps in Flight [Avg Warps per Cycle],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Pixel Warps in Flight [Avg],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Pixel Warps in Flight [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,SM Issue [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,SMs Active [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,SYS Clock Frequency [MHz],96,1522725000.0,1522550000.0,1522960000.0
+dma,kv-dma/32/0/0,Tensor Active [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Unallocated Warps in Active SMs [Avg],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Unallocated Warps in Active SMs [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Vertex/Tess/Geometry Warps in Flight [Avg],96,0.0,0.0,0.0
+dma,kv-dma/32/0/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],96,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Compute Warps in Flight [Avg Warps per Cycle],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Compute Warps in Flight [Avg],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Compute Warps in Flight [Throughput %],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,DRAM Read Bandwidth [Throughput %],104,1.0,0.0,1.0
+dma,kv-dma/32/0/1,DRAM Write Bandwidth [Throughput %],104,1.0,1.0,1.0
+dma,kv-dma/32/0/1,GPC Clock Frequency [MHz],104,1750064375.0,1749647500.0,1752910000.0
+dma,kv-dma/32/0/1,GR Active [Throughput %],104,1.0,1.0,1.0
+dma,kv-dma/32/0/1,PCIe RX Throughput [Throughput %],104,5.0,1.0,6.0
+dma,kv-dma/32/0/1,PCIe TX Throughput [Throughput %],104,1.0,1.0,36.0
+dma,kv-dma/32/0/1,Pixel Warps in Flight [Avg Warps per Cycle],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Pixel Warps in Flight [Avg],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Pixel Warps in Flight [Throughput %],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,SM Issue [Throughput %],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,SMs Active [Throughput %],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,SYS Clock Frequency [MHz],104,1522760000.0,1522560000.0,1523090000.0
+dma,kv-dma/32/0/1,Tensor Active [Throughput %],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Unallocated Warps in Active SMs [Avg],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Unallocated Warps in Active SMs [Throughput %],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Vertex/Tess/Geometry Warps in Flight [Avg],104,0.0,0.0,0.0
+dma,kv-dma/32/0/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],104,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Compute Warps in Flight [Avg Warps per Cycle],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Compute Warps in Flight [Avg],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Compute Warps in Flight [Throughput %],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,DRAM Read Bandwidth [Throughput %],82,1.0,0.0,1.0
+dma,kv-dma/32/0/2,DRAM Write Bandwidth [Throughput %],82,1.0,1.0,1.0
+dma,kv-dma/32/0/2,GPC Clock Frequency [MHz],82,1750256875.0,1749818750.0,1753787500.0
+dma,kv-dma/32/0/2,GR Active [Throughput %],82,1.0,1.0,1.0
+dma,kv-dma/32/0/2,PCIe RX Throughput [Throughput %],82,5.0,1.0,13.0
+dma,kv-dma/32/0/2,PCIe TX Throughput [Throughput %],82,1.0,1.0,32.0
+dma,kv-dma/32/0/2,Pixel Warps in Flight [Avg Warps per Cycle],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Pixel Warps in Flight [Avg],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Pixel Warps in Flight [Throughput %],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,SM Issue [Throughput %],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,SMs Active [Throughput %],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,SYS Clock Frequency [MHz],82,1522695000.0,1522550000.0,1522940000.0
+dma,kv-dma/32/0/2,Tensor Active [Throughput %],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Unallocated Warps in Active SMs [Avg],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Unallocated Warps in Active SMs [Throughput %],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Vertex/Tess/Geometry Warps in Flight [Avg],82,0.0,0.0,0.0
+dma,kv-dma/32/0/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],82,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Compute Warps in Flight [Avg Warps per Cycle],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Compute Warps in Flight [Avg],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Compute Warps in Flight [Throughput %],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,DRAM Read Bandwidth [Throughput %],88,1.0,0.0,1.0
+dma,kv-dma/32/2/-1,DRAM Write Bandwidth [Throughput %],88,1.0,1.0,1.0
+dma,kv-dma/32/2/-1,GPC Clock Frequency [MHz],88,1754965000.0,1754898750.0,1755016250.0
+dma,kv-dma/32/2/-1,GR Active [Throughput %],88,1.0,1.0,1.0
+dma,kv-dma/32/2/-1,PCIe RX Throughput [Throughput %],88,4.0,4.0,12.0
+dma,kv-dma/32/2/-1,PCIe TX Throughput [Throughput %],88,1.0,1.0,1.0
+dma,kv-dma/32/2/-1,Pixel Warps in Flight [Avg Warps per Cycle],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Pixel Warps in Flight [Avg],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Pixel Warps in Flight [Throughput %],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,SM Issue [Throughput %],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,SMs Active [Throughput %],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,SYS Clock Frequency [MHz],88,1522770000.0,1522550000.0,1523160000.0
+dma,kv-dma/32/2/-1,Tensor Active [Throughput %],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Unallocated Warps in Active SMs [Avg],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Unallocated Warps in Active SMs [Throughput %],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Vertex/Tess/Geometry Warps in Flight [Avg],88,0.0,0.0,0.0
+dma,kv-dma/32/2/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],88,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Compute Warps in Flight [Avg Warps per Cycle],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Compute Warps in Flight [Avg],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Compute Warps in Flight [Throughput %],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,DRAM Read Bandwidth [Throughput %],100,1.0,0.0,1.0
+dma,kv-dma/32/2/0,DRAM Write Bandwidth [Throughput %],100,1.0,1.0,1.0
+dma,kv-dma/32/2/0,GPC Clock Frequency [MHz],100,1754961250.0,1754876250.0,1755005000.0
+dma,kv-dma/32/2/0,GR Active [Throughput %],100,1.0,1.0,1.0
+dma,kv-dma/32/2/0,PCIe RX Throughput [Throughput %],100,5.0,4.0,11.0
+dma,kv-dma/32/2/0,PCIe TX Throughput [Throughput %],100,1.0,1.0,6.0
+dma,kv-dma/32/2/0,Pixel Warps in Flight [Avg Warps per Cycle],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Pixel Warps in Flight [Avg],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Pixel Warps in Flight [Throughput %],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,SM Issue [Throughput %],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,SMs Active [Throughput %],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,SYS Clock Frequency [MHz],100,1522760000.0,1522590000.0,1523110000.0
+dma,kv-dma/32/2/0,Tensor Active [Throughput %],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Unallocated Warps in Active SMs [Avg],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Unallocated Warps in Active SMs [Throughput %],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Vertex/Tess/Geometry Warps in Flight [Avg],100,0.0,0.0,0.0
+dma,kv-dma/32/2/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],100,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Compute Warps in Flight [Avg Warps per Cycle],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Compute Warps in Flight [Avg],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Compute Warps in Flight [Throughput %],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,DRAM Read Bandwidth [Throughput %],99,1.0,0.0,1.0
+dma,kv-dma/32/2/1,DRAM Write Bandwidth [Throughput %],99,1.0,1.0,1.0
+dma,kv-dma/32/2/1,GPC Clock Frequency [MHz],99,1754960000.0,1754903750.0,1755001250.0
+dma,kv-dma/32/2/1,GR Active [Throughput %],99,1.0,1.0,1.0
+dma,kv-dma/32/2/1,PCIe RX Throughput [Throughput %],99,4.0,4.0,13.0
+dma,kv-dma/32/2/1,PCIe TX Throughput [Throughput %],99,1.0,1.0,1.0
+dma,kv-dma/32/2/1,Pixel Warps in Flight [Avg Warps per Cycle],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Pixel Warps in Flight [Avg],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Pixel Warps in Flight [Throughput %],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,SM Issue [Throughput %],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,SMs Active [Throughput %],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,SYS Clock Frequency [MHz],99,1522760000.0,1522560000.0,1523060000.0
+dma,kv-dma/32/2/1,Tensor Active [Throughput %],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Unallocated Warps in Active SMs [Avg],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Unallocated Warps in Active SMs [Throughput %],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Vertex/Tess/Geometry Warps in Flight [Avg],99,0.0,0.0,0.0
+dma,kv-dma/32/2/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],99,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Compute Warps in Flight [Avg Warps per Cycle],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Compute Warps in Flight [Avg],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Compute Warps in Flight [Throughput %],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,DRAM Read Bandwidth [Throughput %],98,1.0,0.0,1.0
+dma,kv-dma/32/2/2,DRAM Write Bandwidth [Throughput %],98,1.0,1.0,1.0
+dma,kv-dma/32/2/2,GPC Clock Frequency [MHz],98,1750235000.0,1749635000.0,1752385000.0
+dma,kv-dma/32/2/2,GR Active [Throughput %],98,1.0,1.0,1.0
+dma,kv-dma/32/2/2,PCIe RX Throughput [Throughput %],98,5.0,1.0,12.0
+dma,kv-dma/32/2/2,PCIe TX Throughput [Throughput %],98,1.0,1.0,36.0
+dma,kv-dma/32/2/2,Pixel Warps in Flight [Avg Warps per Cycle],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Pixel Warps in Flight [Avg],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Pixel Warps in Flight [Throughput %],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,SM Issue [Throughput %],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,SMs Active [Throughput %],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,SYS Clock Frequency [MHz],98,1522810000.0,1522620000.0,1523140000.0
+dma,kv-dma/32/2/2,Tensor Active [Throughput %],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Unallocated Warps in Active SMs [Avg],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Unallocated Warps in Active SMs [Throughput %],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Vertex/Tess/Geometry Warps in Flight [Avg],98,0.0,0.0,0.0
+dma,kv-dma/32/2/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],98,0.0,0.0,0.0
+dma,kv-dma/32/3/-1,Compute Warps in Flight [Avg Warps per Cycle],12,1.0,1.0,1.0
+dma,kv-dma/32/3/-1,Compute Warps in Flight [Avg],12,196307.0,56221.0,196325.0
+dma,kv-dma/32/3/-1,Compute Warps in Flight [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/32/3/-1,DRAM Read Bandwidth [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/32/3/-1,DRAM Write Bandwidth [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/32/3/-1,GPC Clock Frequency [MHz],12,1750029375.0,1749500000.0,1750170000.0
+dma,kv-dma/32/3/-1,GR Active [Throughput %],12,100.0,35.0,100.0
+dma,kv-dma/32/3/-1,PCIe RX Throughput [Throughput %],12,51.0,15.0,52.0
+dma,kv-dma/32/3/-1,PCIe TX Throughput [Throughput %],12,6.0,6.0,33.0
+dma,kv-dma/32/3/-1,Pixel Warps in Flight [Avg Warps per Cycle],12,0.0,0.0,0.0
+dma,kv-dma/32/3/-1,Pixel Warps in Flight [Avg],12,0.0,0.0,0.0
+dma,kv-dma/32/3/-1,Pixel Warps in Flight [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/32/3/-1,SM Issue [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/32/3/-1,SMs Active [Throughput %],12,7.0,2.0,7.0
+dma,kv-dma/32/3/-1,SYS Clock Frequency [MHz],12,1522990000.0,1522890000.0,1523210000.0
+dma,kv-dma/32/3/-1,Tensor Active [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/32/3/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],12,8.0,2.0,8.0
+dma,kv-dma/32/3/-1,Unallocated Warps in Active SMs [Avg],12,1374165.5,394090.0,1374241.0
+dma,kv-dma/32/3/-1,Unallocated Warps in Active SMs [Throughput %],12,6.0,2.0,6.0
+dma,kv-dma/32/3/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],12,0.0,0.0,0.0
+dma,kv-dma/32/3/-1,Vertex/Tess/Geometry Warps in Flight [Avg],12,0.0,0.0,0.0
+dma,kv-dma/32/3/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/32/3/0,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/32/3/0,Compute Warps in Flight [Avg],11,196305.0,171915.0,196462.0
+dma,kv-dma/32/3/0,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/0,DRAM Read Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/0,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/0,GPC Clock Frequency [MHz],11,1750022500.0,1749740000.0,1751135000.0
+dma,kv-dma/32/3/0,GR Active [Throughput %],11,100.0,93.0,100.0
+dma,kv-dma/32/3/0,PCIe RX Throughput [Throughput %],11,51.0,45.0,52.0
+dma,kv-dma/32/3/0,PCIe TX Throughput [Throughput %],11,6.0,5.0,6.0
+dma,kv-dma/32/3/0,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/32/3/0,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/32/3/0,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/32/3/0,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/0,SMs Active [Throughput %],11,7.0,6.0,7.0
+dma,kv-dma/32/3/0,SYS Clock Frequency [MHz],11,1522980000.0,1522710000.0,1523670000.0
+dma,kv-dma/32/3/0,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/32/3/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,7.0,8.0
+dma,kv-dma/32/3/0,Unallocated Warps in Active SMs [Avg],11,1374142.0,1203876.0,1375232.0
+dma,kv-dma/32/3/0,Unallocated Warps in Active SMs [Throughput %],11,6.0,5.0,6.0
+dma,kv-dma/32/3/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/32/3/0,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/32/3/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/32/3/1,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/32/3/1,Compute Warps in Flight [Avg],11,196300.0,178414.0,196318.0
+dma,kv-dma/32/3/1,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/1,DRAM Read Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/1,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/1,GPC Clock Frequency [MHz],11,1749951250.0,1749857500.0,1750092500.0
+dma,kv-dma/32/3/1,GR Active [Throughput %],11,100.0,97.0,100.0
+dma,kv-dma/32/3/1,PCIe RX Throughput [Throughput %],11,51.0,46.0,52.0
+dma,kv-dma/32/3/1,PCIe TX Throughput [Throughput %],11,6.0,5.0,6.0
+dma,kv-dma/32/3/1,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/32/3/1,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/32/3/1,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/32/3/1,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/1,SMs Active [Throughput %],11,7.0,6.0,7.0
+dma,kv-dma/32/3/1,SYS Clock Frequency [MHz],11,1523020000.0,1522850000.0,1523570000.0
+dma,kv-dma/32/3/1,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/32/3/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,7.0,8.0
+dma,kv-dma/32/3/1,Unallocated Warps in Active SMs [Avg],11,1374100.0,1249404.0,1374224.0
+dma,kv-dma/32/3/1,Unallocated Warps in Active SMs [Throughput %],11,6.0,6.0,6.0
+dma,kv-dma/32/3/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/32/3/1,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/32/3/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/32/3/2,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/32/3/2,Compute Warps in Flight [Avg],11,196307.0,171132.0,196325.0
+dma,kv-dma/32/3/2,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/2,DRAM Read Bandwidth [Throughput %],11,1.0,0.0,1.0
+dma,kv-dma/32/3/2,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/2,GPC Clock Frequency [MHz],11,1750091250.0,1749896250.0,1751617500.0
+dma,kv-dma/32/3/2,GR Active [Throughput %],11,100.0,94.0,100.0
+dma,kv-dma/32/3/2,PCIe RX Throughput [Throughput %],11,51.0,45.0,52.0
+dma,kv-dma/32/3/2,PCIe TX Throughput [Throughput %],11,6.0,5.0,6.0
+dma,kv-dma/32/3/2,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/32/3/2,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/32/3/2,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/32/3/2,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/32/3/2,SMs Active [Throughput %],11,7.0,6.0,7.0
+dma,kv-dma/32/3/2,SYS Clock Frequency [MHz],11,1523090000.0,1522910000.0,1523970000.0
+dma,kv-dma/32/3/2,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/32/3/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,7.0,8.0
+dma,kv-dma/32/3/2,Unallocated Warps in Active SMs [Avg],11,1374179.0,1198475.0,1374306.0
+dma,kv-dma/32/3/2,Unallocated Warps in Active SMs [Throughput %],11,6.0,5.0,6.0
+dma,kv-dma/32/3/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/32/3/2,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/32/3/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/32/4/-1,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,7.0,16.0
+dma,kv-dma/32/4/-1,Compute Warps in Flight [Avg],6,2807882.0,1307073.0,2807954.0
+dma,kv-dma/32/4/-1,Compute Warps in Flight [Throughput %],6,12.5,6.0,13.0
+dma,kv-dma/32/4/-1,DRAM Read Bandwidth [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/32/4/-1,DRAM Write Bandwidth [Throughput %],6,1.0,1.0,2.0
+dma,kv-dma/32/4/-1,GPC Clock Frequency [MHz],6,1754941250.0,1754915000.0,1754981250.0
+dma,kv-dma/32/4/-1,GR Active [Throughput %],6,100.0,56.0,100.0
+dma,kv-dma/32/4/-1,PCIe RX Throughput [Throughput %],6,93.0,48.0,93.0
+dma,kv-dma/32/4/-1,PCIe TX Throughput [Throughput %],6,11.0,11.0,29.0
+dma,kv-dma/32/4/-1,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/32/4/-1,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/32/4/-1,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/32/4/-1,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/32/4/-1,SMs Active [Throughput %],6,100.0,50.0,100.0
+dma,kv-dma/32/4/-1,SYS Clock Frequency [MHz],6,1522635000.0,1522590000.0,1523250000.0
+dma,kv-dma/32/4/-1,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/32/4/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,57.0,112.0
+dma,kv-dma/32/4/-1,Unallocated Warps in Active SMs [Avg],6,19655080.5,9985679.0,19655736.0
+dma,kv-dma/32/4/-1,Unallocated Warps in Active SMs [Throughput %],6,87.5,44.0,88.0
+dma,kv-dma/32/4/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/32/4/-1,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/32/4/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/32/4/0,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,5.0,16.0
+dma,kv-dma/32/4/0,Compute Warps in Flight [Avg],6,2807899.0,889355.0,2807976.0
+dma,kv-dma/32/4/0,Compute Warps in Flight [Throughput %],6,12.5,4.0,13.0
+dma,kv-dma/32/4/0,DRAM Read Bandwidth [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/32/4/0,DRAM Write Bandwidth [Throughput %],6,1.0,1.0,2.0
+dma,kv-dma/32/4/0,GPC Clock Frequency [MHz],6,1754956875.0,1754921250.0,1754983750.0
+dma,kv-dma/32/4/0,GR Active [Throughput %],6,100.0,42.0,100.0
+dma,kv-dma/32/4/0,PCIe RX Throughput [Throughput %],6,93.0,34.0,93.0
+dma,kv-dma/32/4/0,PCIe TX Throughput [Throughput %],6,11.0,11.0,32.0
+dma,kv-dma/32/4/0,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/32/4/0,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/32/4/0,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/32/4/0,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/32/4/0,SMs Active [Throughput %],6,100.0,35.0,100.0
+dma,kv-dma/32/4/0,SYS Clock Frequency [MHz],6,1522680000.0,1522640000.0,1523490000.0
+dma,kv-dma/32/4/0,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/32/4/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,40.0,112.0
+dma,kv-dma/32/4/0,Unallocated Warps in Active SMs [Avg],6,19655308.0,6981167.0,19655792.0
+dma,kv-dma/32/4/0,Unallocated Warps in Active SMs [Throughput %],6,87.0,31.0,88.0
+dma,kv-dma/32/4/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/32/4/0,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/32/4/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/32/4/1,Compute Warps in Flight [Avg Warps per Cycle],7,16.0,1.0,16.0
+dma,kv-dma/32/4/1,Compute Warps in Flight [Avg],7,2807887.0,173182.0,2807976.0
+dma,kv-dma/32/4/1,Compute Warps in Flight [Throughput %],7,12.0,1.0,13.0
+dma,kv-dma/32/4/1,DRAM Read Bandwidth [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/32/4/1,DRAM Write Bandwidth [Throughput %],7,1.0,1.0,2.0
+dma,kv-dma/32/4/1,GPC Clock Frequency [MHz],7,1754966250.0,1754727500.0,1754990000.0
+dma,kv-dma/32/4/1,GR Active [Throughput %],7,100.0,16.0,100.0
+dma,kv-dma/32/4/1,PCIe RX Throughput [Throughput %],7,93.0,10.0,93.0
+dma,kv-dma/32/4/1,PCIe TX Throughput [Throughput %],7,11.0,11.0,36.0
+dma,kv-dma/32/4/1,Pixel Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/32/4/1,Pixel Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/32/4/1,Pixel Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/32/4/1,SM Issue [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/32/4/1,SMs Active [Throughput %],7,100.0,9.0,100.0
+dma,kv-dma/32/4/1,SYS Clock Frequency [MHz],7,1522720000.0,1522650000.0,1523530000.0
+dma,kv-dma/32/4/1,Tensor Active [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/32/4/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],7,112.0,11.0,112.0
+dma,kv-dma/32/4/1,Unallocated Warps in Active SMs [Avg],7,19655240.0,1942175.0,19662794.0
+dma,kv-dma/32/4/1,Unallocated Warps in Active SMs [Throughput %],7,88.0,9.0,88.0
+dma,kv-dma/32/4/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/32/4/1,Vertex/Tess/Geometry Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/32/4/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/32/4/2,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,14.0,16.0
+dma,kv-dma/32/4/2,Compute Warps in Flight [Avg],6,2807889.0,2442334.0,2807985.0
+dma,kv-dma/32/4/2,Compute Warps in Flight [Throughput %],6,12.5,11.0,13.0
+dma,kv-dma/32/4/2,DRAM Read Bandwidth [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/32/4/2,DRAM Write Bandwidth [Throughput %],6,1.5,1.0,2.0
+dma,kv-dma/32/4/2,GPC Clock Frequency [MHz],6,1754942500.0,1754875000.0,1755001250.0
+dma,kv-dma/32/4/2,GR Active [Throughput %],6,100.0,97.0,100.0
+dma,kv-dma/32/4/2,PCIe RX Throughput [Throughput %],6,93.0,85.0,93.0
+dma,kv-dma/32/4/2,PCIe TX Throughput [Throughput %],6,11.0,10.0,11.0
+dma,kv-dma/32/4/2,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/32/4/2,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/32/4/2,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/32/4/2,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/32/4/2,SMs Active [Throughput %],6,100.0,91.0,100.0
+dma,kv-dma/32/4/2,SYS Clock Frequency [MHz],6,1522670000.0,1522600000.0,1523220000.0
+dma,kv-dma/32/4/2,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/32/4/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,102.0,112.0
+dma,kv-dma/32/4/2,Unallocated Warps in Active SMs [Avg],6,19655229.5,17906466.0,19656001.0
+dma,kv-dma/32/4/2,Unallocated Warps in Active SMs [Throughput %],6,87.0,80.0,88.0
+dma,kv-dma/32/4/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/32/4/2,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/32/4/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Compute Warps in Flight [Avg Warps per Cycle],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Compute Warps in Flight [Avg],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Compute Warps in Flight [Throughput %],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,DRAM Read Bandwidth [Throughput %],175,1.0,0.0,1.0
+dma,kv-dma/4/0/-1,DRAM Write Bandwidth [Throughput %],175,1.0,1.0,1.0
+dma,kv-dma/4/0/-1,GPC Clock Frequency [MHz],175,1750380000.0,1749901250.0,1755012500.0
+dma,kv-dma/4/0/-1,GR Active [Throughput %],175,1.0,1.0,1.0
+dma,kv-dma/4/0/-1,PCIe RX Throughput [Throughput %],175,2.0,2.0,2.0
+dma,kv-dma/4/0/-1,PCIe TX Throughput [Throughput %],175,1.0,1.0,1.0
+dma,kv-dma/4/0/-1,Pixel Warps in Flight [Avg Warps per Cycle],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Pixel Warps in Flight [Avg],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Pixel Warps in Flight [Throughput %],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,SM Issue [Throughput %],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,SMs Active [Throughput %],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,SYS Clock Frequency [MHz],175,1522760000.0,1522560000.0,1523020000.0
+dma,kv-dma/4/0/-1,Tensor Active [Throughput %],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Unallocated Warps in Active SMs [Avg],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Unallocated Warps in Active SMs [Throughput %],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Vertex/Tess/Geometry Warps in Flight [Avg],175,0.0,0.0,0.0
+dma,kv-dma/4/0/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],175,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Compute Warps in Flight [Avg Warps per Cycle],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Compute Warps in Flight [Avg],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Compute Warps in Flight [Throughput %],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,DRAM Read Bandwidth [Throughput %],169,0.0,0.0,1.0
+dma,kv-dma/4/0/0,DRAM Write Bandwidth [Throughput %],169,1.0,1.0,1.0
+dma,kv-dma/4/0/0,GPC Clock Frequency [MHz],169,1750185000.0,1749892500.0,1752116250.0
+dma,kv-dma/4/0/0,GR Active [Throughput %],169,1.0,1.0,2.0
+dma,kv-dma/4/0/0,PCIe RX Throughput [Throughput %],169,2.0,2.0,2.0
+dma,kv-dma/4/0/0,PCIe TX Throughput [Throughput %],169,1.0,1.0,1.0
+dma,kv-dma/4/0/0,Pixel Warps in Flight [Avg Warps per Cycle],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Pixel Warps in Flight [Avg],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Pixel Warps in Flight [Throughput %],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,SM Issue [Throughput %],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,SMs Active [Throughput %],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,SYS Clock Frequency [MHz],169,1522750000.0,1522540000.0,1523080000.0
+dma,kv-dma/4/0/0,Tensor Active [Throughput %],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Unallocated Warps in Active SMs [Avg],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Unallocated Warps in Active SMs [Throughput %],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Vertex/Tess/Geometry Warps in Flight [Avg],169,0.0,0.0,0.0
+dma,kv-dma/4/0/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],169,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Compute Warps in Flight [Avg Warps per Cycle],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Compute Warps in Flight [Avg],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Compute Warps in Flight [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,DRAM Read Bandwidth [Throughput %],168,1.0,0.0,1.0
+dma,kv-dma/4/0/1,DRAM Write Bandwidth [Throughput %],168,1.0,1.0,1.0
+dma,kv-dma/4/0/1,GPC Clock Frequency [MHz],168,1750171875.0,1749862500.0,1752432500.0
+dma,kv-dma/4/0/1,GR Active [Throughput %],168,1.0,1.0,3.0
+dma,kv-dma/4/0/1,PCIe RX Throughput [Throughput %],168,2.0,2.0,2.0
+dma,kv-dma/4/0/1,PCIe TX Throughput [Throughput %],168,1.0,1.0,1.0
+dma,kv-dma/4/0/1,Pixel Warps in Flight [Avg Warps per Cycle],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Pixel Warps in Flight [Avg],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Pixel Warps in Flight [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,SM Issue [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,SMs Active [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,SYS Clock Frequency [MHz],168,1522730000.0,1522580000.0,1523050000.0
+dma,kv-dma/4/0/1,Tensor Active [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Unallocated Warps in Active SMs [Avg],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Unallocated Warps in Active SMs [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Vertex/Tess/Geometry Warps in Flight [Avg],168,0.0,0.0,0.0
+dma,kv-dma/4/0/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Compute Warps in Flight [Avg Warps per Cycle],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Compute Warps in Flight [Avg],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Compute Warps in Flight [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,DRAM Read Bandwidth [Throughput %],168,1.0,0.0,1.0
+dma,kv-dma/4/0/2,DRAM Write Bandwidth [Throughput %],168,1.0,1.0,1.0
+dma,kv-dma/4/0/2,GPC Clock Frequency [MHz],168,1754961875.0,1749810000.0,1755005000.0
+dma,kv-dma/4/0/2,GR Active [Throughput %],168,1.0,1.0,1.0
+dma,kv-dma/4/0/2,PCIe RX Throughput [Throughput %],168,2.0,1.0,2.0
+dma,kv-dma/4/0/2,PCIe TX Throughput [Throughput %],168,1.0,1.0,2.0
+dma,kv-dma/4/0/2,Pixel Warps in Flight [Avg Warps per Cycle],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Pixel Warps in Flight [Avg],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Pixel Warps in Flight [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,SM Issue [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,SMs Active [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,SYS Clock Frequency [MHz],168,1522730000.0,1522520000.0,1522980000.0
+dma,kv-dma/4/0/2,Tensor Active [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Unallocated Warps in Active SMs [Avg],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Unallocated Warps in Active SMs [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Vertex/Tess/Geometry Warps in Flight [Avg],168,0.0,0.0,0.0
+dma,kv-dma/4/0/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],168,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Compute Warps in Flight [Avg Warps per Cycle],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Compute Warps in Flight [Avg],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Compute Warps in Flight [Throughput %],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,DRAM Read Bandwidth [Throughput %],178,1.0,0.0,1.0
+dma,kv-dma/4/2/-1,DRAM Write Bandwidth [Throughput %],178,1.0,1.0,1.0
+dma,kv-dma/4/2/-1,GPC Clock Frequency [MHz],178,1754971250.0,1754916250.0,1755027500.0
+dma,kv-dma/4/2/-1,GR Active [Throughput %],178,1.0,1.0,1.0
+dma,kv-dma/4/2/-1,PCIe RX Throughput [Throughput %],178,2.0,1.0,2.0
+dma,kv-dma/4/2/-1,PCIe TX Throughput [Throughput %],178,1.0,1.0,24.0
+dma,kv-dma/4/2/-1,Pixel Warps in Flight [Avg Warps per Cycle],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Pixel Warps in Flight [Avg],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Pixel Warps in Flight [Throughput %],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,SM Issue [Throughput %],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,SMs Active [Throughput %],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,SYS Clock Frequency [MHz],178,1522840000.0,1522530000.0,1523130000.0
+dma,kv-dma/4/2/-1,Tensor Active [Throughput %],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Unallocated Warps in Active SMs [Avg],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Unallocated Warps in Active SMs [Throughput %],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Vertex/Tess/Geometry Warps in Flight [Avg],178,0.0,0.0,0.0
+dma,kv-dma/4/2/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],178,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Compute Warps in Flight [Avg Warps per Cycle],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Compute Warps in Flight [Avg],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Compute Warps in Flight [Throughput %],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,DRAM Read Bandwidth [Throughput %],163,1.0,0.0,1.0
+dma,kv-dma/4/2/0,DRAM Write Bandwidth [Throughput %],163,1.0,1.0,1.0
+dma,kv-dma/4/2/0,GPC Clock Frequency [MHz],163,1754975000.0,1752661250.0,1755028750.0
+dma,kv-dma/4/2/0,GR Active [Throughput %],163,1.0,1.0,1.0
+dma,kv-dma/4/2/0,PCIe RX Throughput [Throughput %],163,2.0,2.0,2.0
+dma,kv-dma/4/2/0,PCIe TX Throughput [Throughput %],163,1.0,1.0,1.0
+dma,kv-dma/4/2/0,Pixel Warps in Flight [Avg Warps per Cycle],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Pixel Warps in Flight [Avg],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Pixel Warps in Flight [Throughput %],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,SM Issue [Throughput %],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,SMs Active [Throughput %],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,SYS Clock Frequency [MHz],163,1522830000.0,1522650000.0,1523250000.0
+dma,kv-dma/4/2/0,Tensor Active [Throughput %],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Unallocated Warps in Active SMs [Avg],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Unallocated Warps in Active SMs [Throughput %],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Vertex/Tess/Geometry Warps in Flight [Avg],163,0.0,0.0,0.0
+dma,kv-dma/4/2/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],163,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Compute Warps in Flight [Avg Warps per Cycle],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Compute Warps in Flight [Avg],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Compute Warps in Flight [Throughput %],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,DRAM Read Bandwidth [Throughput %],174,1.0,0.0,1.0
+dma,kv-dma/4/2/1,DRAM Write Bandwidth [Throughput %],174,1.0,1.0,1.0
+dma,kv-dma/4/2/1,GPC Clock Frequency [MHz],174,1750181875.0,1749801250.0,1752381250.0
+dma,kv-dma/4/2/1,GR Active [Throughput %],174,1.0,1.0,1.0
+dma,kv-dma/4/2/1,PCIe RX Throughput [Throughput %],174,2.0,1.0,2.0
+dma,kv-dma/4/2/1,PCIe TX Throughput [Throughput %],174,1.0,1.0,2.0
+dma,kv-dma/4/2/1,Pixel Warps in Flight [Avg Warps per Cycle],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Pixel Warps in Flight [Avg],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Pixel Warps in Flight [Throughput %],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,SM Issue [Throughput %],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,SMs Active [Throughput %],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,SYS Clock Frequency [MHz],174,1522800000.0,1522550000.0,1523150000.0
+dma,kv-dma/4/2/1,Tensor Active [Throughput %],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Unallocated Warps in Active SMs [Avg],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Unallocated Warps in Active SMs [Throughput %],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Vertex/Tess/Geometry Warps in Flight [Avg],174,0.0,0.0,0.0
+dma,kv-dma/4/2/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],174,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Compute Warps in Flight [Avg Warps per Cycle],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Compute Warps in Flight [Avg],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Compute Warps in Flight [Throughput %],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,DRAM Read Bandwidth [Throughput %],164,0.0,0.0,1.0
+dma,kv-dma/4/2/2,DRAM Write Bandwidth [Throughput %],164,1.0,1.0,1.0
+dma,kv-dma/4/2/2,GPC Clock Frequency [MHz],164,1750153125.0,1749861250.0,1752233750.0
+dma,kv-dma/4/2/2,GR Active [Throughput %],164,1.0,1.0,3.0
+dma,kv-dma/4/2/2,PCIe RX Throughput [Throughput %],164,2.0,1.0,2.0
+dma,kv-dma/4/2/2,PCIe TX Throughput [Throughput %],164,1.0,1.0,17.0
+dma,kv-dma/4/2/2,Pixel Warps in Flight [Avg Warps per Cycle],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Pixel Warps in Flight [Avg],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Pixel Warps in Flight [Throughput %],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,SM Issue [Throughput %],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,SMs Active [Throughput %],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,SYS Clock Frequency [MHz],164,1522840000.0,1522600000.0,1523240000.0
+dma,kv-dma/4/2/2,Tensor Active [Throughput %],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Unallocated Warps in Active SMs [Avg],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Unallocated Warps in Active SMs [Throughput %],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Vertex/Tess/Geometry Warps in Flight [Avg],164,0.0,0.0,0.0
+dma,kv-dma/4/2/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],164,0.0,0.0,0.0
+dma,kv-dma/4/3/-1,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/4/3/-1,Compute Warps in Flight [Avg],11,197039.0,91170.0,197046.0
+dma,kv-dma/4/3/-1,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/4/3/-1,DRAM Read Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/4/3/-1,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/4/3/-1,GPC Clock Frequency [MHz],11,1754950000.0,1754900000.0,1754978750.0
+dma,kv-dma/4/3/-1,GR Active [Throughput %],11,100.0,53.0,100.0
+dma,kv-dma/4/3/-1,PCIe RX Throughput [Throughput %],11,51.0,24.0,52.0
+dma,kv-dma/4/3/-1,PCIe TX Throughput [Throughput %],11,6.0,6.0,21.0
+dma,kv-dma/4/3/-1,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/4/3/-1,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/4/3/-1,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/4/3/-1,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/4/3/-1,SMs Active [Throughput %],11,7.0,3.0,7.0
+dma,kv-dma/4/3/-1,SYS Clock Frequency [MHz],11,1522940000.0,1522750000.0,1523570000.0
+dma,kv-dma/4/3/-1,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/4/3/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,4.0,8.0
+dma,kv-dma/4/3/-1,Unallocated Warps in Active SMs [Avg],11,1379300.0,638655.0,1379312.0
+dma,kv-dma/4/3/-1,Unallocated Warps in Active SMs [Throughput %],11,6.0,3.0,6.0
+dma,kv-dma/4/3/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/4/3/-1,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/4/3/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/4/3/0,Compute Warps in Flight [Avg Warps per Cycle],11,1.0,1.0,1.0
+dma,kv-dma/4/3/0,Compute Warps in Flight [Avg],11,197037.0,89703.0,197044.0
+dma,kv-dma/4/3/0,Compute Warps in Flight [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/4/3/0,DRAM Read Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/4/3/0,DRAM Write Bandwidth [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/4/3/0,GPC Clock Frequency [MHz],11,1754920000.0,1754883750.0,1754952500.0
+dma,kv-dma/4/3/0,GR Active [Throughput %],11,100.0,51.0,100.0
+dma,kv-dma/4/3/0,PCIe RX Throughput [Throughput %],11,51.0,24.0,52.0
+dma,kv-dma/4/3/0,PCIe TX Throughput [Throughput %],11,6.0,6.0,27.0
+dma,kv-dma/4/3/0,Pixel Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/4/3/0,Pixel Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/4/3/0,Pixel Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/4/3/0,SM Issue [Throughput %],11,1.0,1.0,1.0
+dma,kv-dma/4/3/0,SMs Active [Throughput %],11,7.0,3.0,7.0
+dma,kv-dma/4/3/0,SYS Clock Frequency [MHz],11,1522950000.0,1522760000.0,1523210000.0
+dma,kv-dma/4/3/0,Tensor Active [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/4/3/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],11,8.0,4.0,8.0
+dma,kv-dma/4/3/0,Unallocated Warps in Active SMs [Avg],11,1379258.0,628460.0,1379290.0
+dma,kv-dma/4/3/0,Unallocated Warps in Active SMs [Throughput %],11,6.0,3.0,6.0
+dma,kv-dma/4/3/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],11,0.0,0.0,0.0
+dma,kv-dma/4/3/0,Vertex/Tess/Geometry Warps in Flight [Avg],11,0.0,0.0,0.0
+dma,kv-dma/4/3/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],11,0.0,0.0,0.0
+dma,kv-dma/4/3/1,Compute Warps in Flight [Avg Warps per Cycle],12,1.0,1.0,1.0
+dma,kv-dma/4/3/1,Compute Warps in Flight [Avg],12,197036.0,54766.0,197041.0
+dma,kv-dma/4/3/1,Compute Warps in Flight [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/4/3/1,DRAM Read Bandwidth [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/4/3/1,DRAM Write Bandwidth [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/4/3/1,GPC Clock Frequency [MHz],12,1754918125.0,1752528750.0,1754996250.0
+dma,kv-dma/4/3/1,GR Active [Throughput %],12,100.0,34.0,100.0
+dma,kv-dma/4/3/1,PCIe RX Throughput [Throughput %],12,51.0,14.0,52.0
+dma,kv-dma/4/3/1,PCIe TX Throughput [Throughput %],12,6.0,6.0,35.0
+dma,kv-dma/4/3/1,Pixel Warps in Flight [Avg Warps per Cycle],12,0.0,0.0,0.0
+dma,kv-dma/4/3/1,Pixel Warps in Flight [Avg],12,0.0,0.0,0.0
+dma,kv-dma/4/3/1,Pixel Warps in Flight [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/4/3/1,SM Issue [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/4/3/1,SMs Active [Throughput %],12,7.0,2.0,7.0
+dma,kv-dma/4/3/1,SYS Clock Frequency [MHz],12,1523025000.0,1522450000.0,1523310000.0
+dma,kv-dma/4/3/1,Tensor Active [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/4/3/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],12,8.0,2.0,8.0
+dma,kv-dma/4/3/1,Unallocated Warps in Active SMs [Avg],12,1379245.5,383903.0,1379301.0
+dma,kv-dma/4/3/1,Unallocated Warps in Active SMs [Throughput %],12,6.0,2.0,6.0
+dma,kv-dma/4/3/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],12,0.0,0.0,0.0
+dma,kv-dma/4/3/1,Vertex/Tess/Geometry Warps in Flight [Avg],12,0.0,0.0,0.0
+dma,kv-dma/4/3/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/4/3/2,Compute Warps in Flight [Avg Warps per Cycle],12,1.0,1.0,1.0
+dma,kv-dma/4/3/2,Compute Warps in Flight [Avg],12,197038.0,8823.0,197046.0
+dma,kv-dma/4/3/2,Compute Warps in Flight [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/4/3/2,DRAM Read Bandwidth [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/4/3/2,DRAM Write Bandwidth [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/4/3/2,GPC Clock Frequency [MHz],12,1754926250.0,1754891250.0,1754946250.0
+dma,kv-dma/4/3/2,GR Active [Throughput %],12,100.0,12.0,100.0
+dma,kv-dma/4/3/2,PCIe RX Throughput [Throughput %],12,51.0,2.0,52.0
+dma,kv-dma/4/3/2,PCIe TX Throughput [Throughput %],12,6.0,6.0,36.0
+dma,kv-dma/4/3/2,Pixel Warps in Flight [Avg Warps per Cycle],12,0.0,0.0,0.0
+dma,kv-dma/4/3/2,Pixel Warps in Flight [Avg],12,0.0,0.0,0.0
+dma,kv-dma/4/3/2,Pixel Warps in Flight [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/4/3/2,SM Issue [Throughput %],12,1.0,1.0,1.0
+dma,kv-dma/4/3/2,SMs Active [Throughput %],12,7.0,1.0,7.0
+dma,kv-dma/4/3/2,SYS Clock Frequency [MHz],12,1522830000.0,1522750000.0,1523090000.0
+dma,kv-dma/4/3/2,Tensor Active [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/4/3/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],12,8.0,1.0,8.0
+dma,kv-dma/4/3/2,Unallocated Warps in Active SMs [Avg],12,1379272.0,62195.0,1379302.0
+dma,kv-dma/4/3/2,Unallocated Warps in Active SMs [Throughput %],12,6.0,1.0,6.0
+dma,kv-dma/4/3/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],12,0.0,0.0,0.0
+dma,kv-dma/4/3/2,Vertex/Tess/Geometry Warps in Flight [Avg],12,0.0,0.0,0.0
+dma,kv-dma/4/3/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],12,0.0,0.0,0.0
+dma,kv-dma/4/4/-1,Compute Warps in Flight [Avg Warps per Cycle],7,16.0,3.0,16.0
+dma,kv-dma/4/4/-1,Compute Warps in Flight [Avg],7,2800483.0,497525.0,2801938.0
+dma,kv-dma/4/4/-1,Compute Warps in Flight [Throughput %],7,13.0,2.0,13.0
+dma,kv-dma/4/4/-1,DRAM Read Bandwidth [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/4/4/-1,DRAM Write Bandwidth [Throughput %],7,1.0,1.0,2.0
+dma,kv-dma/4/4/-1,GPC Clock Frequency [MHz],7,1750046250.0,1749570000.0,1750970000.0
+dma,kv-dma/4/4/-1,GR Active [Throughput %],7,100.0,28.0,100.0
+dma,kv-dma/4/4/-1,PCIe RX Throughput [Throughput %],7,93.0,20.0,93.0
+dma,kv-dma/4/4/-1,PCIe TX Throughput [Throughput %],7,11.0,11.0,38.0
+dma,kv-dma/4/4/-1,Pixel Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/4/4/-1,Pixel Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/4/4/-1,Pixel Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/4/4/-1,SM Issue [Throughput %],7,1.0,1.0,1.0
+dma,kv-dma/4/4/-1,SMs Active [Throughput %],7,100.0,21.0,100.0
+dma,kv-dma/4/4/-1,SYS Clock Frequency [MHz],7,1522750000.0,1522700000.0,1523490000.0
+dma,kv-dma/4/4/-1,Tensor Active [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/4/4/-1,Unallocated Warps in Active SMs [Avg Warps per Cycle],7,112.0,24.0,112.0
+dma,kv-dma/4/4/-1,Unallocated Warps in Active SMs [Avg],7,19603456.0,4234792.0,19613579.0
+dma,kv-dma/4/4/-1,Unallocated Warps in Active SMs [Throughput %],7,87.0,19.0,88.0
+dma,kv-dma/4/4/-1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],7,0.0,0.0,0.0
+dma,kv-dma/4/4/-1,Vertex/Tess/Geometry Warps in Flight [Avg],7,0.0,0.0,0.0
+dma,kv-dma/4/4/-1,Vertex/Tess/Geometry Warps in Flight [Throughput %],7,0.0,0.0,0.0
+dma,kv-dma/4/4/0,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,9.0,16.0
+dma,kv-dma/4/4/0,Compute Warps in Flight [Avg],6,2800097.5,1634573.0,2803135.0
+dma,kv-dma/4/4/0,Compute Warps in Flight [Throughput %],6,12.5,7.0,13.0
+dma,kv-dma/4/4/0,DRAM Read Bandwidth [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/4/4/0,DRAM Write Bandwidth [Throughput %],6,1.5,1.0,2.0
+dma,kv-dma/4/4/0,GPC Clock Frequency [MHz],6,1749981875.0,1749756250.0,1751735000.0
+dma,kv-dma/4/4/0,GR Active [Throughput %],6,100.0,69.0,100.0
+dma,kv-dma/4/4/0,PCIe RX Throughput [Throughput %],6,93.0,59.0,93.0
+dma,kv-dma/4/4/0,PCIe TX Throughput [Throughput %],6,11.0,11.0,17.0
+dma,kv-dma/4/4/0,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/4/4/0,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/4/4/0,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/4/4/0,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/4/4/0,SMs Active [Throughput %],6,100.0,62.0,100.0
+dma,kv-dma/4/4/0,SYS Clock Frequency [MHz],6,1522835000.0,1522740000.0,1523480000.0
+dma,kv-dma/4/4/0,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/4/4/0,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,70.0,112.0
+dma,kv-dma/4/4/0,Unallocated Warps in Active SMs [Avg],6,19600670.5,12307894.0,19621951.0
+dma,kv-dma/4/4/0,Unallocated Warps in Active SMs [Throughput %],6,87.5,55.0,88.0
+dma,kv-dma/4/4/0,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/4/4/0,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/4/4/0,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/4/4/1,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,8.0,16.0
+dma,kv-dma/4/4/1,Compute Warps in Flight [Avg],6,2807880.0,1381854.0,2807938.0
+dma,kv-dma/4/4/1,Compute Warps in Flight [Throughput %],6,12.5,6.0,13.0
+dma,kv-dma/4/4/1,DRAM Read Bandwidth [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/4/4/1,DRAM Write Bandwidth [Throughput %],6,1.5,1.0,2.0
+dma,kv-dma/4/4/1,GPC Clock Frequency [MHz],6,1754933125.0,1754927500.0,1755003750.0
+dma,kv-dma/4/4/1,GR Active [Throughput %],6,100.0,59.0,100.0
+dma,kv-dma/4/4/1,PCIe RX Throughput [Throughput %],6,93.0,50.0,93.0
+dma,kv-dma/4/4/1,PCIe TX Throughput [Throughput %],6,11.0,10.0,25.0
+dma,kv-dma/4/4/1,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/4/4/1,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/4/4/1,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/4/4/1,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/4/4/1,SMs Active [Throughput %],6,100.0,53.0,100.0
+dma,kv-dma/4/4/1,SYS Clock Frequency [MHz],6,1522825000.0,1522770000.0,1523510000.0
+dma,kv-dma/4/4/1,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/4/4/1,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,60.0,112.0
+dma,kv-dma/4/4/1,Unallocated Warps in Active SMs [Avg],6,19655132.0,10520911.0,19655574.0
+dma,kv-dma/4/4/1,Unallocated Warps in Active SMs [Throughput %],6,87.0,47.0,88.0
+dma,kv-dma/4/4/1,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/4/4/1,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/4/4/1,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/4/4/2,Compute Warps in Flight [Avg Warps per Cycle],6,16.0,9.0,16.0
+dma,kv-dma/4/4/2,Compute Warps in Flight [Avg],6,2807865.5,1507887.0,2807938.0
+dma,kv-dma/4/4/2,Compute Warps in Flight [Throughput %],6,12.5,7.0,13.0
+dma,kv-dma/4/4/2,DRAM Read Bandwidth [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/4/4/2,DRAM Write Bandwidth [Throughput %],6,1.5,1.0,2.0
+dma,kv-dma/4/4/2,GPC Clock Frequency [MHz],6,1754921250.0,1754875000.0,1754962500.0
+dma,kv-dma/4/4/2,GR Active [Throughput %],6,100.0,64.0,100.0
+dma,kv-dma/4/4/2,PCIe RX Throughput [Throughput %],6,93.0,54.0,93.0
+dma,kv-dma/4/4/2,PCIe TX Throughput [Throughput %],6,11.0,11.0,20.0
+dma,kv-dma/4/4/2,Pixel Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/4/4/2,Pixel Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/4/4/2,Pixel Warps in Flight [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/4/4/2,SM Issue [Throughput %],6,1.0,1.0,1.0
+dma,kv-dma/4/4/2,SMs Active [Throughput %],6,100.0,57.0,100.0
+dma,kv-dma/4/4/2,SYS Clock Frequency [MHz],6,1522740000.0,1522670000.0,1523440000.0
+dma,kv-dma/4/4/2,Tensor Active [Throughput %],6,0.0,0.0,0.0
+dma,kv-dma/4/4/2,Unallocated Warps in Active SMs [Avg Warps per Cycle],6,112.0,65.0,112.0
+dma,kv-dma/4/4/2,Unallocated Warps in Active SMs [Avg],6,19655003.0,11397093.0,19655581.0
+dma,kv-dma/4/4/2,Unallocated Warps in Active SMs [Throughput %],6,87.0,51.0,88.0
+dma,kv-dma/4/4/2,Vertex/Tess/Geometry Warps in Flight [Avg Warps per Cycle],6,0.0,0.0,0.0
+dma,kv-dma/4/4/2,Vertex/Tess/Geometry Warps in Flight [Avg],6,0.0,0.0,0.0
+dma,kv-dma/4/4/2,Vertex/Tess/Geometry Warps in Flight [Throughput %],6,0.0,0.0,0.0

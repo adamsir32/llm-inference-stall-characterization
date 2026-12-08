@@ -106,12 +106,16 @@ def worker(module):
             folder=Path(os.environ["KV_EVENT_DIR"])/("cupti-"+str(os.getpid()))
             folder.mkdir(exist_ok=False)
             profiler=ctypes.CDLL(os.environ["KV_CUPTI"])
+            import torch
+            torch.cuda.synchronize()
             profiler.begin(os.fsencode(folder))
             remaining=12
             emit("cupti_start")
         elif remaining is not None and remaining>0:
             remaining-=1
             if remaining==0:
+                import torch
+                torch.cuda.synchronize()
                 profiler.finish()
                 emit("cupti_end")
         for job, entry in meta.load_jobs.items():

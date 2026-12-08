@@ -36,6 +36,13 @@ if ex:
          "\n\n36 GiB 属于充足容量。8、2、1 GiB 人为限制池大小，1 GiB 还增加每次工具等待 100 ms。均未在波次中途强制复位。每个波次开始时清空前一波缓存。不同波次之间不计算突发间隔。合并分子分母得到暴露比例，不能当作每个 Agent 都能获得的加速。异步等待取每个会话内的区间并集，其中既有必要依赖，也有可调度的等待。主机列只计算成功关联到工具返回的真实加载，并可能与推理并行。被其他会话复用的 GPU 页保留一份，缓存可达量不是独占或固定锁页量。[会话波次](tables/agent_wave_exposure.csv) · [实时状态序列](tables/concurrency.csv.gz) · [可达页](tables/tool_cache.csv.gz)")
     returnjobs=[j for j in jobs if j["temporal_return"]=="True"]
     if returnjobs:
+        reuse=[]
+        for cfg,v in sorted(group(ex,lambda r:r["setting"]).items()):
+            actual=[r for r in returnjobs if r["setting"]==cfg]
+            reuse.append([cfg,int(n(v,"gpu_local_tokens_at_return")),int(n(v,"cpu_external_tokens_at_return")),
+                          int(n(actual,"bytes")/131072),sum(r["worker_ok"]=="True" for r in actual)])
+        text.append("### 工具返回后的 KV 来源与 token 数\n\n"+table(["条件","GPU 本地命中 token","连接器报出的外部 token","成功 H2D 搬回的 token 等价值","关联完成 job"],reuse)+
+                    "\n\n每个候选请求的本地前缀和外部前缀取引擎报告的最大值。最后两列只使用实际提交、完成、关联到请求的 job。实际搬回量按该模型每 token 128 KiB 换算；页对齐、共享前缀和调度决策可能使它与最终消费的唯一 token 数有别。")
         rows=[]
         for cfg,v in sorted(group(returnjobs,lambda r:r["setting"]).items()):
             rows.append([cfg,len(v),form(med(v,"bytes")/2**20),form(med(v,"prep_ms"),3),form(med(v,"submit_ms"),3),form(med(v,"gpu_event_ms"),3),

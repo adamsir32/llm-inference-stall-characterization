@@ -61,7 +61,7 @@ for folder in a.raw.glob("*/*/cupti-*"):
         wave,donor=next(((w,d) for w in waves for d in w["donors"] if d["id"] in rid),({},{}))
         overlap_d2h=union((max(u,k["s"]),min(v,k["e"])) for u,v in intervals for k in d2h if k["e"]>u and k["s"]<v)
         within=[x for x in apis if sub["start"]<=x["s"]<=sub["end"]]
-        result.append(dict(run=tag,job=job,rid=rid,byte_match=volume==expected,expected=expected,
+        result.append(dict(run=tag,trace_source="Nsight Systems" if "nsys" in tag else "standalone CUPTI",job=job,rid=rid,byte_match=volume==expected,expected=expected,
             matched_bytes=volume,software_fragments=sum(sub["sizes"].values()),correlated_copy_calls=len(linked),copy_activities=len(copies),
             hardware_descriptors="unknown",tool_return_ns=wave.get("tool_return"),request_arrival_ns=donor.get("arr"),
             thread_prep_ns=j.get("prep_thread_ns"),thread_submit_ns=j.get("submit_thread_ns"),submit_wall_ns=sub["end"]-sub["start"],

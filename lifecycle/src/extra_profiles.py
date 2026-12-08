@@ -1,6 +1,10 @@
 """Collect matched profiled and unprofiled operator windows under the same ownership gate."""
 from pathlib import Path
 from run_suite import benchmark,attempt,run,root,src,env
+if not any(p.stat().st_size>256 for p in (root/"raw/cupti").glob("*/*/activities.csv")):
+    env["KV_CUPTI"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
+    attempt("cupti-repeat",run,"cupti-repeat",0,True,"native",8,[],True)
+    env.pop("KV_CUPTI")
 for rep in range(3):
     attempt("layout",benchmark,f"layout-r{rep}",[root/"private/bin/layout",rep])
     if rep==0 or any((root/"raw"/"canonical-8G-r0-obs1").glob("*/done.json")):
