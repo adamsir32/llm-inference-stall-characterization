@@ -135,7 +135,7 @@ def paired():
                 sx=sessions[(sessions.run==x.run)&(sessions.B==b)&(sessions.N==n)].set_index("session")
                 sy=sessions[(sessions.run==y.run)&(sessions.B==b)&(sessions.N==n)].set_index("session")
                 good=sorted(set(ids)&set(sx.index)&set(sy.index));diff=(sx.loc[good,"TCT_ms"]-sy.loc[good,"TCT_ms"]) if good else pd.Series(dtype=float)
-                wr.append(dict(rep=rep,B=b,N=n,gap=g,wait=w,observer=obs,mode=x["mode"],gpu=x.gpu,cpu=x.cpu,ref_mode=y["mode"],ref_gpu=y.gpu,ref_cpu=y.cpu,total=x.sessions,exact_sessions=len(good),matched_tct_delta_ms=diff.median(),matched_slower=int((diff>0).sum()),
+                wr.append(dict(run=x.run,ref_run=y.run,rep=rep,B=b,N=n,gap=g,wait=w,observer=obs,mode=x["mode"],gpu=x.gpu,cpu=x.cpu,ref_mode=y["mode"],ref_gpu=y.gpu,ref_cpu=y.cpu,total=x.sessions,exact_sessions=len(good),matched_tct_delta_ms=diff.median(),matched_slower=int((diff>0).sum()),
                            wave_delta_s=x.wall_s-y.wall_s,goodput_delta=x.goodput180-y.goodput180,load_delta_GiB=x.load_GiB-y.load_GiB,store_delta_GiB=x.store_GiB-y.store_GiB))
     save("agent_pairs.csv",wr)
     observer_rows=[]

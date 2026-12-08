@@ -35,6 +35,7 @@ reuse=read("reuse_lifetime.csv.gz")
 burst_windows=read("natural_cupti_windows.csv");burst_devices=read("natural_cupti_jobs.csv.gz")
 burst_attempts=read("natural_cupti_attempts.csv")
 frontier=read("policy_frontier.csv")
+protocols=read("protocol_pairs.csv")
 modules=read("runtime_modules.csv");slices=read("software_slices.csv.gz")
 calibration_file=root/"raw/calibrations.json"
 calibration=pd.DataFrame(json.loads(calibration_file.read_text())) if calibration_file.exists() else pd.DataFrame()
@@ -145,6 +146,14 @@ capacity_keys=["rep","B","N","gap","wait","observer"]
 automatic=w[w["mode"]=="auto"]
 explicit=w[(w["mode"]=="native")&(w.gpu==48)&(w.cpu==24)]
 capacity_pairs=automatic.merge(explicit,on=capacity_keys,suffixes=("","_fixed"),validate="one_to_one") if len(automatic) else pd.DataFrame()
+strict=protocols[protocols.protocol_pass & (protocols.observer==0)].copy() if len(protocols) else protocols
+if len(strict):
+    strict["store_delta"]=strict.store_GiB-strict.ref_store_GiB
+    strict["traffic_delta"]=strict.load_GiB-strict.ref_load_GiB
+    strict["goodput_delta"]=strict.goodput180-strict.ref_goodput180
+    strict=strict.groupby(["mode","ref_mode","B","N"],as_index=False).agg(n=("rep","nunique"),matched=("matched","sum"),
+            total=("sessions","sum"),d2h=("store_delta","median"),h2d=("traffic_delta","median"),
+            tct=("tct_delta_ms","median"),goodput=("goodput_delta","median"))
 section("4　装机版本、强基线及补丁",
     "装机 vLLM 为 0.34.0，wheel 内嵌版本为 g62d4bc3c7。服务使用的上游提交为 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca。四个补丁分别保存安装适配及独立运行结果。CUDA 微基准由 nvcc 12.8.93 编译。[vLLM 装机提交](https://github.com/vllm-project/vllm/commit/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca)",
     "H100 PCIe 81,559 MiB，PCIe Gen5 ×16，驱动 570.124.06，单 NUMA 节点的 AMD Ryzen 9 9950X，16 核 32 线程。模型服务沿用 CUDA 13 兼容运行时、BF16、原生前缀缓存、异步调度及 CUDA Graph。页大小为 16 token，完整模型每页 2 MiB。48 GiB 对照固定 KV 池；auto 条件由框架自行核定池容量。跨层 canonical 路径依照装机要求使用 mp executor。采样回传使用原生独立输出流。[平台实测](raw/platform.txt) · [历史环境及工具链](../lifecycle/REPRODUCE.md)",
@@ -152,6 +161,9 @@ section("4　装机版本、强基线及补丁",
     "原生对照包括跨层布局、同步预算、GPU-only 重算、异步加载请求数上限与 CPU 写回访问次数门槛。250 ms 软 TTL 额外给最近释放的有效页租约，最多占池的八分之一，低余量时主动解除。滑窗和 Mamba 的 token 间隔检查点与这个时间租约具有不同语义。阈值、源文件指纹和适配范围可逐项审计。[上游状态](upstream/pulls.json) · [工作树和运行补丁](raw/ports.json)",
     md(capacity_pairs,{"rep":"进程编号","B":"并发","N":"材料 token","observer":"观测","effective_gpu_GiB":"自动池实际 GiB","load_GiB":"自动 H2D GiB","load_GiB_fixed":"固定池 H2D GiB","store_GiB":"自动 D2H GiB","store_GiB_fixed":"固定池 D2H GiB","passed":"自动通过任务","passed_fixed":"固定池通过任务"}) if len(capacity_pairs) else "",
     "自动池使用引擎启动日志的实际 token 容量换算。每行与相同任务种子、相同 CPU 池的显式 48 GiB 运行配对。策略改变后闭环会话可能分支；同一任务完整输入输出相同的数量见策略配对表。" if len(capacity_pairs) else "",
+    ("上表按相同种子和负载并列展示容量工况。部分早期进程的最大模型长度、代理连接池或前序波次不同。严格策略对照另外核对全部服务启动参数（仅去除实验主动改变的选项）、客户端连接上限及空闲复用时间、进程内前序波次。后续到达仍由工作流决定。"+link("protocol_pairs.csv","逐种子设置、差异及配对结果")) if len(protocols) else "",
+    md(strict,{"mode":"干预","ref_mode":"同配置参照","B":"并发","N":"材料 token","n":"正常进程对","matched":"完整输出匹配","total":"会话数","d2h":"写回变化 GiB","h2d":"恢复变化 GiB","tct":"匹配 TCT 变化 ms","goodput":"整波成功任务变化／秒"}) if len(strict) else "",
+    ("表中差值按种子取中位。另表给出独立进程配对差值均值、每项有效种子数及双侧 95% t 区间；同一进程内的会话不另计为独立重复。"+link("protocol_intervals.csv","同配置策略对照的进程间区间")) if (t/"protocol_intervals.csv").exists() else "",
     md(calibration,{"rep":"独立进程","observer":"重型观测","entry_bytes":"校准片段 B","startup_ms":"启动校准 ms","selected":"实选路径","default":"原默认路径","comparison":"Triton 与 DMA 对照"}) if len(calibration) else "",
     link("runtime_modules.csv","运行进程实际加载的源码 SHA-256 及运行时参数") if len(modules) else "",
     md(slices.groupby("mode",as_index=False).agg(jobs=("job","size"),largest=("entries","max"),prior=("prior_inflight_entries","max")) if len(slices) else slices,{"mode":"策略","jobs":"已归属的提交片段数","largest":"单次最多软件条目","prior":"提交前已登记在途软件条目峰值"}) if len(slices) else "")

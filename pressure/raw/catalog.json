@@ -125,6 +125,16 @@
     "sha256": "eb7e31bedeedd6e9b3d128e59c4f1608a393b8381f1ee431a8f2ecb0c428598e"
   },
   {
+    "file": "v2-auto-g56-c24-r2-o0-64x16384g0w0.64x-1g0w0_1796770473264177185.tar.gz",
+    "bytes": 338266,
+    "sha256": "eea1f196714af6a69ae3193f7e6cd5f9f3134a2c44539c0b8c0e7c335444cdb4"
+  },
+  {
+    "file": "v2-auto-g56-c24-r3-o1-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796769561208274307.tar.gz",
+    "bytes": 2652120,
+    "sha256": "d38d22ee28bbb56dff6d2d940119e853ef93aa3ae7dcfa26cb1e0bbe2cb38cd0"
+  },
+  {
     "file": "v2-bytecapnew-g12-c4-r3-o1-32x16384g0w100.8x-3g0w0_1796755881160903316.tar.gz",
     "bytes": 2451083,
     "sha256": "be279debe6c5fcc556e5220ab789ef77d14c810590546a6a78e074839ed082ec"
@@ -190,6 +200,11 @@
     "sha256": "e191d00a54899a5511fd63879eaad933dcf56320f7dfbc1d0be72dff19164b90"
   },
   {
+    "file": "v2-hot2-g48-c24-r3-o1-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796768709840011207.tar.gz",
+    "bytes": 2401284,
+    "sha256": "2b9e1b7346f8e3cd0fbd2b5bd964ebd7221c27f1e416b0da393837564e6d42f3"
+  },
+  {
     "file": "v2-hot3-g48-c24-r0-o0-64x16384g0w0_1796759184168486252.tar.gz",
     "bytes": 262227,
     "sha256": "70f61c69580920fb295ad1279c57f3a216c823687c9ca040b48be77e9bf7af26"
@@ -205,6 +220,11 @@
     "sha256": "6072c54a5c4b9c520af39109c155b2b41b5d80c5966a60ba38320692cc617a84"
   },
   {
+    "file": "v2-hot3-g48-c24-r3-o1-64x16384g0w0_1796769306142064109.tar.gz",
+    "bytes": 1282678,
+    "sha256": "5e536d3415e86d6eb1fb168754b287cdd4b110c31bb8e010bf2527ce0c21c049"
+  },
+  {
     "file": "v2-hotcap-g48-c24-r0-o0-64x16384g0w0_1796760086133328231.tar.gz",
     "bytes": 254529,
     "sha256": "39fc245b4dfe52d59e70d920924f8738fc5d616ac3e45901dff864e3910d0a67"
@@ -218,6 +238,11 @@
     "file": "v2-hotcap-g48-c24-r2-o0-64x16384g0w0_1796766546243012383.tar.gz",
     "bytes": 257061,
     "sha256": "d6dff53674076dcc7983eafb5a2e6da08f5e4fb26526967ce8ed87dc34b102d6"
+  },
+  {
+    "file": "v2-hotcap-g48-c24-r3-o1-64x16384g0w0_1796770212937028370.tar.gz",
+    "bytes": 1354258,
+    "sha256": "6b564fc9e6bf57904bc003dbe2012bfae5e4c9398f9a67466309824f77495229"
   },
   {
     "file": "v2-native-g12-c4-r3-o1-32x16384g0w100.64x8192g12w0.8x-3g0w0_1796755292059467947.tar.gz",

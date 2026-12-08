@@ -55,7 +55,7 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         conf={"canonical_layout":True} if mode=="canonical" else {"sync_load_budget_bytes":{"budget":256,"budget64":64,"budget1024":1024,"adaptive":1024}[mode]*2**20}
         args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config=conf))]
         if mode=="canonical":args+=["--distributed-executor-backend","mp"]
-    if mode in ("hot2","hot3","hotcap"):
+    if mode in ("hot2","hot3","hotcap","hot2solo"):
         args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config={"store_threshold":3 if mode=="hot3" else 2}))]
     ex={"PYTHONPATH":str(src)+":"+str(history/"src")}
     if mode=="limit2":args+=["--max-num-inflight-kv-loads","2"]
@@ -100,6 +100,9 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         options["model_client_read_timeout"]="workflow_default" if mode=="readnative" else 420
     if replay_from:
         options.update(replay_from=failed.name,relay_keepalive_seconds=0.75)
+    if mode=="service48repair":
+        options["relay_keepalive_seconds"]=0.75
+    options["relay_connection_limit"]=100 if mode=="relay100" else 512
     (out/"config.json").write_text(json.dumps(dict(rep=rep,mode=mode,gpu=gpu,cpu=cpu,waves=waves,observe=observe,args=[str(x) for x in args],process_options=options)))
     if c.healthy(c.url+"/health") or c.healthy(c.env["SERVICE_URL"]+"/health"):raise RuntimeError("ports in use")
     server=c.spawn(args,out/"server.log",ex)
@@ -117,7 +120,7 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
             graphs_piecewise="CUDA graphs (PIECEWISE)" in startup,async_scheduling=True)))
         px={"KV_REFERENCE":"1"}
         if mode!="relay100":px["PRESSURE_WIDE_RELAY"]="1"
-        if replay_from:px["PRESSURE_SHORT_KEEPALIVE"]="1"
+        if replay_from or mode=="service48repair":px["PRESSURE_SHORT_KEEPALIVE"]="1"
         proxy=c.spawn([c.modern,src/"relay.py",out/"requests.jsonl",c.url,19642],out/"proxy.log",px)
         for i in range(180):
             if c.healthy(c.env["SERVICE_URL"]+"/health"):break
