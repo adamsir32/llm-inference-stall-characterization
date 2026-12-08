@@ -7,6 +7,7 @@ from statistics import mean,median,stdev
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+from matplotlib.colors import SymLogNorm
 import numpy as np
 
 p=argparse.ArgumentParser();p.add_argument("--raw",type=Path,default=Path("raw"));args=p.parse_args()
@@ -98,10 +99,10 @@ if osum:
     ro=sorted({r["op"] for r in osum});co=sorted({r["mode"] for r in osum})
     values={(r["op"],r["mode"]):r["median"] for r in osum if r["metric"]=="op_slowdown_pct"}
     m=np.array([[values.get((o,c),np.nan) for c in co] for o in ro])
-    f,ax=plt.subplots(figsize=(9,4.8));limit=max(5,np.nanpercentile(abs(m),95))
-    im=ax.imshow(m,cmap="RdBu_r",vmin=-limit,vmax=limit,aspect="auto")
+    f,ax=plt.subplots(figsize=(9,4.8));limit=max(5,np.nanmax(abs(m)))
+    im=ax.imshow(m,cmap="RdBu_r",norm=SymLogNorm(linthresh=5,vmin=-limit,vmax=limit),aspect="auto")
     ax.set(xticks=range(len(co)),xticklabels=co,yticks=range(len(ro)),yticklabels=ro,title="Matched standalone operator slowdown (%)")
     for i in range(len(ro)):
         for j in range(len(co)):ax.text(j,i,f"{m[i,j]:.1f}",ha="center",va="center",fontsize=8)
-    f.colorbar(im,ax=ax,label="%");f.tight_layout();f.savefig(fig/"operators.png",dpi=170);plt.close(f)
+    f.colorbar(im,ax=ax,label="% (symmetric log scale)");f.tight_layout();f.savefig(fig/"operators.png",dpi=170);plt.close(f)
 print(len(stats),"DMA rows;",len(osum),"operator rows")

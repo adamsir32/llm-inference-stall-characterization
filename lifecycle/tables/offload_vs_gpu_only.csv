@@ -1,0 +1,13 @@
+cap_GiB,rep,wave,slot,agent,native_requests,gpu_only_requests,equal_trajectory,native_tct_ms,gpu_only_tct_ms,native_minus_gpu_only_ms
+8,0,wave-4-wait0,lats-1,lats,12,12,True,2756.767672,2680.79921,75.96846199999982
+8,0,wave-4-wait0,mini-2,local_coding_agent,8,8,True,3733.166039,3686.691651,46.47438800000009
+8,0,wave-4-wait0,react-0,react,6,3,False,3324.659424,2602.666366,721.993058
+8,0,wave-4-wait0,react-3,react,3,3,False,2976.449232,2343.97427,632.4749619999998
+8,0,wave-8-wait0,lats-1,lats,18,18,False,5829.849443,6143.562758,-313.71331499999997
+8,0,wave-8-wait0,lats-4,lats,18,18,False,4654.811976,6715.791505,-2060.979529
+8,0,wave-8-wait0,lats-7,lats,8,8,False,4444.177682,4360.295106,83.88257599999997
+8,0,wave-8-wait0,mini-2,local_coding_agent,8,8,True,4053.221784,4001.981887,51.23989699999993
+8,0,wave-8-wait0,mini-5,local_coding_agent,8,8,True,4486.508815,4432.40167,54.107144999999946
+8,0,wave-8-wait0,react-0,react,3,6,False,2696.396339,3378.099945,-681.703606
+8,0,wave-8-wait0,react-3,react,3,3,False,3147.467679,2317.458139,830.00954
+8,0,wave-8-wait0,react-6,react,6,3,False,3489.679183,2645.365631,844.3135520000001

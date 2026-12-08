@@ -46,4 +46,16 @@ for key,v in grouped(items,["setting","observe","wave","agent"]).items():
         request_count=sum(r["request_count"] for r in v),observed_returns=sum(r["source_known"] for r in v),
         restored_returns=sum(r["returns_loaded"] for r in v),max_single_session_kv_wait_pct=max(r["wait_pct"] for r in v)))
 write("workflow_distributions",co)
+waves=[]
+for (cfg,wave),v in grouped([r for r in items if r["observe"]=="1" and r["setting"].startswith("native-")],["setting","wave"]).items():
+    rates=[]
+    for _,z in grouped(v,["rep"]).items():
+        known=sum(x["source_known"] for x in z)
+        if known:rates.append(100*sum(x["returns_loaded"] for x in z)/known)
+    if rates:
+        lo,hi=bounds(rates)
+        waves.append(dict(setting=cfg,wave=wave,processes=len(rates),per_process_percent="|".join(f"{p:.6f}" for p in rates),
+                     mean_percent=mean(rates),approx95_low=lo,approx95_high=hi,observed_returns=sum(x["source_known"] for x in v),
+                     actual_restores=sum(x["returns_loaded"] for x in v)))
+write("recovery_rate_by_restart",waves)
 print(len(co),"workflow distribution rows")

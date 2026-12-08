@@ -1,9 +1,9 @@
 {
-  "controlled_waves": 31,
-  "checked_generated_sequences": 369,
+  "controlled_waves": 62,
+  "checked_generated_sequences": 738,
   "dma_verified_trials": 990,
   "prequeue_verified_trials": 132,
   "operator_verified_trials": 364,
-  "uniquely_joined_real_agent_H2D_jobs": 6,
+  "uniquely_joined_real_agent_H2D_jobs": 16,
   "embedded_figures": 8
 }

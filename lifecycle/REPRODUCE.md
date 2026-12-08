@@ -25,6 +25,8 @@ python3 src/extra_profiles.py
 
 ## 重建数据表和独立 HTML
 
+从仓库的 `lifecycle/` 目录运行 `python src/rebuild.py` 可解包校验原始数据，依次重建表、图和独立 HTML，再检查生成序列、字节数和报告链接。以下命令列出各阶段；只有重新抽取历史会话的步骤需要旧工作区。
+
 ```bash
 # 从 lifecycle 目录运行。FINE、DECODE 指向历史工作区，其他目录用于补全逐会话原始事件。
 python src/package_raw.py unpack

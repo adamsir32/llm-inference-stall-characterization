@@ -20,6 +20,8 @@ def med(v,k):return median(float(x[k]) for x in v if x.get(k) not in (None,""))
 def tab(head,rows):
     return "\n".join(["| "+" | ".join(head)+" |","|"+"|".join(["---"]*len(head))+"|",*["| "+" | ".join(map(str,r))+" |" for r in rows]])
 sections=[]
+if (tables/"workflow_distributions.csv").exists():
+    sections.append("按工作流和并发波次分组的表列出会话 TCT 的 p50、p95、p99、可观测流式 TTFT、任务通过数和进程级区间。恢复频率另以独立服务为单位给出各自分子、分母汇总及比例。三个进程使用双自由度 t 区间，独立重复不足时留空。任务编号会随重复轮换，区间也反映任务组合差异。[工作流分布](tables/workflow_distributions.csv) · [各独立服务的恢复率](tables/recovery_rate_by_restart.csv)")
 prior=read(root.parent/"study/tables/counter_instances.csv")
 prior=[r for r in prior if r["model"]=="llama" and r["unit"] in ("qkv","attention")]
 if prior:
