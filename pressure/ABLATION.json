@@ -1,0 +1,11 @@
+{
+  "number": 65519,
+  "phase2_base": "fd788dc9bdc9d983f4fb7a9a8504bc936d92784b",
+  "upstream_base": "7b5492075db29db2c54716d8acbfe5d7b32a308c",
+  "upstream_head": "df180d8217ba4e678ab29f15f215487221e7757c",
+  "upstream_merged": false,
+  "installed": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "runtime_patch": "raw/runtime-65519.patch",
+  "sha256": "5ebece5199d3a59b4e97d01b531cb143bb3d9136bae65a74a419a3a9735f519c",
+  "reproduction": "python3 src/run_ablation.py --rep 0"
+}
