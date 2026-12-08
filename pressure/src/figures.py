@@ -1,0 +1,77 @@
+"""Rebuild report figures from measurements. Error bars/point clouds use independent service restarts."""
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
+root=Path(__file__).resolve().parents[1];tables=root/"tables";dest=root/"figures";dest.mkdir(exist_ok=True)
+plt.rcParams.update({"font.size":9,"axes.spines.top":False,"axes.spines.right":False,"figure.dpi":140,"savefig.dpi":235,"font.family":"DejaVu Sans"})
+blue="#166b89";green="#287f62";orange="#bd602c";gray="#656c72";purple="#705098"
+def get(n):return pd.read_csv(tables/n) if (tables/n).exists() else pd.DataFrame()
+def finish(fig,name):
+    fig.tight_layout();fig.savefig(dest/(name+".png"),bbox_inches="tight");plt.close(fig)
+w=get("waves.csv")
+if not w.empty:
+    x=w[(w.gpu==48)&(w["mode"]=="native")&(w.cpu==24)&(w.N>=0)]
+    groups=sorted(set(zip(x.B,x.N)),key=lambda p:(p[1]==65536,p[0],p[1]))
+    fig,(ax,by)=plt.subplots(1,2,figsize=(9,3.5))
+    for i,(b,n) in enumerate(groups):
+        z=x[(x.B==b)&(x.N==n)]
+        for dx,col,color in [(-.14,"store_GiB",blue),(.14,"load_GiB",orange)]:
+            vals=z[col].dropna()
+            if len(vals):
+                ax.scatter(np.full(len(vals),i+dx)+np.linspace(-.04,.04,len(vals)),vals,c=color,s=20,alpha=.8)
+                ax.plot([i+dx-.09,i+dx+.09],[vals.median()]*2,color=color,lw=2.2)
+        a=z[z.observer==1]
+        for dx,col,color in [(-.12,"max_remote_GiB",purple),(.12,"max_new_GiB",green)]:
+            vals=a[col].dropna()
+            if len(vals):by.scatter(np.full(len(vals),i+dx),vals,c=color,s=22)
+    for a in (ax,by):
+        a.set_xticks(range(len(groups)),[f"{b}×{n//1024}K" if n else f"{b}×native" for b,n in groups],rotation=28,ha="right");a.grid(axis="y",alpha=.18)
+    ax.set_yscale("symlog",linthresh=.05);ax.set_ylabel("Transferred per wave (GiB)");by.set_ylabel("Peak KV held during remote wait (GiB)")
+    ax.legend([Line2D([],[],marker="o",color=blue,ls=""),Line2D([],[],marker="o",color=orange,ls="")],["CPU writeback","GPU restore"],fontsize=8)
+    by.legend([Line2D([],[],marker="o",color=purple,ls=""),Line2D([],[],marker="o",color=green,ls="")],["All referenced blocks","New allocator checkouts"],fontsize=8)
+    finish(fig,"traffic")
+tl=get("timeline.csv.gz")
+if not tl.empty:
+    tl=tl[tl.run==tl.run.iloc[0]];sessions=sorted(tl.session.unique(),key=lambda s:int(s.split("-")[-1]))
+    fig,ax=plt.subplots(figsize=(10,6.4))
+    for i,s in enumerate(sessions):
+        for k,c in [("model",blue),("tool",orange),("restore",purple)]:
+            rr=tl[(tl.session==s)&(tl.kind==k)]
+            if len(rr):ax.broken_barh([(r.start/1e9,(r.end-r.start)/1e9) for r in rr.itertuples()],(i-.38,.75),facecolors=c)
+    ax.set_yticks(range(len(sessions)),sessions,fontsize=6);ax.set_xlabel("Seconds after first session started")
+    ax.set_ylim(-1,len(sessions));ax.grid(axis="x",alpha=.18)
+    ax.legend([Line2D([],[],color=c,lw=4) for c in (blue,orange,purple)],["Model call","Tool","Owned load to admission"],fontsize=8,loc="lower right")
+    finish(fig,"timeline")
+p=get("pareto.csv")
+if not p.empty:
+    fig,ax=plt.subplots(figsize=(6.4,3.8))
+    for mode,mark in [(0,"o"),(1,"s"),(2,"^")]:
+        ss=p[p["mode"]==mode];sc=ax.scatter(ss.bw,ss.short_p95_us,c=np.log10(ss.cpu_us.clip(lower=1)),marker=mark,cmap="viridis",vmin=np.log10(p.cpu_us.clip(lower=1)).min(),vmax=np.log10(p.cpu_us).max(),s=63,edgecolor=np.where(ss.front,"black","none"),label=["Individual","Batch API","Graph"][mode])
+    ax.set_xlabel("Long transfer throughput (GB/s)");ax.set_ylabel("Short completion p95 (µs)");ax.set_yscale("log");ax.grid(alpha=.2);ax.legend(fontsize=8)
+    fig.colorbar(sc,ax=ax,label="log10 producer CPU time (µs)");finish(fig,"pareto")
+ar=get("arb.csv.gz")
+if not ar.empty:
+    a=ar[(ar.series=="arbitration")&(ar.frag==524288)&(ar.split==1)&(ar.dir==0)&(ar["phase"]==65)&ar.arrived_during]
+    fig,ax=plt.subplots(figsize=(5.8,3.3))
+    for (sz,rr),color in zip(a.groupby("short_bytes"),[blue,green,orange,purple]):
+        r=rr.groupby("long_bytes").short_amp.median();ax.plot(r.index/2**30,r.values,"o-",color=color,label=f"{sz//2**20} MiB")
+    ax.axhline(1,color=gray,lw=.8,ls="--");ax.set(xlabel="Long transfer (GiB)",ylabel="Median short latency / isolated");ax.legend(title="Short request",fontsize=7);ax.grid(alpha=.18);finish(fig,"fairness")
+fg=get("foreground.csv.gz")
+if not fg.empty:
+    f=fg[(fg["mode"]=="native")&(fg.B==16)&(fg.tools==0)&(fg.observer==0)&(fg.exact==True)]
+    fig,ax=plt.subplots(figsize=(6.3,3.4))
+    for i,((d,g,k),gdf) in enumerate(f.groupby(["direction","frag","depth"])):
+        z=gdf.groupby("rep").ditl95.median()
+        ax.scatter([i]*len(z),z,c=blue,s=22);ax.plot([i-.18,i+.18],[z.median()]*2,c=orange,lw=2)
+        ax.text(i,-.09,f"{d}\n{g}M / {k}",transform=ax.get_xaxis_transform(),ha="center",va="top",fontsize=8)
+    ax.axhline(0,color=gray,lw=.8);ax.set_xticks([]);ax.set_ylabel("Paired change in request p95 ITL (ms)");ax.grid(axis="y",alpha=.2);finish(fig,"foreground")
+l=get("layers.csv")
+if not l.empty:
+    f=l[l["sample"]>0];fig,ax=plt.subplots(figsize=(6.7,3.5))
+    for label,rr in f.groupby(["layout","group"]):
+        g=rr.groupby("length");ax.plot([x//1024 for x in sorted(rr.length.unique())],g.end_ms.median(),"o-",label=f"{label[0]} / {label[1]}")
+    ax.set(xlabel="Prefix length (Ki tokens)",ylabel="Full single-token forward (ms)");ax.legend(fontsize=7,ncols=2);ax.grid(alpha=.2);finish(fig,"layers")

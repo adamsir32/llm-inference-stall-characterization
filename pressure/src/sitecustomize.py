@@ -1,0 +1,47 @@
+import os
+from pathlib import Path
+import sys
+old=Path(os.environ["HISTORY"])/"src" if os.environ.get("HISTORY") else None
+if old:
+    sys.path.append(str(old))
+    if os.environ.get("KV_EVENT_DIR"):
+        from phasehooks import install
+        install()
+        if os.getenv("PRESSURE_CASCADE"):
+            from cascade import install as track_evictions
+            import kvhooks
+            track_evictions(kvhooks.installers)
+    bootstrap=(old/"sitecustomize.py").read_text()
+    if os.getenv("PRESSURE_EARLY_PROBE"):
+        import kvhooks
+        from readiness import install_probe
+        install_probe(kvhooks.installers)
+    if os.getenv("PRESSURE_ADAPTIVE"):
+        import kvhooks
+        from readiness import install_adaptive
+        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
+        install_adaptive(kvhooks.installers)
+        bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
+    if os.getenv("PRESSURE_TTL"):
+        import kvhooks
+        from retention import install as add_retention
+        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
+        add_retention(kvhooks.installers)
+        bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
+    if os.getenv("PRESSURE_RESERVED_LIMIT"):
+        import kvhooks
+        from phasehooks import byte_cap
+        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
+        byte_cap(kvhooks.installers)
+        bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
+    if os.getenv("PRESSURE_IO"):
+        import kvhooks
+        from iohooks import install as instrument_outputs
+        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
+        instrument_outputs(kvhooks.installers)
+        bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
+    if os.getenv("KV_EVENT_DIR") or os.getenv("PRESSURE_ONLY_NEW"):
+        import kvhooks
+        from allocations import install as checkout_counter
+        checkout_counter(kvhooks.installers,bool(os.getenv("KV_EVENT_DIR")))
+    exec(compile(bootstrap,str(old/"sitecustomize.py"),"exec"))

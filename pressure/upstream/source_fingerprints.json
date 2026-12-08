@@ -1,0 +1,178 @@
+[
+  {
+    "pr": 66511,
+    "side": "base",
+    "revision": "a1d645a6eeeb5e4237de6d25f2257168de5b5755",
+    "file": "vllm/v1/kv_offload/cpu/gpu_worker.py",
+    "bytes": 39596,
+    "sha256": "89eb073295cdbe833c8bfca3324256ae2c4dbb759f7b22c76f1bb0614b657520"
+  },
+  {
+    "pr": 66511,
+    "side": "base",
+    "revision": "a1d645a6eeeb5e4237de6d25f2257168de5b5755",
+    "file": "vllm/v1/kv_offload/cpu/load_path_autotune.py",
+    "bytes": 0,
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  {
+    "pr": 66511,
+    "side": "base",
+    "revision": "a1d645a6eeeb5e4237de6d25f2257168de5b5755",
+    "file": "vllm/v1/kv_offload/cpu/spec.py",
+    "bytes": 14270,
+    "sha256": "de89a8379c74b668e246e7152749c946a438ecad57b6f1e44c4a6df9150a5cc0"
+  },
+  {
+    "pr": 66511,
+    "side": "base",
+    "revision": "a1d645a6eeeb5e4237de6d25f2257168de5b5755",
+    "file": "vllm/v1/kv_offload/cpu/swap_blocks_triton.py",
+    "bytes": 2471,
+    "sha256": "5e66a9251d195870d817178d78cd9130f88cd067147a6cfc1e77c92c806eb941"
+  },
+  {
+    "pr": 66511,
+    "side": "base",
+    "revision": "a1d645a6eeeb5e4237de6d25f2257168de5b5755",
+    "file": "vllm/v1/kv_offload/tiering/spec.py",
+    "bytes": 26965,
+    "sha256": "ae6d5ccd7004e0a062e770c702cab1fdf306b6f70b61c789d6b099604a45cafc"
+  },
+  {
+    "pr": 66511,
+    "side": "head",
+    "revision": "5041750faf89a9229f637594b59b0794a9d72e4c",
+    "file": "vllm/v1/kv_offload/cpu/gpu_worker.py",
+    "bytes": 42076,
+    "sha256": "2b7adca2b8e4638312bdd0b805cfb0720acca8c617a9e83fe53a955b457d901d"
+  },
+  {
+    "pr": 66511,
+    "side": "head",
+    "revision": "5041750faf89a9229f637594b59b0794a9d72e4c",
+    "file": "vllm/v1/kv_offload/cpu/load_path_autotune.py",
+    "bytes": 8116,
+    "sha256": "22a9c3a1391f68e6a67a1cac77b718dd5e625e5207d9086c782a8f6da36de8ba"
+  },
+  {
+    "pr": 66511,
+    "side": "head",
+    "revision": "5041750faf89a9229f637594b59b0794a9d72e4c",
+    "file": "vllm/v1/kv_offload/cpu/spec.py",
+    "bytes": 15496,
+    "sha256": "4af20dae4983cd0101958883f3dda3dbdd2e8dff26590dafb591688a8c02fe14"
+  },
+  {
+    "pr": 66511,
+    "side": "head",
+    "revision": "5041750faf89a9229f637594b59b0794a9d72e4c",
+    "file": "vllm/v1/kv_offload/cpu/swap_blocks_triton.py",
+    "bytes": 2495,
+    "sha256": "0427f284e5f49c9cba2c9000b3486b885ea18098658020ecd900a7e72829dbdd"
+  },
+  {
+    "pr": 66511,
+    "side": "head",
+    "revision": "5041750faf89a9229f637594b59b0794a9d72e4c",
+    "file": "vllm/v1/kv_offload/tiering/spec.py",
+    "bytes": 27489,
+    "sha256": "b6ab96b3c74d1220a46fac103c8f7b02fa0b1b3ef2c8755fefee7346d653aadf"
+  },
+  {
+    "pr": 69923,
+    "side": "base",
+    "revision": "5825389b3f6322125438f126974bd2264b9067cb",
+    "file": "vllm/v1/attention/backends/mla/indexer.py",
+    "bytes": 89781,
+    "sha256": "bea02336ec4f18726d04fee58d85332749d915e12d6b11617a005cc5714ebd5b"
+  },
+  {
+    "pr": 69923,
+    "side": "base",
+    "revision": "5825389b3f6322125438f126974bd2264b9067cb",
+    "file": "vllm/v1/worker/gpu/buffer_utils.py",
+    "bytes": 15362,
+    "sha256": "49d79a7b166c55869c66ca6d832f8121ad160acb7299ce0af4ff61dc05606374"
+  },
+  {
+    "pr": 69923,
+    "side": "base",
+    "revision": "5825389b3f6322125438f126974bd2264b9067cb",
+    "file": "vllm/v1/worker/gpu/model_runner.py",
+    "bytes": 120330,
+    "sha256": "8ee0bbf9fbb00e62274df713bab8a926cbf7af42a0081e81d5c02e05e1a49692"
+  },
+  {
+    "pr": 69923,
+    "side": "base",
+    "revision": "5825389b3f6322125438f126974bd2264b9067cb",
+    "file": "vllm/v1/worker/gpu/pcp_manager.py",
+    "bytes": 39237,
+    "sha256": "2847fe8c4a6cf25a5e81122ae6c502a83ca7c75e12cdedf2318d744277e57398"
+  },
+  {
+    "pr": 69923,
+    "side": "head",
+    "revision": "3b43165ad6f28c6a7d8a724be0eed5d4c4d7fc15",
+    "file": "vllm/v1/attention/backends/mla/indexer.py",
+    "bytes": 91480,
+    "sha256": "1480e3ed8b0fe8c22e27359e9278a6953ebb12b33c24b25ba35bc03fc64c16ed"
+  },
+  {
+    "pr": 69923,
+    "side": "head",
+    "revision": "3b43165ad6f28c6a7d8a724be0eed5d4c4d7fc15",
+    "file": "vllm/v1/worker/gpu/buffer_utils.py",
+    "bytes": 17390,
+    "sha256": "bfbccbb37910ef15112b7e2ae0b6204d0214c0a51b37087942793621e0e37bd5"
+  },
+  {
+    "pr": 69923,
+    "side": "head",
+    "revision": "3b43165ad6f28c6a7d8a724be0eed5d4c4d7fc15",
+    "file": "vllm/v1/worker/gpu/model_runner.py",
+    "bytes": 122099,
+    "sha256": "10426cf45deaae5978a4ed88f2a56a9d755dd4e34b9f2593d78c262c183eba6d"
+  },
+  {
+    "pr": 69923,
+    "side": "head",
+    "revision": "3b43165ad6f28c6a7d8a724be0eed5d4c4d7fc15",
+    "file": "vllm/v1/worker/gpu/pcp_manager.py",
+    "bytes": 41515,
+    "sha256": "7bc18838637d6a24ded71568fec165f18430f03a1ae35f3d57d7f6821cf51e4e"
+  },
+  {
+    "pr": 70741,
+    "side": "base",
+    "revision": "fae75f425369fc2786776df975d74243e8668cb2",
+    "file": "vllm/envs.py",
+    "bytes": 130912,
+    "sha256": "991a87d8b37aa28be30925be2aa3300119ce2c2da09ff5c17b658d3beb1ce605"
+  },
+  {
+    "pr": 70741,
+    "side": "base",
+    "revision": "fae75f425369fc2786776df975d74243e8668cb2",
+    "file": "vllm/v1/kv_offload/cpu/gpu_worker.py",
+    "bytes": 39596,
+    "sha256": "89eb073295cdbe833c8bfca3324256ae2c4dbb759f7b22c76f1bb0614b657520"
+  },
+  {
+    "pr": 70741,
+    "side": "head",
+    "revision": "1e4b28751ec0e8b2ddb648cbca5812d4c7d9c2dc",
+    "file": "vllm/envs.py",
+    "bytes": 132177,
+    "sha256": "8a93190bf2b1def8410b8e38e9dc32d202ffe9b984e7d4807008dcfe7ce46506"
+  },
+  {
+    "pr": 70741,
+    "side": "head",
+    "revision": "1e4b28751ec0e8b2ddb648cbca5812d4c7d9c2dc",
+    "file": "vllm/v1/kv_offload/cpu/gpu_worker.py",
+    "bytes": 45186,
+    "sha256": "d1438ffa6eeed3dbf7117f904363f60e3efa1f09ab147a7efa2735a84d8f28d3"
+  }
+]

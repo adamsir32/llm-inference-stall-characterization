@@ -1,0 +1,84 @@
+"""Finite sequential experiment list with distinct warmups, telemetry and failure preservation."""
+import json
+import os
+from pathlib import Path
+import random
+import subprocess as sp
+import sys
+import time
+import traceback
+from services import c,run,root,src
+
+def standalone(label,cmd,extra=None,companion=False):
+    series=root/"raw"/label;series.mkdir(exist_ok=True)
+    if list(series.glob("*/done.json")):return
+    c.free_gpu();out=series/str(time.time_ns());out.mkdir()
+    cmd=[str(z).replace("@OUT@",str(out)) for z in cmd];env={**c.env,**(extra or {})}
+    (out/"command.json").write_text(json.dumps([s.replace(str(root),".") for s in cmd]))
+    with (out/"data.csv").open("w") as f,(out/"stderr.log").open("w") as log:
+        proc=sp.Popen(cmd,env=env,stdout=f,stderr=log,start_new_session=True)
+        host=None
+        try:
+            if companion:
+                host=c.spawn([sys.executable,src/"tools_host.py",out/"tools.json",3,12],out/"host.log")
+            while proc.poll() is None:
+                if c.foreign((proc.pid,)):raise InterruptedError("foreign GPU process")
+                time.sleep(1)
+            if proc.returncode:raise RuntimeError("exit "+str(proc.returncode))
+            if label=="arbitration-nsys":
+                sp.run([sys.executable,str(src/"nsys_extract.py"),str(out)],stdout=log,stderr=log,check=True)
+            if host and host.wait(45):raise RuntimeError("CPU companion exit")
+            (out/"done.json").write_text(json.dumps(dict(finished=time.time())))
+        except BaseException as e:
+            (out/"failure.json").write_text(json.dumps(dict(error=repr(e))));raise
+        finally:
+            c.stop(proc)
+            if host:c.stop(host)
+
+def cases(group):
+    modern=c.modern
+    profile=root/"private/bin/arb"
+    stress=[(32,16384,0,100),(64,8192,12,0)]
+    join=(8,-3,0,0)
+    for rep in range(3 if group=="hardware" else 4):
+        if group=="hardware":
+            yield standalone,(f"arbitration-r{rep}",[profile,rep])
+            yield standalone,(f"tail-r{rep}",[profile,rep,"tail"])
+            yield standalone,(f"layers-r{rep}",[modern,src/"layers.py",rep,"@OUT@/layers.jsonl"])
+            yield standalone,(f"host-alone-r{rep}",[sys.executable,src/"tools_host.py","@OUT@/tools.json",3,8])
+            yield standalone,(f"host-control-r{rep}",[profile,rep,"host"])
+            yield standalone,(f"host-dma-r{rep}",[profile,rep,"host"],None,True)
+            yield run,(rep,"native",24,12,[(8,-2,0,0)],0)
+            yield run,(rep,"priority",24,12,[(8,-2,0,0)],0)
+            if rep==0:
+                yield run,(rep,"native",24,12,[(8,-2,0,0)],1)
+                yield standalone,("arbitration-nsys",["/usr/local/cuda/bin/nsys","profile","--sample=none","--cpuctxsw=none","--trace=cuda,nvtx","-o","@OUT@/arb",profile,rep,"profile"])
+        if group=="source":
+            if rep==0:yield run,(rep,"native",48,24,[(16,65536,0,0)],1)
+            yield run,(rep,"native",48,24,[(32,-1,0,0),(64,-1,0,0),(128,-1,6,0),(128,0,0,0)],int(rep==3))
+            yield run,(rep,"gpu",48,0,[(64,-1,0,0)],int(rep==3))
+            yield run,(rep,"gpu",48,0,[(32,32768,0,0),(64,16384,0,0)],0)
+            yield run,(rep,"native",48,4,[(64,16384,0,0)],0)
+            yield run,(rep,"hot2",48,24,[(32,32768,0,0),(64,16384,0,0),(64,-1,0,0)],int(rep==3))
+            yield run,(rep,"hot3",48,24,[(64,16384,0,0)],int(rep==3))
+            yield run,(rep,"auto",56,24,[(32,32768,0,0),(64,16384,0,0),(64,-1,0,0)],int(rep==3))
+        if group=="controls":
+            settings=[("native",12,4,stress+[join]),("native",24,24,stress),("gpu",12,0,stress+[join]),
+                      ("limit2",12,4,[stress[0],join]),("bytecap",12,4,[stress[0],join]),("bytecapnew",12,4,[stress[0],join]),("ttl",12,4,[stress[0]]),
+                      ("budget",12,4,[stress[0],join]),("canonical",12,4,[stress[0],join])]
+            random.Random(49+rep).shuffle(settings)
+            for mode,g,cpu,waves in settings:yield run,(rep,mode,g,cpu,waves,int(rep==3))
+        if group=="ablations":
+            for mode in ("native","pr69923","pr65519","pr70741","pr66511","budget64","budget1024","adaptive"):
+                yield run,(rep,mode,24,12,[join],int(rep==3))
+if __name__=="__main__":
+    group=sys.argv[1]
+    for fn,args in cases(group):
+        while True:
+            try:fn(*args);break
+            except InterruptedError:
+                time.sleep(1800)
+            except Exception:
+                with open("raw/failures.jsonl","a") as f:f.write(json.dumps({"case":str(args),"trace":traceback.format_exc()})+"\n")
+                break
+    (root/"private"/(group+"-finished")).write_text(str(time.time()))

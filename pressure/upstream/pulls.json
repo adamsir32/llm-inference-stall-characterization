@@ -1,0 +1,77 @@
+[
+  {
+    "number": 65519,
+    "title": "[Perf][KV Offload] Bound copy descriptors submitted per step for CPU->GPU loads",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "base": "7b5492075db29db2c54716d8acbfe5d7b32a308c",
+    "head": "df180d8217ba4e678ab29f15f215487221e7757c",
+    "url": "https://github.com/vllm-project/vllm/pull/65519",
+    "files": [
+      "tests/v1/kv_offload/cpu/test_gpu_worker.py",
+      "vllm/envs.py",
+      "vllm/v1/kv_offload/cpu/gpu_worker.py"
+    ]
+  },
+  {
+    "number": 66511,
+    "title": "[Perf][KV Offload] Autotune the DMA/Triton load cutoff at worker init (opt-in)",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "base": "a1d645a6eeeb5e4237de6d25f2257168de5b5755",
+    "head": "5041750faf89a9229f637594b59b0794a9d72e4c",
+    "url": "https://github.com/vllm-project/vllm/pull/66511",
+    "files": [
+      "docs/features/kv_offloading_usage.md",
+      "tests/v1/kv_connector/unit/offloading_connector/test_scheduler.py",
+      "tests/v1/kv_offload/cpu/test_gpu_worker.py",
+      "tests/v1/kv_offload/cpu/test_load_path_autotune.py",
+      "tests/v1/kv_offload/cpu/test_swap_blocks_triton.py",
+      "vllm/v1/kv_offload/cpu/gpu_worker.py",
+      "vllm/v1/kv_offload/cpu/load_path_autotune.py",
+      "vllm/v1/kv_offload/cpu/spec.py",
+      "vllm/v1/kv_offload/cpu/swap_blocks_triton.py",
+      "vllm/v1/kv_offload/tiering/spec.py"
+    ]
+  },
+  {
+    "number": 69923,
+    "title": "[Perf][MRV2] Copy batch metadata without the H2D copy engine",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "base": "5825389b3f6322125438f126974bd2264b9067cb",
+    "head": "3b43165ad6f28c6a7d8a724be0eed5d4c4d7fc15",
+    "url": "https://github.com/vllm-project/vllm/pull/69923",
+    "files": [
+      ".buildkite/test_areas/distributed.yaml",
+      ".buildkite/test_areas/kernels.yaml",
+      "docs/design/model_runner_v2.md",
+      "tests/distributed/test_context_parallel.py",
+      "tests/kernels/core/test_uva.py",
+      "tests/v1/attention/test_indexer_dcp_localize.py",
+      "tests/v1/worker/test_gpu_pcp_manager.py",
+      "vllm/v1/attention/backends/mla/indexer.py",
+      "vllm/v1/worker/gpu/buffer_utils.py",
+      "vllm/v1/worker/gpu/model_runner.py",
+      "vllm/v1/worker/gpu/pcp_manager.py"
+    ]
+  },
+  {
+    "number": 70741,
+    "title": "[Perf][KV Offload] Cap CPU->GPU load copies submitted but not finished yet",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "base": "fae75f425369fc2786776df975d74243e8668cb2",
+    "head": "1e4b28751ec0e8b2ddb648cbca5812d4c7d9c2dc",
+    "url": "https://github.com/vllm-project/vllm/pull/70741",
+    "files": [
+      "tests/v1/kv_offload/cpu/test_gpu_worker.py",
+      "vllm/envs.py",
+      "vllm/v1/kv_offload/cpu/gpu_worker.py"
+    ]
+  }
+]

@@ -1,0 +1,93 @@
+"""Build the Chinese Markdown and self-contained HTML from the same analyzed tables."""
+import base64
+import html
+import json
+from pathlib import Path
+import re
+import numpy as np
+import pandas as pd
+import mistune
+
+root=Path(__file__).resolve().parents[1];t=root/"tables"
+def read(name):return pd.read_csv(t/name) if (t/name).exists() else pd.DataFrame()
+def fmt(v):
+    if pd.isna(v):return "—"
+    if isinstance(v,(bool,np.bool_)):return "是" if v else "否"
+    if isinstance(v,(int,float,np.number)):
+        return f"{v:,.3f}".rstrip("0").rstrip(".") if float(v)!=int(v) else f"{int(v):,}"
+    return str(v).replace("|","／")
+def md(df,columns):
+    if df.empty:return "此快照中没有通过该筛选的工况。"
+    return "\n".join(["| "+" | ".join(columns.values())+" |","| "+" | ".join(["---"]*len(columns))+" |"]+["| "+" | ".join(fmt(r[k]) for k in columns)+" |" for _,r in df.iterrows()])
+def fig(name,caption):return f"![{caption}](figures/{name}.png)" if (root/"figures"/(name+".png")).exists() else ""
+def link(name,title):return f"[{title}](tables/{name})"
+def ns(v):return fmt(v)
+w=read("waves.csv");r=read("requests.csv.gz");jobs=read("transfers.csv.gz");ci=read("process_intervals.csv");arb=read("arb.csv.gz");pareto=read("pareto.csv")
+join=read("join_pairs.csv");fg=read("foreground.csv.gz");lay=read("layers.csv");ora=read("oracles.csv");cache=read("oracle_cache.csv");agents=read("agent_pairs.csv")
+catalog=json.loads((root/"raw/catalog.json").read_text());ports=json.loads((root/"raw/ports.json").read_text())
+sections=[]
+def section(title,*paras):sections.append("## "+title+"\n\n"+"\n\n".join(x for x in paras if x))
+complete=(root/"raw/campaign-status.json").exists() and json.loads((root/"raw/campaign-status.json").read_text()).get("final",False)
+intro=["# 高并发长上下文 Agent 的 KV 搬运、写回与恢复准入",
+       ("本报告为本轮冻结交付。" if complete else "**阶段快照。后续测量仍在进行。**")+"单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。",
+       f"本快照校验了 {len(catalog)} 个尝试归档。完整工作流波次共 {len(w)} 个，覆盖 {ns(w.sessions.sum())} 个会话、{ns(w.calls.sum())} 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。[复现说明](REPRODUCE.md) · [归档索引](raw/catalog.json)"]
+cols={"B":"Agent 数","N":"参考材料目标 token","observer":"引擎观测","independent":"独立进程","calls":"模型请求","wall_s":"整波 s","load_GiB":"H2D GiB","store_GiB":"D2H GiB","tct_p95_ms":"进程内 TCT p95 的中位数 ms"}
+base=ci[(ci["mode"]=="native")&(ci.gpu==48)&(ci.cpu==24)&(ci.N>=0)].sort_values(["B","N","observer"])
+section("1　扩大并发后真实发生了多少搬运",md(base,cols),
+    "N 为 0 表示历史工作流原始提示，其他非负目标是取自冻结语料的参考文档扩充。该实验改变每个独立会话看到的材料，输入和模型决定后续分支、工具及调用数。相同的名义并发乘积仍会形成不同的实际工作集。首个加载计数器惰性建立；缺少计数器时显示空值，具备完整引擎观察的无加载由逐请求 job 核实。",
+    fig("traffic","左为整波两个方向的搬运量，右为等待请求引用的页与分配器新取出的页。"),link("process_intervals.csv","各工况进程间区间")+" · "+link("waves.csv","每次波次和指标分母"))
+if not r.empty:
+    observed=r[(r.observer==1)&(r["mode"]=="native")&(r.gpu==48)&(r.cpu==24)&(r.N>=0)].copy()
+    observed["returned"]=observed.candidate*observed.return_observed;observed["return_load"]=(observed.returned>0)&(observed.jobs>0)
+    freq=observed.groupby(["B","N"]).agg(req=("rid","size"),candidates=("returned","sum"),loads=("return_load","sum"),all_jobs=("jobs","sum"),bytes=("loaded","sum")).reset_index()
+    freq["GiB"]=freq.bytes/2**30
+    section("2　恢复机会、突发和工作流依赖",md(freq,{"B":"并发","N":"目标 token","req":"请求","candidates":"可追踪工具返回候选","loads":"其中实际加载","all_jobs":"全部请求的加载 job","GiB":"请求关联 H2D GiB"}),
+        "候选指同一会话工具结束后的下一次物理请求。LATS 的并行分支会穿插请求，因此这个口径只建立时间邻接。所有加载另外按请求 ID 与连接器 job 关联。突发统计采用同一波次内相邻加载提交相距不超过 5 ms 的对数；设备同时在搬运的判据另见 CUPTI。GPU 命中、CPU 外部命中与剩余需要计算的 token 以初次准入为准。剩余 token 含首次计算，严格重新计算另查抢占和页重访。",
+        fig("timeline","32×32K 一个完整闭环波次；横轴为同机单调时钟秒，纵轴为实际会话。"),link("requests.csv.gz","请求来源和输出摘要")+" · "+link("transfers.csv.gz","逐 job 字节与调度事件")+" · "+link("fragments.csv.gz","软件传输条目粒度"))
+aud=w[w.N==-1]
+section("3　原始任务与源码工具形成的上下文",
+    "新增的源码导航 Agent 在实际 vLLM 模块里寻找指定函数的参数，模型先选阅读或符号查找工具，随后消费真实源码，经语法编译后再给最终答案。上下文长度由所读模块与函数决定。原生历史工作流继续运行冻结检索及 LabelPack 任务。SLO goodput 定义为语义通过且完整 TCT 在 60 或 180 秒内的任务数除以整波秒数。请求级 TTFT 只使用实际流首内容，ITL 只统计有 token 计数且相邻计数增加一个的输出。表中实际输入长度按每波请求取中位。",
+    md(aud.groupby(["mode","B"],as_index=False).agg(process=("run","nunique"),sessions=("sessions","sum"),prompt=("actual_prompt_p50","median"),loaded=("load_GiB","median"),written=("store_GiB","median"),slo=("goodput180","median")) if len(aud) else aud,{"mode":"策略","B":"并发","process":"进程","sessions":"会话","prompt":"实收 token","loaded":"H2D GiB","written":"D2H GiB","slo":"成功任务／秒（180 s）"}),
+    link("sessions.csv.gz","逐会话 TCT、工具及等待时间"))
+section("4　装机版本、强基线及补丁",
+    "H100 PCIe 81,559 MiB，PCIe Gen5 ×16，驱动 570.124.06，单 NUMA 节点的 AMD Ryzen 9 9950X，16 核 32 线程。模型服务沿用 CUDA 13 兼容运行时、BF16、原生前缀缓存、异步调度及 CUDA Graph。页大小为 16 token，完整模型每页 2 MiB。48 GiB 对照固定 KV 池；auto 条件由框架自行核定池容量。跨层 canonical 路径依照装机要求使用 mp executor。采样回传使用原生独立输出流。[平台实测](raw/platform.txt) · [历史环境及工具链](../lifecycle/REPRODUCE.md)",
+    "| PR | 当日状态 | 单卡消融路径 |\n|---|---|---|\n"+"\n".join(f"| [#{p['number']}]({p['url']}) | {p['state']}，合并 {fmt(p['merged'])} | "+{65519:"按步限制提交的软件条目",66511:"单卡直接布局的 DMA／Triton 启动校准",69923:"单卡 MRV2 关键批元数据的 SM 复制",70741:"按步提交及未完成条目上限"}[p["number"]]+" |" for p in ports),
+    "原生对照包括跨层布局、同步预算、GPU-only 重算、异步加载请求数上限与 CPU 写回访问次数门槛。250 ms 软 TTL 额外给最近释放的有效页租约，最多占池的八分之一，低余量时主动解除。滑窗和 Mamba 的 token 间隔检查点与这个时间租约具有不同语义。阈值、源文件指纹和适配范围可逐项审计。[上游状态](upstream/pulls.json) · [工作树和运行补丁](raw/ports.json)")
+section("5　长短恢复仲裁、提交与有效带宽",
+    "传输片段、批量 API 的条目数与已提交组数分别改变。长短请求使用非阻塞 CUDA 流，共用事件时钟；实际发起时刻决定是否落在长传输期间。每种短请求有单独运行的延迟参照。设备 Event 包围的流区间包含前置依赖和空隙，真实 memcpy 活动与 NVTX 窗口另存。吞吐以十进制 GB/s 报告。",
+    f"已校验仲裁计时 {len(arb):,} 次。下表取固定 1 GiB 长任务、2 MiB 短任务和 64 KiB 条目。较高带宽、更少生产线程时间及较低短请求 p95 构成三目标 Pareto 前沿。",
+    md(pareto[pareto.front==True].sort_values("short_p95_us") if len(pareto) else pareto,{"mode":"接口 0/1/2","group":"条目／组","depth":"在途组上限","n":"实际重叠到达","bw":"长任务 GB/s","cpu_us":"生产线程 µs","short_p95_us":"短任务 p95 µs"}),
+    fig("pareto","吞吐、生产线程开销和短请求延迟；黑边为三目标非支配点。"),fig("fairness","不同长短大小的实际短请求延迟放大。"),
+    "接口 0/1/2 依次为逐条 DMA、批量 API 和预实例化 Graph。深度 0 表示生产线程可持续向流提交。小请求发起晚、提交函数阻塞和已入流后的等待分别计时，不能据此单独识别 Copy Engine 内部优先级或 FIFO。[复现入口](src/arbitration.cu)")
+section("6　D2H 写回、Token ID 与前台干扰",
+    "受控后台按方向、写回片段和在途数量向真实模型 worker 的 CUDA 流提交。前台请求的输出 token 序列逐个校验，恢复方加入计算批次的代价另行测量。采样结果的关键 D2H 通过实际 AsyncOutput 的张量身份、API 时间区间和 CUPTI correlation ID 关联。",
+    md(fg[(fg.B==16)&(fg.tools==0)&(fg.observer==0)&(fg.exact==True)].groupby(["mode","direction","frag","depth"],as_index=False).agg(procs=("rep","nunique"),pairs=("slot","size"),tct=("dtct","median"),itl=("ditl95","median")) if len(fg) else fg,{"mode":"输出策略","direction":"后台","frag":"片段 MiB","depth":"深度","procs":"进程","pairs":"匹配请求","tct":"请求完成差 ms","itl":"请求 p95 ITL 差 ms"}),
+    fig("foreground","三次独立前台进程的匹配请求 ITL 变化。"),
+    "整波两个方向的字节数分别计入流量；设备上实际双向同时搬运的时长按 H2D 与 D2H 区间并集求交。准入及传输差值均保留正、负样本。")
+pressure=w[w.observer==1].groupby(["mode","gpu","B","N"],as_index=False).agg(r=("run","nunique"),ref=("max_remote_GiB","max"),new=("max_new_GiB","max"),prem=("preemptions","sum"),peak=("batch_peak","max"))
+section("7　等待恢复的显存、淘汰与级联",
+    "WAITING_FOR_REMOTE_KVS 状态中的一个请求可能已经命中大量本地页。引用的逻辑页总量含驻留前缀及共享页。分配器中新取出的物理页通过 allocate_slots 动态范围内的 BlockPool.get_new_blocks 单独计数，初期只有逻辑页样本的波次保留空值。级联需要先验时序和干预两方面支持。增强观测将被淘汰页的哈希关联到后续外部 KV 命中，并记录当时的分配请求。每次淘汰使用最近 262,144 个条目的有限索引。",
+    md(pressure[(pressure.N.isin([8192,16384,32768]))&(pressure.B.isin([32,64,128]))],{"mode":"策略","gpu":"标称池 GiB","B":"并发","N":"目标 token","r":"进程","ref":"引用峰值 GiB","new":"实测新取峰值 GiB","prem":"抢占数","peak":"引擎批次峰值"}),
+    link("pressure.csv.gz","逐批状态和分配计数"))
+section("8　恢复准入、拆批和逐层消费",
+    "每个软件条件分别保留长短恢复方和在线请求，比较相同输入、全部输出以及 H2D 字节一致的波次。拆批延迟从工具返回时刻起另计。后台类型由受控到达定义；引擎组成观测可区分实际 prefill 与 decode 调度。",
+    md(join[(join.label=="mode_vs_native")&(join.exact==True)&(join.byte_match==True)&(join.observer==0)].groupby(["mode","B"],as_index=False).agg(n=("rep","nunique"),donor=("donor_long_ttft_delta_ms","median"),other=("peer_last_delta_ms","median")) if len(join) else join,{"mode":"策略","B":"前台并发","n":"匹配进程","donor":"长恢复方 TTFT 差 ms","other":"最后在线请求差 ms"}),
+    "另外使用真实模型前缀生成全部 32 层 BF16 KV，以原 model logits 校验逐层和分组消费。模型 forward 固定，暴露第一个可消费层和整次解码就绪时间；页主序布局包含转为可消费布局的成本。该组在 Transformers 路径运行，vLLM 的原生 Graph 服务单独作为端到端基线。",fig("layers","逐层和分组的真实单 token forward，对齐全部 logits 及 KV 内容。"))
+section("9　CPU 工具、CUDA 控制路径和采样边界",
+    "工具包括文件读取、AST、语法编译、CPU 哈希和 24 MiB 主机复制。分别记录单调时钟和线程 CPU 时间，内存复制字节按读加写记。推理独立、工具独立、工具与 DMA、工具与推理及三者共置采用不同工况；传输提交线程对照保留实际短任务发起延迟。这台机器的 perf_event_paranoid 为 4，可见 PMU 缺少主机内存控制器读写计数。工具搬移字节率和 CUDA API 时间可测，主机控制器饱和度、驱动内部锁归因及硬件 DMA 描述符数仍属未知。")
+section("10　反事实和固定轨迹收益上界",
+    "Oracle-1 固定原始请求、工具依赖与服务顺序，允许删除提交至 worker 获取完成的宽区间及请求自身恢复至后续准入的并集。它还允许这些区间内同时发生的计算消失，因此给出偏宽的端到端上界。Oracle-2 在此基础上为完全落在波次内的 H2D、D2H 分别保留 52 GB/s 带宽约束，取两个方向及工具依赖的最大值。双向完全可重叠、整个波次可任意仲裁属于理想化假设。52 GB/s 来自同机历史实测量级。",
+    md(ora[(ora["mode"]=="native")&(ora.gpu==48)].groupby(["B","N"],as_index=False).agg(n=("rep","nunique"),wall=("wall_s","median"),o1=("O1_saving_s","median"),o2=("O2_saving_s","median"),own=("own_exposure_sum_s","median")) if len(ora) else ora,{"B":"并发","N":"目标 token","n":"进程","wall":"实测整波 s","o1":"Oracle-1 最多可省 s","o2":"Oracle-2 最多可省 s","own":"会话自身恢复等待之和 s"}),
+    "Oracle-3 对记录了完整页身份的工况使用未来访问信息，模拟单位页最优替换，并报告 GPU 命中、GPU 加 CPU 可命中以及必须重新生成的页。以相同请求顺序的 LRU 为参照。此模型放宽任意页可重用、活跃请求占位和预取约束。它给出消除不必要恢复后仍可选择加载或重算的页数和条件性 PCIe 时间，不把多个差值相加。",
+    md(cache.groupby(["mode","gpu"],as_index=False).agg(waves=("run","size"),pages=("page_references","sum"),unique=("unique","sum"),external=("external_opportunities","sum"),load_s=("pci_seconds_if_all_loaded","sum")) if len(cache) else cache,{"mode":"策略","gpu":"池 GiB","waves":"轨迹","pages":"页引用","unique":"各波唯一页之和","external":"CPU 可补页","load_s":"若全加载，PCIe s"}))
+extra=root/"DISCUSSION.md"
+if extra.exists():sections.append(extra.read_text(encoding="utf8").strip())
+section("复查与数据入口","[复现步骤](REPRODUCE.md) · [逐档校验清单](raw/catalog.json) · [共享卡门禁](raw/gate.jsonl) · [失败运行](raw/failures.json) · [历史固定报告](https://github.com/adamsir32/llm-inference-stall-characterization/blob/6c06d1b4c35b18f77509528a91233b362cfd02f5/lifecycle/REPORT.md)")
+doc="\n\n".join(intro+sections).strip()+"\n"
+(root/"REPORT.md").write_text(doc,encoding="utf8")
+htmltext=mistune.create_markdown(plugins=["table"])(doc)
+def embed(m):
+    p=root/m[1];return 'src="data:image/png;base64,'+base64.b64encode(p.read_bytes()).decode()+'"'
+htmltext=re.sub(r'src="(figures/[^"]+)"',embed,htmltext)
+style="body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}"
+(root/"index.html").write_text('<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>'+style+'</style><main>'+htmltext+'</main></html>',encoding="utf8")

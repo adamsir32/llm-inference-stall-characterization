@@ -1,0 +1,146 @@
+[
+  {
+    "number": 65519,
+    "title": "[Perf][KV Offload] Bound copy descriptors submitted per step for CPU->GPU loads",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "base": "7b5492075db29db2c54716d8acbfe5d7b32a308c",
+    "head": "df180d8217ba4e678ab29f15f215487221e7757c",
+    "url": "https://github.com/vllm-project/vllm/pull/65519",
+    "files": [
+      "tests/v1/kv_offload/cpu/test_gpu_worker.py",
+      "vllm/envs.py",
+      "vllm/v1/kv_offload/cpu/gpu_worker.py"
+    ],
+    "applies": true,
+    "check": "",
+    "branch": "experiment/pr-65519",
+    "source_commit": "db4abf87828e18a485a2fd7b7d12ae427e16c5f9",
+    "installed_hashes": {
+      "vllm/envs.py": "c0adcef9664b3777ca9f76888f6dfcf842cdab8e63e47a8f4f8f200800087b47",
+      "vllm/v1/kv_offload/cpu/gpu_worker.py": "4791ba53822fa9640a1ff3e2c7abf4e840b6a77c2461b6c76141596c368cad94"
+    },
+    "port_commit": "db4abf87828e18a485a2fd7b7d12ae427e16c5f9"
+  },
+  {
+    "number": 66511,
+    "title": "[Perf][KV Offload] Autotune the DMA/Triton load cutoff at worker init (opt-in)",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "base": "a1d645a6eeeb5e4237de6d25f2257168de5b5755",
+    "head": "5041750faf89a9229f637594b59b0794a9d72e4c",
+    "url": "https://github.com/vllm-project/vllm/pull/66511",
+    "files": [
+      "docs/features/kv_offloading_usage.md",
+      "tests/v1/kv_connector/unit/offloading_connector/test_scheduler.py",
+      "tests/v1/kv_offload/cpu/test_gpu_worker.py",
+      "tests/v1/kv_offload/cpu/test_load_path_autotune.py",
+      "tests/v1/kv_offload/cpu/test_swap_blocks_triton.py",
+      "vllm/v1/kv_offload/cpu/gpu_worker.py",
+      "vllm/v1/kv_offload/cpu/load_path_autotune.py",
+      "vllm/v1/kv_offload/cpu/spec.py",
+      "vllm/v1/kv_offload/cpu/swap_blocks_triton.py",
+      "vllm/v1/kv_offload/tiering/spec.py"
+    ],
+    "applies": false,
+    "check": "error: patch failed: vllm/v1/kv_offload/cpu/gpu_worker.py:67\nerror: vllm/v1/kv_offload/cpu/gpu_worker.py: patch does not apply\nerror: dev/null: No such file or directory\nerror: patch failed: vllm/v1/kv_offload/cpu/spec.py:27\nerror: vllm/v1/kv_offload/cpu/spec.py: patch does not apply\nerror: patch failed: vllm/v1/kv_offload/cpu/swap_blocks_triton.py:53\nerror: vllm/v1/kv_offload/cpu/swap_blocks_triton.py: patch does not apply\nerror: patch failed: vllm/v1/kv_offload/tiering/spec.py:71\nerror: vllm/v1/kv_offload/tiering/spec.py: patch does not apply\n",
+    "branch": "experiment/pr-66511",
+    "source_commit": "b38288aabc6b71e7689c32058cda879f09aa8a70",
+    "installed_hashes": {
+      "vllm/v1/kv_offload/cpu/gpu_worker.py": "4791ba53822fa9640a1ff3e2c7abf4e840b6a77c2461b6c76141596c368cad94",
+      "vllm/v1/kv_offload/cpu/spec.py": "5ba9b859e87ad38a59fbd2e17d2a7590f79d1b0bc0335c3802e8333102e999e7",
+      "vllm/v1/kv_offload/cpu/swap_blocks_triton.py": "6741f7fc63f4855137164503f38f322c485830ad69996e740b006b30b188d1c8",
+      "vllm/v1/kv_offload/tiering/spec.py": "61a774e0704bac02b8168755b63423c39bbd20ec627b9adfa58acd339e9e5b60"
+    },
+    "three_way": {
+      "vllm/v1/kv_offload/cpu/gpu_worker.py": "conflicts:1",
+      "vllm/v1/kv_offload/cpu/load_path_autotune.py": "new",
+      "vllm/v1/kv_offload/cpu/spec.py": "conflicts:3",
+      "vllm/v1/kv_offload/cpu/swap_blocks_triton.py": "clean",
+      "vllm/v1/kv_offload/tiering/spec.py": "conflicts:2"
+    },
+    "usable_runtime_subset": false,
+    "ported_files": [
+      "vllm/v1/kv_offload/cpu/gpu_worker.py",
+      "vllm/v1/kv_offload/cpu/load_path_autotune.py",
+      "vllm/v1/kv_offload/cpu/swap_blocks_triton.py"
+    ],
+    "port_commit": "b6f1a4d533ca6f77112846e6e9940996c6873a34"
+  },
+  {
+    "number": 69923,
+    "title": "[Perf][MRV2] Copy batch metadata without the H2D copy engine",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "base": "5825389b3f6322125438f126974bd2264b9067cb",
+    "head": "3b43165ad6f28c6a7d8a724be0eed5d4c4d7fc15",
+    "url": "https://github.com/vllm-project/vllm/pull/69923",
+    "files": [
+      ".buildkite/test_areas/distributed.yaml",
+      ".buildkite/test_areas/kernels.yaml",
+      "docs/design/model_runner_v2.md",
+      "tests/distributed/test_context_parallel.py",
+      "tests/kernels/core/test_uva.py",
+      "tests/v1/attention/test_indexer_dcp_localize.py",
+      "tests/v1/worker/test_gpu_pcp_manager.py",
+      "vllm/v1/attention/backends/mla/indexer.py",
+      "vllm/v1/worker/gpu/buffer_utils.py",
+      "vllm/v1/worker/gpu/model_runner.py",
+      "vllm/v1/worker/gpu/pcp_manager.py"
+    ],
+    "applies": false,
+    "check": "error: patch failed: vllm/v1/attention/backends/mla/indexer.py:55\nerror: vllm/v1/attention/backends/mla/indexer.py: patch does not apply\nerror: patch failed: vllm/v1/worker/gpu/model_runner.py:81\nerror: vllm/v1/worker/gpu/model_runner.py: patch does not apply\nerror: patch failed: vllm/v1/worker/gpu/pcp_manager.py:11\nerror: vllm/v1/worker/gpu/pcp_manager.py: patch does not apply\n",
+    "branch": "experiment/pr-69923",
+    "source_commit": "0a67073a950b6bd45879cc14c1f3bd4572b31e53",
+    "installed_hashes": {
+      "vllm/v1/attention/backends/mla/indexer.py": "a521dc1fbe7ec03354de024f9bee8db8a3ad19cbc17f4ba719f5b915ec1b420f",
+      "vllm/v1/worker/gpu/buffer_utils.py": "49d79a7b166c55869c66ca6d832f8121ad160acb7299ce0af4ff61dc05606374",
+      "vllm/v1/worker/gpu/model_runner.py": "25d555c2d2b7d25bea48bba4696d47f343a228eab29ef2631f231d60128817f2",
+      "vllm/v1/worker/gpu/pcp_manager.py": "b58e5756649886ef6dcfba69e3cce74307bcbe2c10502d39fa3241084696f112"
+    },
+    "three_way": {
+      "vllm/v1/attention/backends/mla/indexer.py": "conflicts:1",
+      "vllm/v1/worker/gpu/buffer_utils.py": "clean",
+      "vllm/v1/worker/gpu/model_runner.py": "clean",
+      "vllm/v1/worker/gpu/pcp_manager.py": "conflicts:1"
+    },
+    "usable_runtime_subset": true,
+    "port_commit": "0a67073a950b6bd45879cc14c1f3bd4572b31e53"
+  },
+  {
+    "number": 70741,
+    "title": "[Perf][KV Offload] Cap CPU->GPU load copies submitted but not finished yet",
+    "state": "open",
+    "merged": false,
+    "merged_at": null,
+    "base": "fae75f425369fc2786776df975d74243e8668cb2",
+    "head": "1e4b28751ec0e8b2ddb648cbca5812d4c7d9c2dc",
+    "url": "https://github.com/vllm-project/vllm/pull/70741",
+    "files": [
+      "tests/v1/kv_offload/cpu/test_gpu_worker.py",
+      "vllm/envs.py",
+      "vllm/v1/kv_offload/cpu/gpu_worker.py"
+    ],
+    "applies": false,
+    "check": "error: patch failed: vllm/envs.py:338\nerror: vllm/envs.py: patch does not apply\nerror: patch failed: vllm/v1/kv_offload/cpu/gpu_worker.py:6\nerror: vllm/v1/kv_offload/cpu/gpu_worker.py: patch does not apply\n",
+    "branch": "experiment/pr-70741",
+    "source_commit": "b38288aabc6b71e7689c32058cda879f09aa8a70",
+    "installed_hashes": {
+      "vllm/envs.py": "c0adcef9664b3777ca9f76888f6dfcf842cdab8e63e47a8f4f8f200800087b47",
+      "vllm/v1/kv_offload/cpu/gpu_worker.py": "4791ba53822fa9640a1ff3e2c7abf4e840b6a77c2461b6c76141596c368cad94"
+    },
+    "three_way": {
+      "vllm/envs.py": "clean",
+      "vllm/v1/kv_offload/cpu/gpu_worker.py": "conflicts:1"
+    },
+    "usable_runtime_subset": false,
+    "ported_files": [
+      "vllm/v1/kv_offload/cpu/gpu_worker.py",
+      "vllm/envs.py"
+    ],
+    "port_commit": "41ed6280ad6c4f9588a55e26e2eaed7327564006"
+  }
+]

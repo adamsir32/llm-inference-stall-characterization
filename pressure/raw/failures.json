@@ -1,0 +1,30 @@
+[
+  {
+    "case": "[0, 'native', 48, 24, 1, [[16, 0, 0, 0], [16, 8192, 8, 0], [32, 32768, 0, 0], [64, 16384, 0, 0], [128, 8192, 4, 0], [16, 65536, 0, 0]]]",
+    "error": "TypeError: 'int' object is not iterable"
+  },
+  {
+    "case": "[0, 'native', 48, 24, 0, [[32, 32768, 0, 0], [64, 16384, 0, 0]]]",
+    "error": "TypeError: 'int' object is not iterable"
+  },
+  {
+    "case": "[1, 'native', 48, 24, 1, [[16, 0, 0, 0], [16, 8192, 8, 0], [32, 32768, 0, 0], [64, 16384, 0, 0], [128, 8192, 4, 0], [16, 65536, 0, 0]]]",
+    "error": "TypeError: 'int' object is not iterable"
+  },
+  {
+    "case": "[1, 'native', 48, 24, 0, [[32, 32768, 0, 0], [64, 16384, 0, 0]]]",
+    "error": "TypeError: 'int' object is not iterable"
+  },
+  {
+    "case": "[2, 'native', 48, 24, 1, [[16, 0, 0, 0], [16, 8192, 8, 0], [32, 32768, 0, 0], [64, 16384, 0, 0], [128, 8192, 4, 0], [16, 65536, 0, 0]]]",
+    "error": "TypeError: 'int' object is not iterable"
+  },
+  {
+    "case": "[2, 'native', 48, 24, 0, [[32, 32768, 0, 0], [64, 16384, 0, 0]]]",
+    "error": "TypeError: 'int' object is not iterable"
+  },
+  {
+    "case": "[0, 'native', 48, 24, [[16, 0, 0, 0], [16, 8192, 8, 0], [32, 32768, 0, 0], [64, 16384, 0, 0], [128, 8192, 4, 0], [16, 65536, 0, 0]], 1]",
+    "error": "RuntimeError: closed-loop client exit 1"
+  }
+]

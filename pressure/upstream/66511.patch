@@ -1,0 +1,930 @@
+diff --git a/docs/features/kv_offloading_usage.md b/docs/features/kv_offloading_usage.md
+--- a/docs/features/kv_offloading_usage.md
++++ b/docs/features/kv_offloading_usage.md
+@@ -155,6 +155,7 @@ Files are named by block content hash, so blocks written by an earlier run or by
+ | `access_mode` | no | `readwrite` | all | Direction(s) in which this connector's managers may transfer data: `read` serves loads but never accepts stores, `write` accepts stores but never serves loads, `readwrite` does both. Applies to every built-in spec, including `FSOffloadingSpec`. Secondary tiers take their own `access_mode` field. |
+ | `sync_load_budget_bytes` | no | `0` | both | Per-step budget of KV bytes (per GPU) loaded within the same step, so those requests run immediately instead of waiting a step for an async load. Hits that don't fit the remaining budget, or would leave nothing to compute, stay async. `0` disables. |
+ | `self_describing_kv_events` | no | `false` | both | Opt-in. When `true` *and* KV cache events are enabled (`--kv-events-config` with `enable_kv_cache_events`), the connector emits self-describing block-granular `BlockStored`/`BlockRemoved` payloads (constituent block hashes, whole-chunk `token_ids`, per-block `block_size`, parent hash, LoRA + group/cache-spec metadata) instead of the placeholder fallback, so external KV-event consumers can index offloaded blocks. Inert unless events are enabled. With `TieringOffloadingSpec`, a CPU promotion is self-describing when a local request observes its primary-tier `HIT` before event translation; otherwise its stored event may retain the placeholder, while a later `HIT` can backfill metadata for removal. Pending-removal/re-promotion races and externally initiated promotions may also produce placeholders, and consumers must ignore removals for unknown hashes. Recurrent (Mamba / linear-attention) state groups announce state checkpoints, with `kv_cache_spec_kind` `mamba`: an offloaded chunk or partial tail holds one recurrent state, valid at its last hash, so its `BlockStored` carries that single hash, its parent hash and an empty `token_ids`. Consumers align it by hash with the attention group's blocks; a hybrid prefix is reusable only up to a boundary where every group has a residency. Sliding-window and chunked-local attention chunks keep the placeholder fallback. In chunk mode (`block_size` > GPU block size, or `blocks_per_chunk` > 1), overlapping chunks re-announce shared per-block hashes, so consumers must reference-count (deduplicate) repeated store/remove announcements. |
++| `enable_load_path_autotune` | no | `false` | both | Opt-in, CUDA only. When `true`, rank 0 times the two CPU→GPU load paths (`cuMemcpyBatchAsync` and the Triton kernel) when the offloading worker is created, and every worker uses the measured batch-size cutoff instead of the built-in constants, which were tuned on a single GPU. A path has to be more than 5% faster at a batch size to override the default there. Each distinct copy size of the model is measured separately, so the startup cost grows with their number; on one RTX A6000 with a single 32 KiB copy size, autotuning took 52–60 ms with a warm Triton cache and 146–158 ms with a cold one. Copy sizes above 64 KiB are not measured and keep the defaults. Not applied with `async_init` or `canonical_layout`, which keep the defaults. |
+ | `spec_module_path` | no | — | both | Python import path for a custom `OffloadingSpec` not in the built-in registry. Required only when `spec_name` is not built-in (advanced). |
+ | `canonical_layout` | no | `false` | both | Store each offloaded block in a common canonical representation instead of each worker's local GPU page (enables sharing across TP sizes and single-copy storage of replicated KV). See [Canonical Layout](#canonical-layout). |
+ 
+diff --git a/tests/v1/kv_connector/unit/offloading_connector/test_scheduler.py b/tests/v1/kv_connector/unit/offloading_connector/test_scheduler.py
+--- a/tests/v1/kv_connector/unit/offloading_connector/test_scheduler.py
++++ b/tests/v1/kv_connector/unit/offloading_connector/test_scheduler.py
+@@ -2847,6 +2847,40 @@ def test_store_jobs_wait_for_missing_offload_key(request_runner):
+     assert on_compute.first_live_chunk_idx(req_status, 0) == 2
+ 
+ 
++def test_load_path_autotune_is_skipped_with_async_init(monkeypatch):
++    """async_init pins the region after the engine starts serving, so there is
++    nothing to measure against when the worker is created."""
++    from vllm.v1.kv_offload.cpu import spec as cpu_spec
++
++    monkeypatch.setattr(cpu_spec.current_platform, "is_cuda", lambda: True)
++    kv_config = KVCacheConfig(
++        num_blocks=20,
++        kv_cache_tensors=[],
++        kv_cache_groups=[
++            make_kv_cache_group(
++                ["full"],
++                AttentionSpec(
++                    block_size=16, num_kv_heads=1, head_size=1, dtype=torch.float32
++                ),
++            )
++        ],
++    )
++
++    def make_spec(**extra_config) -> CPUOffloadingSpec:
++        config = create_vllm_config(
++            kv_connector="OffloadingConnector",
++            kv_role="kv_both",
++            kv_connector_extra_config={"cpu_bytes_to_use": 1 << 24, **extra_config},
++        )
++        return CPUOffloadingSpec(build_offloading_config(config, kv_config))
++
++    assert not make_spec().enable_load_path_autotune
++    assert make_spec(enable_load_path_autotune=True).enable_load_path_autotune
++    spec = make_spec(enable_load_path_autotune=True, async_init=True)
++    assert spec.async_init
++    assert not spec.enable_load_path_autotune
++
++
+ def test_async_init_offloads_only_after_workers_are_ready(request_runner):
+     block_size = 4
+     runner = request_runner(
+diff --git a/tests/v1/kv_offload/cpu/test_gpu_worker.py b/tests/v1/kv_offload/cpu/test_gpu_worker.py
+--- a/tests/v1/kv_offload/cpu/test_gpu_worker.py
++++ b/tests/v1/kv_offload/cpu/test_gpu_worker.py
+@@ -1,6 +1,7 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+ import contextlib
++import functools
+ import logging
+ import random
+ import time
+@@ -24,6 +25,7 @@
+     TransferResult,
+ )
+ from vllm.v1.kv_offload.cpu import gpu_worker
++from vllm.v1.kv_offload.cpu import spec as cpu_spec
+ from vllm.v1.kv_offload.cpu.common import CPULoadStoreSpec
+ from vllm.v1.kv_offload.cpu.gpu_worker import CPUOffloadingWorker
+ from vllm.v1.kv_offload.cpu.shared_offload_region import SharedOffloadRegion
+@@ -69,6 +71,116 @@ def test_unpinned_cpu_to_gpu_uses_dma(monkeypatch: pytest.MonkeyPatch) -> None:
+     ) is (ops.swap_blocks_batch)
+ 
+ 
++@pytest.mark.skipif(not gpu_worker.HAS_TRITON, reason="Requires Triton")
++def test_autotuned_min_n_replaces_the_default_cutoff(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    """With autotuning, the measured batch size decides, also for pages above
++    the default Triton threshold; None keeps the handler on DMA."""
++    monkeypatch.setattr(gpu_worker.current_platform, "is_xpu", lambda: False)
++    monkeypatch.setattr(gpu_worker.current_platform, "is_rocm", lambda: False)
++    page = 32 * 1024
++    assert page >= gpu_worker.THRESHOLD_BYTES
++    refs = [
++        [CanonicalKVCacheRef(tensor_idx=0, page_size_bytes=page)],
++        [CanonicalKVCacheRef(tensor_idx=1, page_size_bytes=4096)],
++    ]
++    asked: list[tuple[list[int], int]] = []
++
++    def autotune(copy_sizes: list[int], bytes_per_chunk: int) -> int | None:
++        asked.append((copy_sizes, bytes_per_chunk))
++        return 64
++
++    select = gpu_worker._select_swap_blocks_fn
++    assert select(refs, gpu_to_cpu=False) is ops.swap_blocks_batch
++    fn = select(refs, gpu_to_cpu=False, autotune=autotune)
++    assert fn.keywords == {"bytes_per_chunk": 8192, "min_n": 64}
++    assert asked == [([4096, page], 8192)]
++
++    assert (
++        select(refs, gpu_to_cpu=False, autotune=lambda sizes, chunk: None)
++        is ops.swap_blocks_batch
++    )
++    # Not asked where Triton can't serve the handler.
++    assert select(refs, gpu_to_cpu=True, autotune=autotune) is ops.swap_blocks_batch
++    assert (
++        select(refs, gpu_to_cpu=False, host_memory_is_pinned=False, autotune=autotune)
++        is ops.swap_blocks_batch
++    )
++    assert len(asked) == 1
++
++
++def test_autotune_runs_on_rank0_only(monkeypatch: pytest.MonkeyPatch) -> None:
++    """Rank 0 measures while the others wait, so ranks sharing a PCIe link
++    don't measure at the same time, and every rank gets rank 0's result."""
++    sent: list[object] = []
++
++    class FakeGroup:
++        def __init__(self, rank: int):
++            self.rank_in_group = rank
++
++        def broadcast_object(self, obj=None, src=0):
++            if self.rank_in_group == src:
++                sent.append(obj)
++                return obj
++            return sent[0]
++
++    measured_on: list[int] = []
++
++    def measure(rank: int) -> int | None:
++        measured_on.append(rank)
++        return 128
++
++    for rank in (0, 1):
++        group = FakeGroup(rank)
++        monkeypatch.setattr(cpu_spec, "_all_workers_group", lambda g=group: g)
++        assert cpu_spec.run_on_rank0(functools.partial(measure, rank)) == 128
++
++    assert measured_on == [0]
++
++
++@pytest.mark.skipif(
++    not current_platform.is_cuda(), reason="Triton swap fast path requires CUDA"
++)
++def test_worker_autotunes_its_load_handlers() -> None:
++    """With enable_load_path_autotune, the worker measures once and both load
++    handlers use the result; the store handler is untouched."""
++    page = 4096
++    kv_caches = CanonicalKVCaches(
++        tensors=[
++            CanonicalKVCacheTensor(
++                tensor=torch.zeros((64, page), dtype=torch.int8, device="cuda"),
++                page_size_bytes=page,
++            )
++        ],
++        group_data_refs=[[CanonicalKVCacheRef(tensor_idx=0, page_size_bytes=page)]],
++    )
++    results: list[int | None] = []
++
++    def run_autotune(measure):
++        results.append(measure())
++        return results[-1]
++
++    worker = CPUOffloadingWorker(
++        kv_caches=kv_caches,
++        blocks_per_chunk=1,
++        num_cpu_chunks=512,
++        enable_load_path_autotune=True,
++        run_autotune=run_autotune,
++    )
++
++    assert len(results) == 1
++    assert worker._store_handler._swap_blocks_batch is ops.swap_blocks_batch
++    for handler in (worker._load_handler, worker._expedited_load_handler):
++        fn = handler._swap_blocks_batch
++        if results[0] is None:
++            assert fn is ops.swap_blocks_batch
++        else:
++            assert isinstance(fn, functools.partial)
++            assert fn.keywords["min_n"] == results[0]
++    worker.shutdown()
++
++
+ def test_worker_shutdown_releases_region_and_runs_both_handlers() -> None:
+     """Both directions drain before the worker releases its shared region."""
+     worker = CPUOffloadingWorker.__new__(CPUOffloadingWorker)
+diff --git a/tests/v1/kv_offload/cpu/test_load_path_autotune.py b/tests/v1/kv_offload/cpu/test_load_path_autotune.py
+--- /dev/null
++++ b/tests/v1/kv_offload/cpu/test_load_path_autotune.py
+@@ -0,0 +1,191 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""Tests for the init-time autotuning of the DMA/Triton load cutoff."""
++
++import pytest
++import torch
++
++from vllm.platforms import current_platform
++from vllm.v1.kv_offload.cpu import load_path_autotune
++from vllm.v1.kv_offload.cpu.load_path_autotune import (
++    LoadPathAutotuneError,
++    autotune_load_min_n,
++)
++from vllm.v1.kv_offload.cpu.swap_blocks_triton import MIN_N, THRESHOLD_BYTES
++
++BATCH_SIZES = load_path_autotune._BATCH_SIZES
++HOST = torch.zeros(1, dtype=torch.int8)
++CPU = torch.device("cpu")
++requires_cuda = pytest.mark.skipif(
++    not current_platform.is_cuda(), reason="Triton swap fast path requires CUDA"
++)
++
++
++def _fake_ratios(monkeypatch: pytest.MonkeyPatch, ratios_by_size: dict) -> None:
++    monkeypatch.setattr(
++        load_path_autotune,
++        "_measure_copy_size",
++        lambda copy_size, *args: ratios_by_size[copy_size],
++    )
++
++
++@pytest.mark.parametrize(
++    "ratios, default, expected",
++    [
++        # Triton takes over at N=64.
++        ([3.0, 1.5, 0.75, 0.5, 0.3], None, 64),
++        # Triton is ahead everywhere: never go below the smallest probed N.
++        ([0.75, 0.6, 0.5, 0.5, 0.3], None, 16),
++        # Triton never catches up.
++        ([3.0, 1.5, 1.4, 1.3, 1.2], 16, None),
++        # A win at N=32 doesn't count when N=64 loses again.
++        ([3.0, 0.75, 1.3, 0.5, 0.3], 16, 128),
++        # Within the margin the default decides: DMA when it never uses Triton,
++        # Triton from its own min_n otherwise.
++        ([3.0, 1.5, 0.98, 0.5, 0.3], None, 128),
++        ([1.02, 0.98, 0.75, 0.5, 0.3], 16, 16),
++        ([1.02, 0.98, 0.75, 0.5, 0.3], 64, 64),
++    ],
++)
++def test_pick_min_n(ratios, default, expected) -> None:
++    assert load_path_autotune._pick_min_n(BATCH_SIZES, ratios, default) == expected
++
++
++def test_autotune_uses_measured_min_n(monkeypatch: pytest.MonkeyPatch) -> None:
++    """The measured cutoff replaces the default, also for a copy size above
++    the default Triton threshold."""
++    page = 32 * 1024
++    assert page >= THRESHOLD_BYTES
++    _fake_ratios(monkeypatch, {page: [3.0, 1.5, 0.75, 0.5, 0.3]})
++    assert autotune_load_min_n([page], 8192, HOST, CPU) == 64
++
++    # Triton never wins: stay on DMA.
++    _fake_ratios(monkeypatch, {4096: [3.0, 1.5, 1.4, 1.3, 1.2]})
++    assert autotune_load_min_n([4096], 4096, HOST, CPU) is None
++
++
++def test_autotune_reduces_mixed_copy_sizes(monkeypatch: pytest.MonkeyPatch) -> None:
++    """One call carries every copy size of the handler: the largest min_n
++    wins, and a size that never takes Triton keeps the handler on DMA."""
++    ratios = {4096: [3.0, 1.5, 0.75, 0.5, 0.3], 16384: [3.0, 0.75, 0.6, 0.5, 0.3]}
++    _fake_ratios(monkeypatch, ratios)
++    assert autotune_load_min_n([4096, 16384], 8192, HOST, CPU) == 64
++
++    ratios[16384] = [3.0, 1.5, 1.4, 1.3, 1.2]
++    assert autotune_load_min_n([4096, 16384], 8192, HOST, CPU) is None
++
++
++def test_autotune_failure_keeps_defaults(monkeypatch: pytest.MonkeyPatch) -> None:
++    def boom(*args):
++        raise RuntimeError("no batch memcpy")
++
++    for measure in (boom, lambda *args: None):
++        monkeypatch.setattr(load_path_autotune, "_measure_copy_size", measure)
++        assert autotune_load_min_n([4096], 4096, HOST, CPU) == MIN_N
++        assert autotune_load_min_n([32 * 1024], 8192, HOST, CPU) is None
++
++
++def test_autotune_does_not_hide_an_undrained_stream(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    def boom(*args):
++        raise LoadPathAutotuneError("copies still in flight")
++
++    monkeypatch.setattr(load_path_autotune, "_measure_copy_size", boom)
++    with pytest.raises(LoadPathAutotuneError):
++        autotune_load_min_n([4096], 4096, HOST, CPU)
++
++
++def _pinned_host(copy_size: int = 4096) -> torch.Tensor:
++    host = torch.zeros((2 * max(BATCH_SIZES), copy_size), dtype=torch.int8)
++    return host.pin_memory()
++
++
++@requires_cuda
++def test_measure_times_every_batch_size() -> None:
++    host, device = _pinned_host(), torch.device("cuda:0")
++    measure = load_path_autotune._measure_copy_size
++
++    ratios = measure(4096, 4096, host, device, BATCH_SIZES)
++
++    assert ratios is not None
++    assert len(ratios) == len(BATCH_SIZES)
++    assert all(r > 0 for r in ratios)
++    # Too small a host region: not measured.
++    assert measure(4096, 4096, host[:16], device, BATCH_SIZES) is None
++
++
++@requires_cuda
++def test_measure_reads_strided_host_rows() -> None:
++    # A worker's view of the shared offload region: one chunk per row, with
++    # the other tensors' (and workers') bytes in between.
++    copy_size, row_stride = 4096, 3 * 4096
++    rows = 2 * max(BATCH_SIZES)
++    region = torch.zeros(rows * row_stride, dtype=torch.int8).pin_memory()
++    host = torch.as_strided(region, (rows, copy_size), (row_stride, 1))
++    assert not host.is_contiguous()
++
++    ratios = load_path_autotune._measure_copy_size(
++        copy_size, 4096, host, torch.device("cuda:0"), BATCH_SIZES
++    )
++
++    assert ratios is not None
++    assert len(ratios) == len(BATCH_SIZES)
++
++
++@requires_cuda
++def test_measure_avoids_default_stream(monkeypatch: pytest.MonkeyPatch) -> None:
++    # On the default stream the DMA arm would time one cudaMemcpyAsync per
++    # copy instead of cuMemcpyBatchAsync, which real loads use.
++    streams = []
++
++    def record(*args, **kwargs):
++        streams.append(torch.cuda.current_stream())
++
++    monkeypatch.setattr(load_path_autotune.ops, "swap_blocks_batch", record)
++    monkeypatch.setattr(load_path_autotune, "swap_blocks_batch", record)
++
++    assert torch.cuda.current_stream() == torch.cuda.default_stream()
++    load_path_autotune._measure_copy_size(
++        4096, 4096, _pinned_host(), torch.device("cuda:0"), BATCH_SIZES
++    )
++
++    assert streams
++    assert all(s != torch.cuda.default_stream() for s in streams)
++
++
++@requires_cuda
++def test_measure_drains_the_stream_when_a_path_raises(
++    monkeypatch: pytest.MonkeyPatch,
++) -> None:
++    """A path that raises may have submitted copies first; they are waited
++    for before the scratch buffer is released."""
++    events: list[str] = []
++    synchronize = torch.accelerator.synchronize
++
++    def boom(*args, **kwargs):
++        events.append("raise")
++        raise RuntimeError("failed at index 1")
++
++    def record_sync(device=None):
++        events.append("sync")
++        synchronize(device)
++
++    monkeypatch.setattr(load_path_autotune.ops, "swap_blocks_batch", boom)
++    monkeypatch.setattr(torch.accelerator, "synchronize", record_sync)
++
++    with pytest.raises(RuntimeError, match="failed at index 1"):
++        load_path_autotune._measure_copy_size(
++            4096, 4096, _pinned_host(), torch.device("cuda:0"), BATCH_SIZES
++        )
++    assert events[-2:] == ["raise", "sync"]
++
++    # The stream can't be drained: don't fall back as if nothing was pending.
++    def failing_sync(device=None):
++        if events[-1] == "raise":
++            raise RuntimeError("device lost")
++        events.append("sync")
++
++    monkeypatch.setattr(torch.accelerator, "synchronize", failing_sync)
++    with pytest.raises(LoadPathAutotuneError):
++        autotune_load_min_n([4096], 4096, _pinned_host(), torch.device("cuda:0"))
+diff --git a/tests/v1/kv_offload/cpu/test_swap_blocks_triton.py b/tests/v1/kv_offload/cpu/test_swap_blocks_triton.py
+--- a/tests/v1/kv_offload/cpu/test_swap_blocks_triton.py
++++ b/tests/v1/kv_offload/cpu/test_swap_blocks_triton.py
+@@ -6,6 +6,7 @@
+ import torch
+ 
+ from vllm.platforms import current_platform
++from vllm.v1.kv_offload.cpu import swap_blocks_triton
+ from vllm.v1.kv_offload.cpu.swap_blocks_triton import swap_blocks_batch
+ 
+ 
+@@ -29,3 +30,17 @@ def test_triton_swap_copies_source_bytes():
+ 
+     for s, t in zip(src, dst):
+         assert torch.equal(t, s)  # kernel copied the source bytes verbatim
++
++
++def test_batches_below_min_n_use_dma(monkeypatch: pytest.MonkeyPatch) -> None:
++    calls = []
++    monkeypatch.setattr(
++        swap_blocks_triton.ops,
++        "swap_blocks_batch",
++        lambda *args, **kwargs: calls.append(args[0].numel()),
++    )
++    addrs = torch.zeros(48, dtype=torch.int64)
++
++    swap_blocks_batch(addrs, addrs, addrs, bytes_per_chunk=8192, min_n=64)
++
++    assert calls == [48]
+diff --git a/vllm/v1/kv_offload/cpu/gpu_worker.py b/vllm/v1/kv_offload/cpu/gpu_worker.py
+--- a/vllm/v1/kv_offload/cpu/gpu_worker.py
++++ b/vllm/v1/kv_offload/cpu/gpu_worker.py
+@@ -29,6 +29,7 @@
+     TransferResult,
+ )
+ from vllm.v1.kv_offload.cpu.host_register import host_register, host_unregister
++from vllm.v1.kv_offload.cpu.load_path_autotune import autotune_load_min_n
+ from vllm.v1.kv_offload.cpu.shared_offload_region import SharedOffloadRegion
+ from vllm.v1.kv_offload.cpu.swap_blocks_triton import (
+     THRESHOLD_BYTES,
+@@ -53,8 +54,14 @@ def _select_swap_blocks_fn(
+     layer_refs_per_group: list[list[CanonicalKVCacheRef]],
+     gpu_to_cpu: bool,
+     host_memory_is_pinned: bool = True,
++    autotune: Callable[[list[int], int], int | None] | None = None,
+ ):
+-    """Resolve the swap_blocks function for a handler at init time."""
++    """Resolve the swap_blocks function for a handler at init time.
++
++    `autotune`, given the handler's copy sizes and the kernel chunk, returns
++    the batch size from which Triton is used (None: DMA only). It replaces
++    the tuned constants and is only called where Triton can serve the handler.
++    """
+     # GPU->CPU is bandwidth-bound; the dedicated copy engine beats Triton.
+     # The Triton kernel dereferences CPU pointers on the GPU, which is only
+     # valid for pinned host memory.
+@@ -67,15 +74,19 @@ def _select_swap_blocks_fn(
+     if not HAS_TRITON or current_platform.is_xpu() or current_platform.is_rocm():
+         return ops.swap_blocks_batch
+     page_sizes = [r.page_size_bytes for g in layer_refs_per_group for r in g]
+-    # Triton wins only on small, 8-byte-aligned payloads.
+-    if (
+-        not page_sizes
+-        or max(page_sizes) >= THRESHOLD_BYTES
+-        or any(s % 8 for s in page_sizes)
+-    ):
++    # The Triton kernel copies whole 8-byte words per descriptor.
++    if not page_sizes or any(s % 8 for s in page_sizes):
+         return ops.swap_blocks_batch
+     chunk = min(triton.next_power_of_2(max(page_sizes)), 8192)
+-    return functools.partial(swap_blocks_batch, bytes_per_chunk=chunk)
++    if autotune is None:
++        # Triton wins only on small payloads.
++        if max(page_sizes) >= THRESHOLD_BYTES:
++            return ops.swap_blocks_batch
++        return functools.partial(swap_blocks_batch, bytes_per_chunk=chunk)
++    min_n = autotune(sorted(set(page_sizes)), chunk)
++    if min_n is None:
++        return ops.swap_blocks_batch
++    return functools.partial(swap_blocks_batch, bytes_per_chunk=chunk, min_n=min_n)
+ 
+ 
+ @dataclass(slots=True)
+@@ -326,6 +337,7 @@ def __init__(
+         gpu_to_cpu: bool,
+         canonical_layout: bool = False,
+         host_memory_is_pinned: bool = True,
++        swap_blocks_fn: Callable[..., None] | None = None,
+     ):
+         """Initialize a SingleDirectionOffloadingHandler.
+ 
+@@ -339,6 +351,8 @@ def __init__(
+                 described by the refs' mappings.
+             host_memory_is_pinned: whether the CPU tensors are pinned, so GPU
+                 kernels may dereference them directly.
++            swap_blocks_fn: the swap_blocks function to use instead of
++                resolving one from the refs.
+ 
+         """
+         assert len(cpu_tensors) > 0
+@@ -351,7 +365,7 @@ def __init__(
+         self.cpu_tensors = cpu_tensors
+         self.gpu_to_cpu: bool = gpu_to_cpu
+         self.layer_refs_per_group = layer_refs_per_group
+-        self._swap_blocks_batch = _select_swap_blocks_fn(
++        self._swap_blocks_batch = swap_blocks_fn or _select_swap_blocks_fn(
+             layer_refs_per_group, gpu_to_cpu, host_memory_is_pinned
+         )
+         self.blocks_per_chunk = blocks_per_chunk
+@@ -828,10 +842,22 @@ def __init__(
+         defer_host_setup: bool = False,
+         prefault_shard: tuple[int, int] | None = None,
+         pin_pace: float = 2.0,
++        enable_load_path_autotune: bool = False,
++        run_autotune: Callable[[Callable[[], int | None]], int | None] | None = None,
+     ):
+         """defer_host_setup leaves pre-faulting and pinning mmap_region to
+         start_deferred_setup(); prefault_shard is then the share this worker
+-        pre-faults first, and pin_pace paces its pinning (see pin_mmap_region)."""
++        pre-faults first, and pin_pace paces its pinning (see pin_mmap_region).
++
++        enable_load_path_autotune measures the DMA/Triton load cutoff on this
++        GPU instead of using the tuned constants. It reads the pinned host
++        region, so it cannot be combined with defer_host_setup or
++        canonical_layout. run_autotune runs the measurement on one worker and
++        returns its result on every worker, so ranks sharing a PCIe link don't
++        measure at the same time; None measures on this worker."""
++        assert not enable_load_path_autotune or not (
++            defer_host_setup or canonical_layout
++        )
+         assert not canonical_layout or mmap_region is not None
+         # The caller owns mmap_region until this constructor returns. After a
+         # successful construction, the worker is the sole owner and releases
+@@ -902,9 +928,34 @@ def __init__(
+             host_memory_is_pinned=host_memory_is_pinned,
+         )
+         self._store_handler = make_handler(gpu_to_cpu=True)
+-        self._load_handler = make_handler(gpu_to_cpu=False)
++
++        load_fn = None
++        if enable_load_path_autotune:
++
++            def autotune(copy_sizes: list[int], bytes_per_chunk: int) -> int | None:
++                def measure() -> int | None:
++                    return autotune_load_min_n(
++                        copy_sizes,
++                        bytes_per_chunk,
++                        max(cpu_tensors, key=torch.Tensor.numel),
++                        kv_caches.tensors[0].tensor.device,
++                    )
++
++                return run_autotune(measure) if run_autotune else measure()
++
++            # Resolved once, so both load handlers share one measurement.
++            load_fn = _select_swap_blocks_fn(
++                kv_caches.group_data_refs,
++                gpu_to_cpu=False,
++                host_memory_is_pinned=host_memory_is_pinned,
++                autotune=autotune,
++            )
++
++        self._load_handler = make_handler(gpu_to_cpu=False, swap_blocks_fn=load_fn)
+         # Own stream, so expedited loads do not queue behind regular loads.
+-        self._expedited_load_handler = make_handler(gpu_to_cpu=False)
++        self._expedited_load_handler = make_handler(
++            gpu_to_cpu=False, swap_blocks_fn=load_fn
++        )
+ 
+     def start_deferred_setup(self) -> None:
+         if self._defer_host_setup and self._setup_thread is None:
+diff --git a/vllm/v1/kv_offload/cpu/load_path_autotune.py b/vllm/v1/kv_offload/cpu/load_path_autotune.py
+--- /dev/null
++++ b/vllm/v1/kv_offload/cpu/load_path_autotune.py
+@@ -0,0 +1,228 @@
++# SPDX-License-Identifier: Apache-2.0
++# SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++"""Init-time autotuning of the DMA/Triton cutoff for CPU->GPU KV loads."""
++
++import statistics
++import time
++from collections.abc import Sequence
++
++import torch
++
++from vllm import _custom_ops as ops
++from vllm.logger import init_logger
++from vllm.v1.kv_offload.cpu.swap_blocks_triton import (
++    MIN_N,
++    THRESHOLD_BYTES,
++    swap_blocks_batch,
++)
++
++logger = init_logger(__name__)
++
++# Batch sizes timed on both paths; the cutoff is one of them.
++_BATCH_SIZES = (16, 32, 64, 128, 256)
++
++
++class LoadPathAutotuneError(RuntimeError):
++    """Autotuning left copies in flight that could not be waited for."""
++
++
++def autotune_load_min_n(
++    copy_sizes: Sequence[int],
++    bytes_per_chunk: int,
++    host: torch.Tensor,
++    device: torch.device,
++) -> int | None:
++    """Batch size from which a load handler uses Triton (None: DMA only).
++
++    Times `cuMemcpyBatchAsync` against the Triton kernel on `device` for each
++    of the handler's `copy_sizes`, reading from `host`, the pinned CPU tensor
++    real loads read. A copy size that can't be measured keeps the tuned
++    default.
++
++    A transfer sends all of a handler's copy sizes in one call, so the
++    per-size cutoffs are reduced to one: the largest, or DMA for everything
++    if any size never wins on Triton.
++    """
++    min_n_by_size = {
++        size: _autotune_copy_size(size, bytes_per_chunk, host, device)
++        for size in copy_sizes
++    }
++    min_ns = list(min_n_by_size.values())
++    reduced = None if None in min_ns else max(m for m in min_ns if m is not None)
++    if len(set(min_ns)) > 1:
++        logger.info(
++            "KV offload load handler mixes copy sizes (%s); using %s for all",
++            ", ".join(
++                f"{size} B: {_describe(min_n)}" for size, min_n in min_n_by_size.items()
++            ),
++            _describe(reduced),
++        )
++    return reduced
++
++
++def _describe(min_n: int | None) -> str:
++    return "DMA only" if min_n is None else f"Triton from N={min_n}"
++
++
++def _autotune_copy_size(
++    copy_size: int,
++    bytes_per_chunk: int,
++    host: torch.Tensor,
++    device: torch.device,
++) -> int | None:
++    default = MIN_N if copy_size < THRESHOLD_BYTES else None
++    t0 = time.perf_counter()
++    try:
++        ratios = _measure_copy_size(
++            copy_size, bytes_per_chunk, host, device, _BATCH_SIZES
++        )
++    except LoadPathAutotuneError:
++        raise
++    except Exception:
++        logger.warning(
++            "KV offload load path autotuning failed for %d-byte copies, "
++            "keeping the default (%s)",
++            copy_size,
++            _describe(default),
++            exc_info=True,
++        )
++        return default
++    if ratios is None:
++        logger.info(
++            "KV offload load path not autotuned for %d-byte copies (the copy "
++            "size, the CPU region or free GPU memory is out of range), "
++            "keeping the default (%s)",
++            copy_size,
++            _describe(default),
++        )
++        return default
++    min_n = _pick_min_n(_BATCH_SIZES, ratios, default)
++    logger.info(
++        "KV offload load path autotuned for %d-byte copies in %.1f ms: %s "
++        "(default: %s); Triton/DMA time at N=%s: %s",
++        copy_size,
++        (time.perf_counter() - t0) * 1e3,
++        _describe(min_n),
++        _describe(default),
++        "/".join(map(str, _BATCH_SIZES)),
++        " ".join(f"{r:.2f}" for r in ratios),
++    )
++    return min_n
++
++
++def _pick_min_n(
++    batch_sizes: Sequence[int],
++    ratios: Sequence[float],
++    default: int | None,
++) -> int | None:
++    """Smallest batch size from which Triton is used at every larger one, or
++    None if it is not used at the largest.
++
++    `ratios` are Triton time / DMA time per batch size. Where the two paths
++    are within the margin of each other, the default (Triton from `default`,
++    never if None) decides, so noise around parity does not move the result.
++    """
++    # How much faster a path must be at a batch size to override the default.
++    margin = 0.05
++    min_n = None
++    for n, ratio in reversed(list(zip(batch_sizes, ratios))):
++        if ratio < 1 - margin:
++            use_triton = True
++        elif ratio > 1 + margin:
++            use_triton = False
++        else:
++            use_triton = default is not None and n >= default
++        if not use_triton:
++            break
++        min_n = n
++    return min_n
++
++
++def _measure_copy_size(
++    copy_size: int,
++    bytes_per_chunk: int,
++    host: torch.Tensor,
++    device: torch.device,
++    batch_sizes: Sequence[int],
++) -> list[float] | None:
++    """Median Triton/DMA time ratio of `copy_size`-byte loads at each of
++    `batch_sizes`, or None if this copy size can't be measured.
++
++    `host` holds one CPU chunk per row. With the shared offload region it is
++    a strided view, so the copies read row starts rather than assuming
++    contiguous memory. The destination is a scratch GPU buffer, so no KV
++    block is written.
++    """
++    # Passes over batch_sizes, so each one is sampled at separate moments.
++    rounds = 3
++    # DMA/Triton pairs timed per batch size and pass.
++    reps = 5
++    # Largest scratch destination; bigger copy sizes are not measured.
++    max_scratch_bytes = 16 * 1024 * 1024
++
++    n_max = max(batch_sizes)
++    scratch_bytes = n_max * copy_size
++    # Copies read every other row so neighbours are not contiguous.
++    if (
++        scratch_bytes > max_scratch_bytes
++        or host.dim() != 2
++        or host.stride(1) != 1
++        or host.size(1) * host.element_size() < copy_size
++        or host.size(0) < 2 * n_max
++    ):
++        return None
++    try:
++        scratch = torch.empty(scratch_bytes, dtype=torch.int8, device=device)
++    except torch.OutOfMemoryError:
++        return None
++
++    idx = torch.arange(n_max, dtype=torch.int64)
++    row_bytes = host.stride(0) * host.element_size()
++    src = (host.data_ptr() + 2 * row_bytes * idx).pin_memory()
++    dst = (scratch.data_ptr() + copy_size * idx).pin_memory()
++    sizes = torch.full((n_max,), copy_size, dtype=torch.int64).pin_memory()
++
++    def run_ms(fn, n: int) -> float:
++        torch.accelerator.synchronize(device)
++        t0 = time.perf_counter()
++        fn(src[:n], dst[:n], sizes[:n])
++        torch.accelerator.synchronize(device)
++        return (time.perf_counter() - t0) * 1e3
++
++    def dma(s, d, z):
++        ops.swap_blocks_batch(s, d, z, is_src_access_order_any=True)
++
++    def tri(s, d, z):
++        # min_n=0 so the wrapper never falls back to DMA while we time it.
++        swap_blocks_batch(s, d, z, bytes_per_chunk=bytes_per_chunk, min_n=0)
++
++    ratios: list[list[float]] = [[] for _ in batch_sizes]
++    try:
++        # Real loads run on a dedicated stream (see transfer_async). On the
++        # legacy default stream ops.swap_blocks_batch can't use
++        # cuMemcpyBatchAsync and issues one cudaMemcpyAsync per copy, so time
++        # both paths on one as well.
++        with torch.cuda.stream(torch.cuda.Stream(device=device)):
++            for round_idx in range(rounds):
++                for i, n in enumerate(batch_sizes):
++                    if round_idx == 0:
++                        # Warm-up, which also compiles the Triton kernel.
++                        run_ms(dma, n)
++                        run_ms(tri, n)
++                    for _ in range(reps):
++                        # Back to back, so a slow spell hits both paths alike.
++                        dma_ms = run_ms(dma, n)
++                        ratios[i].append(run_ms(tri, n) / dma_ms)
++    except Exception as measure_error:
++        # A path that raised may have submitted some of its copies first.
++        # They still write into scratch and read the descriptor tensors, so
++        # wait for them before this frame releases those buffers.
++        try:
++            torch.accelerator.synchronize(device)
++        except Exception as drain_error:
++            raise LoadPathAutotuneError(
++                "Could not wait for the copies submitted while autotuning the "
++                "KV offload load path"
++            ) from drain_error
++        raise measure_error
++    return [statistics.median(r) for r in ratios]
+diff --git a/vllm/v1/kv_offload/cpu/spec.py b/vllm/v1/kv_offload/cpu/spec.py
+--- a/vllm/v1/kv_offload/cpu/spec.py
++++ b/vllm/v1/kv_offload/cpu/spec.py
+@@ -1,6 +1,7 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
+-from typing import Any
++from collections.abc import Callable
++from typing import TYPE_CHECKING, Any, TypeVar
+ 
+ from typing_extensions import override
+ 
+@@ -27,26 +28,41 @@
+     SharedOffloadRegion,
+ )
+ 
++if TYPE_CHECKING:
++    from vllm.distributed.parallel_state import GroupCoordinator
++
+ logger = init_logger(__name__)
+ 
+ _CHUNK_AGE_BUCKETS = (1, 5, 15, 30, 60, 120, 300, 600, 1800, 3600, 14400, 86400)
+ 
++T = TypeVar("T")
+ 
+-def _all_workers_barrier() -> None:
+-    """Block until every worker rank has reached this point (gloo cpu group).
+ 
+-    A superset of the node-local mmap openers suffices: once the barrier
+-    releases, every worker sharing the region file has mapped it."""
++def _all_workers_group() -> "GroupCoordinator":
+     from vllm.distributed.parallel_state import (
+         get_inner_dp_world_group,
+         get_world_group,
+     )
+ 
+     try:
+-        group = get_inner_dp_world_group()
++        return get_inner_dp_world_group()
+     except AssertionError:
+-        group = get_world_group()
+-    group.barrier()
++        return get_world_group()
++
++
++def _all_workers_barrier() -> None:
++    """Block until every worker rank has reached this point (gloo cpu group).
++
++    A superset of the node-local mmap openers suffices: once the barrier
++    releases, every worker sharing the region file has mapped it."""
++    _all_workers_group().barrier()
++
++
++def run_on_rank0(fn: Callable[[], T]) -> T:
++    """Run `fn` on rank 0 while the other workers wait, and return its
++    result on every worker."""
++    group = _all_workers_group()
++    return group.broadcast_object(fn() if group.rank_in_group == 0 else None)
+ 
+ 
+ class CPUOffloadingSpec(OffloadingSpec):
+@@ -145,6 +161,19 @@ def __init__(self, config: OffloadingConfig):
+         if not 0 <= self.async_init_pin_pace < float("inf"):
+             raise ValueError("async_init_pin_pace must be a finite number >= 0")
+ 
++        # Measure the DMA/Triton load cutoff on this GPU at worker init.
++        self.enable_load_path_autotune = bool(
++            self.extra_config.get("enable_load_path_autotune", False)
++        )
++        if self.enable_load_path_autotune and self.async_init:
++            # Autotuning reads the pinned region, which async_init pins only
++            # after the engine has started serving.
++            logger.warning(
++                "enable_load_path_autotune is not supported with async_init "
++                "yet; keeping the default load path cutoff"
++            )
++            self.enable_load_path_autotune = False
++
+         cpu_bytes_to_use = self.extra_config.get("cpu_bytes_to_use")
+         if not cpu_bytes_to_use:
+             raise Exception(
+@@ -306,6 +335,8 @@ def create_worker(self, kv_caches: CanonicalKVCaches) -> CPUOffloadingWorker:
+                 defer_host_setup=self.async_init,
+                 prefault_shard=prefault_shard,
+                 pin_pace=self.async_init_pin_pace,
++                enable_load_path_autotune=self.enable_load_path_autotune,
++                run_autotune=run_on_rank0,
+             )
+         except Exception:
+             if mmap_region is not None:
+diff --git a/vllm/v1/kv_offload/cpu/swap_blocks_triton.py b/vllm/v1/kv_offload/cpu/swap_blocks_triton.py
+--- a/vllm/v1/kv_offload/cpu/swap_blocks_triton.py
++++ b/vllm/v1/kv_offload/cpu/swap_blocks_triton.py
+@@ -53,11 +53,12 @@ def swap_blocks_batch(
+     is_src_access_order_any: bool = False,
+     *,
+     bytes_per_chunk: int,
++    min_n: int = MIN_N,
+ ) -> None:
+     """Triton implementation of `swap_blocks_batch` for small CPU->GPU batches."""
+     n = src_addrs.numel()
+     # Too few descriptors to amortize Triton's launch cost.
+-    if n < MIN_N:
++    if n < min_n:
+         ops.swap_blocks_batch(
+             src_addrs,
+             dst_addrs,
+diff --git a/vllm/v1/kv_offload/tiering/spec.py b/vllm/v1/kv_offload/tiering/spec.py
+--- a/vllm/v1/kv_offload/tiering/spec.py
++++ b/vllm/v1/kv_offload/tiering/spec.py
+@@ -71,7 +71,7 @@
+     REGION_SEGMENTS,
+     SharedOffloadRegion,
+ )
+-from vllm.v1.kv_offload.cpu.spec import CPUOffloadingSpec
++from vllm.v1.kv_offload.cpu.spec import CPUOffloadingSpec, run_on_rank0
+ from vllm.v1.kv_offload.tiering.base import (
+     TIER_LABEL,
+     SecondaryTierManager,
+@@ -342,6 +342,13 @@ def __init__(self, config: OffloadingConfig):
+                 "setting the CPU tier up now"
+             )
+             self.async_init = False
++        if self.enable_load_path_autotune and self.config.canonical_layout:
++            # Canonical loads copy per fragment, which is not what is measured.
++            logger.warning(
++                "enable_load_path_autotune is not supported with "
++                "canonical_layout yet; keeping the default load path cutoff"
++            )
++            self.enable_load_path_autotune = False
+ 
+         # Parse secondary tier configurations
+         self.secondary_tier_configs = self.extra_config.get("secondary_tiers", [])
+@@ -586,6 +593,8 @@ def create_worker(self, kv_caches: CanonicalKVCaches) -> CPUOffloadingWorker:
+                 num_cpu_chunks=self.num_chunks,
+                 mmap_region=worker_mmap,
+                 canonical_layout=self.config.canonical_layout,
++                enable_load_path_autotune=self.enable_load_path_autotune,
++                run_autotune=run_on_rank0,
+             )
+         except Exception:
+             worker_mmap.cleanup()

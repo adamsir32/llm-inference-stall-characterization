@@ -1,0 +1,55 @@
+"""Relate an evicted immutable prefix hash to a later external lookup. Count each lookup event separately."""
+from collections import OrderedDict, Counter
+import time
+import kvhooks as k
+
+def install(installers):
+    evicted=OrderedDict()
+    pending={}
+    identities={}
+    def wrap(name,attach):
+        previous=installers.get(name)
+        def apply(mod):
+            if previous:previous(mod)
+            attach(mod)
+        installers[name]=apply
+    def pages(mod):
+        def alloc(fn,self,req,*a,**kw):
+            k.local.alloc_rid=req.request_id
+            try:return fn(self,req,*a,**kw)
+            finally:k.local.alloc_rid=None
+        k.around(mod.KVCacheManager,"allocate_slots",alloc)
+    def pool(mod):
+        def evict(fn,self,block):
+            h=block.block_hash
+            ret=fn(self,block)
+            if ret and h:
+                key=bytes(h[:-4])
+                owner=getattr(k.local,"alloc_rid",None)
+                evicted[key]=(time.monotonic_ns(),owner,bool(pending.get(owner)),getattr(k.local,"remote_pages",0))
+                evicted.move_to_end(key)
+                if len(evicted)>262144:evicted.popitem(last=False)
+            return ret
+        k.around(mod.BlockPool,"_maybe_evict_cached_block",evict)
+    def conn(mod):
+        def lookup(fn,self,req,num_computed_tokens,*a,**kw):
+            value=fn(self,req,num_computed_tokens,*a,**kw)
+            ext,async_=value;pending[req.request_id]=bool(async_ and ext)
+            if ext and ext>0:
+                keys=req.block_hashes[num_computed_tokens//16:(num_computed_tokens+ext)//16]
+                matched=[evicted[h] for h in keys if h in evicted]
+                byowner=Counter((rid,remote,held>0) for _,rid,remote,held in matched)
+                k.emit("revisit",rid=req.request_id,remote_tokens=ext,checked=len(keys),matched=len(matched),
+                       source=[[r,rm,held,n] for (r,rm,held),n in byowner.items()])
+            return value
+        k.around(mod.OffloadingConnectorScheduler,"get_num_new_matched_tokens",lookup)
+    def scheduler(mod):
+        def add(fn,self,req):
+            ids=[identities.setdefault(h,len(identities)) for h in req.block_hashes]
+            k.emit("prompt_pages",rid=req.request_id,ids=ids)
+            return fn(self,req)
+        k.around(mod.Scheduler,"add_request",add)
+    wrap("vllm.v1.core.kv_cache_manager",pages)
+    wrap("vllm.v1.core.block_pool",pool)
+    wrap("vllm.distributed.kv_transfer.kv_connector.v1.offloading.scheduler",conn)
+    wrap("vllm.v1.core.sched.scheduler",scheduler)

@@ -1,0 +1,229 @@
+"""Analyses use same-host monotonic timestamps. Missing counters and unobserved stages remain empty."""
+import bisect
+from collections import Counter,defaultdict
+import csv
+import gzip
+import json
+from pathlib import Path
+import re
+import statistics as st
+
+root=Path(__file__).resolve().parents[1];raw=root/"raw/unpacked";tables=root/"tables";tables.mkdir(exist_ok=True)
+def jsonl(p):
+    if p.exists():
+        with p.open(encoding="utf8") as f:
+            for line in f:yield json.loads(line)
+def get(p):return json.loads(p.read_text(encoding="utf8"))
+def pct(values,q):
+    v=sorted(x for x in values if x is not None)
+    if not v:return None
+    t=(len(v)-1)*q;i=int(t);return v[i]+(v[min(i+1,len(v)-1)]-v[i])*(t-i)
+def union(spans):
+    result=[]
+    for a,b in sorted((a,b) for a,b in spans if a is not None and b is not None and b>a):
+        if result and a<=result[-1][1]:result[-1]=(result[-1][0],max(b,result[-1][1]))
+        else:result.append((a,b))
+    return result
+def measure(spans):return sum(b-a for a,b in union(spans))
+def clip(A,B):
+    a=union(A);b=union(B);i=j=0;out=[]
+    while i<len(a) and j<len(b):
+        lo=max(a[i][0],b[j][0]);hi=min(a[i][1],b[j][1])
+        if hi>lo:out.append((lo,hi))
+        if a[i][1]<=b[j][1]:i+=1
+        else:j+=1
+    return out
+def save(name,rows):
+    if not rows:return
+    keys=list(dict.fromkeys(k for row in rows for k in row))
+    op=gzip.open if name.endswith(".gz") else open
+    with op(tables/name,"wt",encoding="utf8",newline="") as f:
+        w=csv.DictWriter(f,fieldnames=keys);w.writeheader();w.writerows(rows)
+def rid(v):return re.sub(r"-[0-9a-f]{8}$","",re.sub(r"^(?:chatcmpl-|cmpl-)","",v))
+def metric(d,key):
+    vals=[v for k,v in d.items() if k.split("{")[0]=="vllm:"+key]
+    return sum(vals) if vals else None
+def delta(a,b,key):
+    x=metric(a,key);y=metric(b,key)
+    if y is None:return None
+    return y-(x if x is not None else 0)
+def uspan(p):
+    spans=list(jsonl(p));sess=next((e for e in spans if e["kind"]=="session"),None)
+    return sess,[(e["start_ns"],e["end_ns"]) for e in spans if e["kind"]=="tool" and e.get("end_ns")]
+
+def analyze(folder):
+    cfg=get(folder/"config.json");agentwaves=[];sessionrows=[];requestrows=[];jobrows=[];timelines=[];pressrows=[];oracles=[];frags=[];revisits=[]
+    base=dict(run=folder.name,rep=cfg["rep"],mode=cfg["mode"],gpu=cfg["gpu"],cpu=cfg["cpu"],observer=int(cfg["observe"]))
+    runtime=get(folder/"runtime.json") if (folder/"runtime.json").exists() else {}
+    base["effective_gpu_GiB"]=runtime["kv_tokens"]/8192 if runtime.get("kv_tokens") else (cfg["gpu"] if cfg["mode"]!="auto" else None)
+    reqs=list(jsonl(folder/"requests.jsonl"))
+    events=[]
+    for p in folder.glob("engine-*.jsonl"):events.extend(jsonl(p))
+    events.sort(key=lambda e:e["t"])
+    byrid=defaultdict(list);jobs=defaultdict(list);owners={};batches=defaultdict(list);pressure=[]
+    for e in events:
+        k=e["kind"]
+        if "rid" in e:byrid[rid(e["rid"])].append(e)
+        if "job" in e:jobs[e["job"]].append(e)
+        if k=="load_job":owners[e["job"]]=rid(e["rid"])
+        if k=="batch":
+            for r in e["tokens"]:batches[rid(r)].append(e["end"])
+        if k=="pressure":pressure.append(e)
+    jr=[]
+    for jid,ee in jobs.items():
+        submits=[e for e in ee if e["kind"]=="submit"];trans=next((e for e in ee if e["kind"]=="transfer"),None)
+        if not trans:continue
+        total=sum(int(n)*count for e in submits for n,count in e["sizes"].items())
+        polled=next((e for e in ee if e["kind"]=="event_polled"),{})
+        r=owners.get(jid,"");rr=byrid[r]
+        start=min((e["start"] for e in submits),default=trans["start"])
+        notice=next((e["t"] for e in rr if e["kind"]=="scheduler_notice" and e["t"]>=start),None)
+        worker=next((e["t"] for e in rr if e["kind"]=="worker_notice" and e["t"]>=start),None)
+        admission=next((t for t in batches[r] if t>=(notice or start)),None)
+        probe=next((e for e in ee if e["kind"]=="early_ready"),{})
+        row=dict(job=jid,rid=r,h2d=int(trans["h2d"]),start=start,submitted=max((e["end"] for e in submits),default=None),polled=polled.get("t"),
+                 worker=worker,notice=notice,admission=admission,bytes=total,polled_bytes=polled.get("byte_count"),device_ms=(polled["device_s"]*1000 if polled.get("device_s") is not None else None),
+                 fragments=sum(sum(e["sizes"].values()) for e in submits),submit_thread_us=sum(e["thread_ns"] for e in submits)/1000,
+                 early_lo=probe.get("lo"),early_hi=probe.get("hi"),sync=next((e["sync"] for e in ee if e["kind"]=="load_job"),None))
+        jr.append(row)
+        for e in submits:
+            for n,count in e["sizes"].items():frags.append(dict(**base,job=jid,bytes_per_entry=n,entries=count,h2d=row["h2d"]))
+    for wave in sorted(folder.glob("wave-*")):
+        if not (wave/"after.json").exists():continue
+        match=re.fullmatch(r"wave-(\d+)-(-?\d+)-(\d+)-(\d+)",wave.name)
+        B,N,gap,wait=map(int,match.groups());key={**base,"B":B,"N":N,"gap":gap,"wait":wait}
+        if N in (-2,-3):continue
+        sessions={};calls=[];tools={}
+        if N==-1:
+            for p in wave.glob("source-*.json"):
+                z=get(p);name=z["session"];sessions[name]=(z["start"],z["end"],z.get("exact",False))
+                tools[name]=[(t["start"],t["end"]) for t in z["tools"]]
+                for q in z["requests"]:
+                    calls.append(dict(session=name,rid=q["rid"],start=q["arr"],end=q["end"],chunks=q["chunks"],usage=q["usage"],output_sha=q["output_sha"],prompt_sha=q["input_sha"],status=200))
+        else:
+            for dest in wave.iterdir():
+                if not dest.is_dir():continue
+                p=next((p for p in dest.rglob("events.jsonl") if "repo" not in p.parts),None)
+                if not p:continue
+                e,t=uspan(p)
+                if e:sessions[dest.name]=(e["start_ns"],e["end_ns"],e.get("success"))
+                tools[dest.name]=t
+            for q in reqs:
+                name=q.get("session")
+                if name in sessions and sessions[name][0]<=q["start"]<=sessions[name][1] and q.get("path","").endswith("completions"):calls.append(q)
+        if not sessions:continue
+        t0=min(r[0] for r in sessions.values());t1=max(r[1] for r in sessions.values())
+        work=[j for j in jr if t0<=j["start"]<t1]
+        real_rids={q["rid"] for q in calls};by_job=defaultdict(list)
+        for j in work:by_job[j["rid"]].append(j)
+        good=[j for j in work if j["h2d"] and j["rid"] in real_rids]
+        d2h=[j for j in work if not j["h2d"]]
+        pressure_w=[e for e in pressure if t0<=e["t"]<t1]
+        running=[e["running"] for e in pressure_w];phys=[e["physical"] for e in pressure_w]
+        max_pages=max((sum(e["remote"].values()) for e in pressure_w),default=None)
+        occupied_ns=sum(sum(e["remote"].values())*(f["t"]-e["t"]) for e,f in zip(pressure_w,pressure_w[1:]))
+        allocated={}
+        for engine_rid in {r for e in pressure_w for r in e["remote"]}:
+            allocated[engine_rid]=[(e["t"],e["n"]) for e in byrid[rid(engine_rid)] if e["kind"]=="alloc_physical"]
+        checkouts=any(e["kind"]=="alloc_physical" for e in events)
+        def new_pages(event):
+            pages=0
+            for r,count in event["remote"].items():
+                alloc=allocated[r];i=bisect.bisect_right(alloc,(event["t"],float("inf")))-1
+                if i>=0:pages+=min(count,alloc[i][1])
+            return pages
+        page_samples=[new_pages(e) for e in pressure_w]
+        new_ns=sum(n*(f["t"]-e["t"]) for n,e,f in zip(page_samples,pressure_w,pressure_w[1:]))
+        for e,new in zip(pressure_w,page_samples):
+            if e["remote"] or e["preempted"] or (N==32768 and cfg["rep"]==0 and cfg["mode"]=="native"):
+                pressrows.append(dict(**key,t=e["t"],running=e["running"],queued_main=e["queued"],waiting_all=sum(v for k,v in e.get("states",{}).items() if k.startswith("WAITING")) if "states" in e else None,physical=e["physical"],remote=len(e["remote"]),referenced_pages=sum(e["remote"].values()),new_pages=new if checkouts else None,free=e["free"],preempt=len(e["preempted"])))
+        recover=[];waiting=[];transfers=[];flags=set()
+        for j in work:
+            if j["polled"]:transfers.append((j["start"],j["polled"]))
+            if j in good and j["admission"]:waiting.append((j["start"],j["admission"]))
+            jobrows.append(dict(**key,**j))
+        session_records=[];candidate_ids=set();real_requests=[]
+        for name,(a,b,ok) in sessions.items():
+            sequence=sorted((q for q in calls if q["session"]==name),key=lambda q:q["start"])
+            starts=[q["start"] for q in sequence]
+            for _,end in tools[name]:
+                idx=bisect.bisect_left(starts,end)
+                if idx<len(sequence):candidate_ids.add(sequence[idx]["rid"])
+            covered=0;own=[];bodytimes=[]
+            for q in sequence:
+                r=q["rid"];events_r=byrid[r];lookup=[e for e in events_r if e["kind"]=="lookup" and e.get("external_tokens") is not None]
+                gpu=[e for e in events_r if e["kind"]=="gpu_hit"]
+                # Only the first completed lookup on initial admission contributes to token accounting.
+                source=lookup[0] if lookup else None
+                prm=(q.get("usage") or {}).get("prompt_tokens") or next((e["prompt"] for e in events_r if e["kind"]=="engine_arrival"),None)
+                local=source["local_tokens"] if source else (gpu[0]["tokens"] if gpu else None)
+                ext=source["external_tokens"] if source else (0 if gpu and cfg["mode"]=="gpu" else None)
+                fresh=max(0,prm-local-ext) if None not in (prm,local,ext) else None
+                pubs=q.get("chunks",[]);ttft=(pubs[0][0]-q["start"])/1e6 if pubs else None
+                itl=[(j[0]-i[0])/1e6 for i,j in zip(pubs,pubs[1:]) if j[1]==1]
+                own_j=by_job[r];own+= [(j["start"],j["admission"]) for j in own_j if j["admission"]]
+                record=dict(**key,session=name,rid=r,arr=q["start"],end=q["end"],status=q.get("status"),prompt=prm,local=local,external=ext,fresh=fresh,
+                            loaded=sum(j["bytes"] for j in own_j),jobs=len(own_j),ttft=ttft,itl_p95=pct(itl,.95),itl_samples=len(itl),
+                            output_sha=q.get("output_sha"),input_sha=q.get("prompt_sha"),candidate=int(r in candidate_ids),return_observed=int(bool(lookup or gpu)))
+                real_requests.append(record);requestrows.append(record);bodytimes.append((q["start"],q["end"]))
+                if N==32768 and cfg["rep"]==0 and cfg["mode"]=="native" and cfg["observe"]:
+                    timelines.append(dict(**key,session=name,kind="model",start=q["start"]-t0,end=q["end"]-t0))
+            exposed=measure(clip(bodytimes,transfers+waiting))
+            own_ns=measure(clip(bodytimes,own))
+            s=dict(**key,session=name,TCT_ms=(b-a)/1e6,success=ok,requests=len(sequence),tool_ms=measure(tools[name])/1e6,
+                   own_restore_union_ms=own_ns/1e6,transfer_window_upper_ms=exposed/1e6)
+            sessionrows.append(s);session_records.append(s)
+            if N==32768 and cfg["rep"]==0 and cfg["mode"]=="native" and cfg["observe"]:
+                for kind,sp in (("tool",tools[name]),("restore",own)):
+                    timelines.extend(dict(**key,session=name,kind=kind,start=x-t0,end=y-t0) for x,y in sp)
+        for e in events:
+            if e["kind"]=="revisit" and t0<=e["t"]<=t1:
+                revisits.append(dict(**key,rid=rid(e["rid"]),tested=e["checked"],matched=e["matched"],evicted_by_async=sum(row[3] for row in e["source"] if row[1]),evicted_with_remote=sum(row[3] for row in e["source"] if row[2])))
+        starts=sorted(j["start"] for j in good)
+        gaps=[(b-a)/1e6 for a,b in zip(starts,starts[1:])]
+        before=get(wave/"before.json");after=get(wave/"after.json")
+        h=delta(before,after,"kv_offload_load_bytes_total");d=delta(before,after,"kv_offload_store_bytes_total")
+        active_span=(t1-t0)/1e9
+        own_h=sum(j["bytes"] for j in good);tt=[r["ttft"] for r in real_requests if r["ttft"] is not None]
+        queried=[r for r in real_requests if r["fresh"] is not None];den=sum(r["prompt"] for r in queried)
+        own_ids={j["rid"] for j in good}
+        batch_e=[e for e in events if e["kind"]=="batch" and t0<=e["t"]<t1]
+        row=dict(**key,sessions=len(sessions),calls=len(calls),valid_calls=sum(q.get("status")==200 for q in calls),wall_s=active_span,
+                 passed=sum(r[2] is True for r in sessions.values()),tct_p50_ms=pct([r["TCT_ms"] for r in session_records],.5),
+                 tct_p95_ms=pct([r["TCT_ms"] for r in session_records],.95),ttft_n=len(tt),ttft_p95_ms=pct(tt,.95),actual_prompt_p50=pct([r["prompt"] for r in real_requests],.5),
+                 load_GiB=h/2**30 if h is not None else None,store_GiB=d/2**30 if d is not None else None,load_counter_before=metric(before,"kv_offload_load_bytes_total") is not None,
+                 preemptions=delta(before,after,"num_preemptions_total"),own_jobs=len(good) if events else None,own_GiB=own_h/2**30 if events else None,
+                 matched_requests=len(own_ids) if events else None,observed_candidates=sum(r["candidate"] and r["return_observed"] for r in real_requests),
+                 restored_candidates=len(candidate_ids & own_ids) if events else None,tool_candidates=len(candidate_ids),burst_pairs5ms=sum(x<=5 for x in gaps),gap_pairs=len(gaps),
+                 max_remote_requests=max((len(e["remote"]) for e in pressure_w),default=None),max_remote_GiB=max_pages/512 if max_pages is not None else None,
+                 referenced_GiB_s=occupied_ns/512/1e9 if pressure_w else None,new_GiB_s=new_ns/512/1e9 if pressure_w and checkouts else None,
+                 max_new_GiB=max(page_samples)/512 if page_samples and checkouts else None,engine_peak=max(running,default=None),batch_peak=max(phys,default=None),queued_main_peak=max((e["queued"] for e in pressure_w),default=None),
+                 peak_evictions=max((e["evicted"] for e in batch_e),default=None),evictions=sum(e["evicted"] for e in batch_e) if batch_e else None,
+                 source_requests=len(queried),gpu_token_hit=sum(r["local"] for r in queried)/den if den else None,cpu_token_hit=sum(r["external"] for r in queried)/den if den else None,
+                 fresh_token_fraction=sum(r["fresh"] for r in queried)/den if den else None,output_tok_s=(delta(before,after,"generation_tokens_total") or 0)/active_span,
+                 goodput60=sum(r["success"] is True and r["TCT_ms"]<=60000 for r in session_records)/active_span,
+                 goodput180=sum(r["success"] is True and r["TCT_ms"]<=180000 for r in session_records)/active_span)
+        agentwaves.append(row)
+        if events:
+            # Entire submission-to-observation windows include intervening compute. This is a deliberately broad exposure bound.
+            exposure=measure(clip([(t0,t1)],transfers+waiting))/1e9
+            long_tool=max((measure(clip(tools[s],[(t0,t1)]))/1e9 for s in sessions),default=0)
+            lb1=max(active_span-exposure,long_tool,0)
+            eligible=[j for j in work if j["polled"] and t0<=j["start"]<=j["polled"]<=t1]
+            h_b=sum(j["bytes"] for j in eligible if j["h2d"]);d_b=sum(j["bytes"] for j in eligible if not j["h2d"])
+            # The directional rates come from the older same-host calibration, explicitly a model assumption.
+            lower2=max(lb1,h_b/52e9,d_b/52e9)
+            oracles.append(dict(**key,wall_s=active_span,exposure_s=exposure,tool_span_lower_s=long_tool,
+                        O1_saving_s=active_span-lb1,O2_saving_s=max(0,active_span-lower2),h2d_inside=h_b,d2h_inside=d_b,
+                        own_exposure_sum_s=sum(r["own_restore_union_ms"] for r in session_records)/1000,session_sum_s=sum(r["TCT_ms"] for r in session_records)/1000))
+    return [agentwaves,sessionrows,requestrows,jobrows,timelines,pressrows,oracles,frags,revisits]
+
+if __name__=="__main__":
+    groups=[[] for _ in range(9)]
+    for folder in sorted(raw.glob("v2-*")):
+        if not (folder/".verified").exists():continue
+        if not ((folder/"done.json").exists() or (folder/"failure.json").exists()):continue
+        values=analyze(folder)
+        for group,rows in zip(groups,values):group.extend(rows)
+    for name,rows in zip(("waves.csv","sessions.csv.gz","requests.csv.gz","transfers.csv.gz","timeline.csv.gz","pressure.csv.gz","oracles.csv","fragments.csv.gz","revisits.csv.gz"),groups):save(name,rows)
+    print("waves, sessions, requests, jobs",*[len(x) for x in groups[:4]])

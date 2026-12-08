@@ -1,0 +1,140 @@
+"""Run closed-loop waves on one shared model, logging counter snapshots and all exit codes."""
+import argparse
+import json
+import os
+from pathlib import Path
+import random
+import sys
+import time
+import urllib.request
+from threading import Event,Thread
+
+root=Path.cwd().resolve()
+history=Path(os.getenv("HISTORY",root.parent/"agent_kv_lifecycle_20261208")).resolve()
+src=Path(__file__).resolve().parent
+sys.path.append(str(history/"src"))
+import campaign as c
+from controlled import reset_cache
+
+c.env.update(HISTORY=str(history),CHAT_TEMPLATE=c.template,LLAMA=c.model,OPENBLAS_NUM_THREADS="1",MKL_NUM_THREADS="1",TOKENIZERS_PARALLELISM="false",RAYON_NUM_THREADS="1")
+c.url="http://127.0.0.1:19641"
+c.env["SERVICE_URL"]="http://127.0.0.1:19642"
+
+def metrics(address):
+    data=urllib.request.urlopen(address+"/metrics",timeout=10).read().decode()
+    return {line.split(" ",1)[0]:float(line.rsplit(" ",1)[-1]) for line in data.splitlines()
+            if line.startswith("vllm:") and any(t in line.split("{",1)[0] for t in
+              ("offload","prefix_cache","num_requests_","preemption","cache_usage","prompt_tokens","generation_tokens"))
+            and not line.split("{",1)[0].endswith(("_created","_bucket"))}
+
+def run(rep,mode,gpu,cpu,waves,observe):
+    label=f"v2-{mode}-g{gpu}-c{cpu}-r{rep}-o{observe}-"+".".join(f"{b}x{n}g{g}w{w}" for b,n,g,w in waves)
+    series=root/"raw"/label
+    series.mkdir(parents=True,exist_ok=True)
+    if list(series.glob("*/done.json")):return
+    c.free_gpu()
+    out=series/str(time.time_ns());out.mkdir()
+    args=[c.modern,"-m","vllm.entrypoints.openai.api_server","--host","127.0.0.1","--port","19641",
+          "--model",c.model,"--served-model-name","llama-3.1-8b-base","--chat-template",c.template,"--dtype","bfloat16",
+          "--kv-cache-memory-bytes",str(gpu*2**30),"--block-size","16","--max-num-seqs","128","--enable-prefix-caching",
+          "--max-model-len",str(min(73728,max(73728 if any(n in (-1,-3) for b,n,g,w in waves) else 8192,max(n for b,n,g,w in waves)+4096),gpu*8192-32)),
+          "--max-num-batched-tokens","4096","--async-scheduling","--enable-request-id-headers","--generation-config","vllm",
+          "--compilation-config",'{"cudagraph_capture_sizes":[1,2,4,8,16,32,48,64,96,128]}']
+    if mode!="gpu":
+        args+=["--kv-offloading-size",str(cpu),"--kv-offloading-backend","native"]
+    if mode=="auto":
+        i=args.index("--kv-cache-memory-bytes")
+        del args[i:i+2]
+    if mode in ("budget","budget64","budget1024","canonical","adaptive"):
+        conf={"canonical_layout":True} if mode=="canonical" else {"sync_load_budget_bytes":{"budget":256,"budget64":64,"budget1024":1024,"adaptive":1024}[mode]*2**20}
+        args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config=conf))]
+        if mode=="canonical":args+=["--distributed-executor-backend","mp"]
+    if mode in ("hot2","hot3"):
+        args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config={"store_threshold":int(mode[-1])}))]
+    ex={"PYTHONPATH":str(src)+":"+str(history/"src")}
+    if mode=="limit2":args+=["--max-num-inflight-kv-loads","2"]
+    if mode=="ttl":ex["PRESSURE_TTL"]="1"
+    if mode=="adaptive":ex["PRESSURE_ADAPTIVE"]="1"
+    if mode in ("bytecap","bytecapnew"):ex["PRESSURE_RESERVED_LIMIT"]=str(2*2**30)
+    if mode=="bytecapnew":ex["PRESSURE_ONLY_NEW"]="1"
+    if mode.startswith("pr"):
+        ex["PYTHONPATH"]=str(root/"private"/("import-"+mode[2:]))+":"+ex["PYTHONPATH"]
+    if mode in ("pr65519","pr70741"):
+        ex["VLLM_KV_OFFLOAD_MAX_LOAD_SUBMIT_DESCRIPTORS"]="128"
+    if mode=="pr70741":ex["VLLM_KV_OFFLOAD_MAX_LOAD_INFLIGHT_DESCRIPTORS"]="512"
+    if any(n==-2 for b,n,g,w in waves):
+        ex["PRESSURE_IO"]=str(out)
+        if mode=="priority":ex["PRESSURE_PRIORITY"]="1"
+        if observe:ex["PRESSURE_PROFILE"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
+    if observe:ex["KV_EVENT_DIR"]=str(out)
+    if observe and gpu<=24:ex["PRESSURE_CASCADE"]="1"
+    if mode=="native" and observe and any(n==-3 for b,n,g,w in waves):ex["PRESSURE_EARLY_PROBE"]="1"
+    (out/"config.json").write_text(json.dumps(dict(rep=rep,mode=mode,gpu=gpu,cpu=cpu,waves=waves,observe=observe,args=[str(x) for x in args])))
+    if c.healthy(c.url+"/health") or c.healthy(c.env["SERVICE_URL"]+"/health"):raise RuntimeError("ports in use")
+    server=c.spawn(args,out/"server.log",ex)
+    proxy=None
+    try:
+        for i in range(720):
+            if c.healthy(c.url+"/health"):break
+            c.monitor(server);time.sleep(1)
+        else:raise TimeoutError("model startup")
+        import re
+        startup=(out/"server.log").read_text(errors="replace")
+        kv=re.search(r"GPU KV cache size: ([\d,]+) tokens",startup)
+        (out/"runtime.json").write_text(json.dumps(dict(kv_tokens=int(kv[1].replace(",","")) if kv else None,
+            allocation="framework_default" if mode=="auto" else "explicit",graphs_full="CUDA graphs (FULL)" in startup,
+            graphs_piecewise="CUDA graphs (PIECEWISE)" in startup,async_scheduling=True)))
+        proxy=c.spawn([c.modern,src/"relay.py",out/"requests.jsonl",c.url,19642],out/"proxy.log",{"KV_REFERENCE":"1"})
+        for i in range(180):
+            if c.healthy(c.env["SERVICE_URL"]+"/health"):break
+            if proxy.poll() is not None:raise RuntimeError("relay died")
+            time.sleep(.5)
+        else:raise TimeoutError("relay startup")
+        for b,n,g,w in waves:
+            reset_cache(c.url,mode!="gpu")
+            dest=out/f"wave-{b}-{n}-{g}-{w}"
+            dest.mkdir()
+            (dest/"before.json").write_text(json.dumps(metrics(c.url)))
+            if n==-2:
+                from foreground import run as foreground
+                import concurrent.futures
+                with concurrent.futures.ThreadPoolExecutor(1) as pool:
+                    task=pool.submit(foreground,c.url,dest,rep,bool(observe))
+                    while not task.done():
+                        c.monitor(server);time.sleep(1)
+                    task.result()
+                (dest/"after.json").write_text(json.dumps(metrics(c.url)));continue
+            if n==-3:
+                from admissions import run as admissions
+                import concurrent.futures
+                with concurrent.futures.ThreadPoolExecutor(1) as pool:
+                    task=pool.submit(admissions,c.url,dest,rep,mode)
+                    while not task.done():
+                        c.monitor(server);time.sleep(1)
+                    task.result()
+                (dest/"after.json").write_text(json.dumps(metrics(c.url)));continue
+            if n==-1:
+                installed=next((c.base/"local/vlatest/lib").glob("python*/site-packages/vllm"))
+                cmd=[sys.executable,src/"source_agent.py",c.url,installed,dest,b,rep,g]
+            else:cmd=[c.agentpy,src/"clients.py",dest,b,n,rep,g,w]
+            client=c.spawn(cmd,dest/"launcher.log")
+            try:
+                deadline=time.monotonic()+2700
+                while client.poll() is None:
+                    c.monitor(server)
+                    if time.monotonic()>deadline:raise TimeoutError("closed-loop wave")
+                    time.sleep(2)
+                if client.returncode:raise RuntimeError("closed-loop client exit "+str(client.returncode))
+            finally:c.stop(client)
+            (dest/"after.json").write_text(json.dumps(metrics(c.url)))
+        (out/"done.json").write_text(json.dumps({"finished":time.time()}))
+    except BaseException as e:
+        (out/"failure.json").write_text(json.dumps({"error":repr(e)}));raise
+    finally:
+        if proxy:c.stop(proxy)
+        c.stop(server,wait_workers=True)
+if __name__=="__main__":
+    import ast
+    p=argparse.ArgumentParser();p.add_argument("rep",type=int);p.add_argument("mode");p.add_argument("gpu",type=int);p.add_argument("cpu",type=int);p.add_argument("observe",type=int);p.add_argument("waves")
+    a=p.parse_args()
+    run(a.rep,a.mode,a.gpu,a.cpu,ast.literal_eval(a.waves),a.observe)

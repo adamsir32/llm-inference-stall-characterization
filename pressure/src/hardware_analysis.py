@@ -1,0 +1,124 @@
+"""Summarize arbitration, operator-side copies, frontend interference, and process-level matched controls."""
+from collections import defaultdict
+import csv
+import json
+import re
+from pathlib import Path
+import statistics as st
+from trace_analysis import raw,tables,jsonl,get,pct,save,union,measure,clip,delta
+
+def request_metrics(q):
+    times=q["pub"]
+    gaps=[(b[1]-a[1])/1e6 for a,b in zip(times,times[1:]) if b[0]==a[0]+1]
+    return dict(ttft=(times[0][1]-q["arr"])/1e6,tct=(q["end"]-q["arr"])/1e6,itl95=pct(gaps,.95),itl50=pct(gaps,.5),itl_n=len(gaps))
+
+def summarize():
+    arb=[];layer=[];host=[];fg=[];pairs=[];join=[];io_rows=[];cupti=[];samples=[];pareto=[];fair=[]
+    for folder in raw.iterdir():
+        if not (folder/".verified").exists() or not (folder/"done.json").exists():continue
+        data=folder/"data.csv"
+        if data.exists():
+            lines=data.read_text(encoding="utf8",errors="replace").splitlines()
+            try:i=next(i for i,line in enumerate(lines) if line.startswith("rep,case_id,sample,long_bytes"))
+            except StopIteration:i=None
+            if i is not None:
+                for v in csv.DictReader(lines[i:]):
+                    if not str(v["rep"]).isdigit():continue
+                    x={k:float(val) for k,val in v.items() if val is not None}
+                    for k in ("long_bytes","short_bytes","frag","group","depth","mode","split","dir","phase","rep","verified","sample","case_id"):x[k]=int(x[k])
+                    if not x["verified"]:raise ValueError("invalid transfer "+str(folder))
+                    x["long_ms"]=x["long_end_ms"]-x["long_begin_ms"]
+                    x["bw"]=x["long_bytes"]/x["long_ms"]/1e6 if x["long_ms"] and x["long_bytes"] else None
+                    x["short_latency_us"]=1000*x["short_end_ms"]-x["short_call_us"]
+                    x["short_stream_wait_us"]=1000*x["short_begin_ms"]-x["short_call_us"]
+                    x["wakeup_us"]=x["short_call_us"]-x["due_us"]
+                    x["arrived_during"]=1000*x["long_begin_ms"]<=x["short_call_us"]<=1000*x["long_end_ms"]
+                    x["stream_envelope_overlap_ms"]=max(0,min(x["long_end_ms"],x["short_end_ms"])-max(x["short_begin_ms"],x["long_begin_ms"]))
+                    x["run"]=folder.name;x["series"]=re.sub(r"-r\d+$","",get(folder/".condition.json")["label"])
+                    arb.append(x)
+        if (folder/"layers.jsonl").exists():
+            for v in jsonl(folder/"layers.jsonl"):layer.append({k:w for k,w in v.items() if k!="groups"}|{"transfer_union_ms":measure(v["groups"]),"last_group_ready_ms":max((b for a,b in v["groups"]),default=None)})
+        config=get(folder/"config.json") if (folder/"config.json").exists() else {}
+        rep=config.get("rep");mode=config.get("mode")
+        for p in folder.rglob("tools*.json"):
+            group=p.stem.split("-")[-1]
+            for worker in get(p):
+                for z in worker:host.append(dict(run=folder.name,rep=rep,group=group,tool=z["tool"],start=z["t0"],end=z["t1"],wall_ms=(z["t1"]-z["t0"])/1e6,cpu_ms=z["thread_ns"]/1e6,bytes=z["bytes"]))
+        for p in folder.rglob("foreground.jsonl"):
+            waves=list(jsonl(p));per={(v["B"],v["tools"]):v for v in waves if v["direction"]=="none"}
+            for w in waves:
+                base=per[(w["B"],w["tools"])]
+                for i,(q,a) in enumerate(zip(w["requests"],base["requests"])):
+                    m=request_metrics(q);ref=request_metrics(a)
+                    row=dict(run=folder.name,mode=mode,rep=rep,observer=int(config["observe"]),tag=w["tag"],direction=w["direction"],frag=w["frag"],depth=w["depth"],B=w["B"],tools=w["tools"],slot=i,
+                             exact=q["sha"]==a["sha"],start=q["arr"],end=q["end"],**m)
+                    fg.append(row)
+                    pairs.append(row|{"dtct":m["tct"]-ref["tct"],"dttft":m["ttft"]-ref["ttft"],"ditl95":m["itl95"]-ref["itl95"] if None not in (m["itl95"],ref["itl95"]) else None})
+        for p in folder.rglob("joins.jsonl"):
+            for w in jsonl(p):
+                h=delta(w["before"],w["after"],"kv_offload_load_bytes_total")
+                d=delta(w["before"],w["after"],"kv_offload_store_bytes_total")
+                for role in ("donors","peers"):
+                    for i,q in enumerate(w[role]):
+                        join.append(dict(run=folder.name,rep=rep,mode=mode,gpu=config["gpu"],cpu=config["cpu"],observer=int(config["observe"]),tag=w["tag"],arm=w["arm"],B=w["B"],L=w["L"],S=w["S"],
+                                background=w["background"],role=role,id=i,sha=q["sha"],h2d=h,d2h=d,returned=w["returned"],start=q["arr"],end=q["end"],**request_metrics(q)))
+        output=[]
+        for p in folder.glob("io-*.jsonl"):output.extend(jsonl(p))
+        for z in output:
+            if z["kind"]=="byte_sample" and not z["ok"]:raise ValueError("background byte check")
+        tagged=defaultdict(list)
+        for z in output:tagged[z["tag"]].append(z)
+        for tag,logs in tagged.items():
+            for kind in ("output_copy","worker_output","injected","copy_event","byte_sample"):
+                for field in set(e.get("field",e.get("d","all")) for e in logs if e["kind"]==kind):
+                    rr=[e for e in logs if e["kind"]==kind and e.get("field",e.get("d","all"))==field]
+                    times=[(e["end"]-e["start"])/1e3 for e in rr if "start" in e]
+                    io_rows.append(dict(run=folder.name,rep=rep,observer=int(config["observe"]),tag=tag,kind=kind,field=field,n=len(rr),wall_p50_us=pct(times,.5),wall_p95_us=pct(times,.95),
+                                        thread_p95_us=pct([e["thread_ns"]/1e3 for e in rr if "thread_ns" in e],.95),bytes=sum(e.get("bytes",0) for e in rr),device_event_ms=sum(e.get("ms",0) for e in rr)))
+        for p in folder.glob("cupti-*/activities.csv"):
+            tag=p.parent.name[6:]
+            with (p.parent/"anchors.csv").open() as f:anchors=list(csv.DictReader(f))
+            if not anchors:continue
+            anchor=min(anchors,key=lambda r:int(r["hi"])-int(r["lo"]))
+            offset=(int(anchor["hi"])+int(anchor["lo"]))//2-int(anchor["cupti"])
+            with p.open() as f:ar=list(csv.DictReader(f))
+            for e in ar:e["s"]=int(e["start"])+offset;e["e"]=int(e["end"])+offset
+            copies=[e for e in ar if e["kind"]=="copy"];spans={}
+            for name,n in (("h","1"),("d","2")):spans[name]=[(e["s"],e["e"]) for e in copies if e["name"]==n]
+            api=[e for e in ar if e["kind"] in ("driver","runtime") and "memcpy" in e["name"].lower()]
+            critical=[]
+            for z in tagged[tag]:
+                if z["kind"]!="output_copy":continue
+                a=[e for e in api if z["start"]<=e["s"]<=e["e"]<=z["end"]]
+                ids={e["corr"] for e in a}
+                linked=[e for e in copies if e["corr"] in ids and e["name"]=="2" and int(e["bytes"])==z["bytes"]]
+                if len(linked)!=1:continue
+                e=linked[0];launch=next(v for v in a if v["corr"]==e["corr"])
+                critical.append((e["s"],e["e"]))
+                samples.append(dict(run=folder.name,tag=tag,field=z["field"],bytes=z["bytes"],api_us=(launch["e"]-launch["s"])/1e3,
+                              api_start_to_device_us=(e["s"]-launch["s"])/1e3,device_us=(e["e"]-e["s"])/1e3,
+                              anchor_uncert_us=(int(anchor["hi"])-int(anchor["lo"]))/1e3))
+            cupti.append(dict(run=folder.name,tag=tag,copies=len(copies),h_ms=measure(spans["h"])/1e6,d_ms=measure(spans["d"])/1e6,
+                        kernel_api_gap_p95_us=pct([(b-a)/1000 for a,b in zip(sorted(e["s"] for e in ar if "launchkernel" in e["name"].lower() and e["kind"]=="runtime"),sorted(e["s"] for e in ar if "launchkernel" in e["name"].lower() and e["kind"]=="runtime")[1:])],.95),
+                        overlap_ms=measure(clip(spans["h"],spans["d"]))/1e6,h_bytes=sum(int(e["bytes"]) for e in copies if e["name"]=="1"),d_bytes=sum(int(e["bytes"]) for e in copies if e["name"]=="2"),matched_critical=len(critical)))
+    base_short=defaultdict(list);base_long=defaultdict(list)
+    for a in arb:
+        if a["series"]!="arbitration":continue
+        if not a["long_bytes"]:base_short[a["rep"],a["short_bytes"],int(a["dir"] in (1,2))].append(a["short_latency_us"])
+        if not a["short_bytes"]:base_long[a["rep"],a["long_bytes"],a["dir"]].append(a["long_ms"])
+    for a in arb:
+        s=base_short[a["rep"],a["short_bytes"],int(a["dir"] in (1,2))];l=base_long[a["rep"],a["long_bytes"],int(a["dir"] in (1,3))]
+        a["short_amp"]=a["short_latency_us"]/st.median(s) if s and a["long_bytes"] else None
+        a["long_amp"]=a["long_ms"]/st.median(l) if l and a["short_bytes"] else None
+        if a["short_amp"] and a["long_amp"] and a["short_amp"]>0:
+            u=1/a["short_amp"];v=1/a["long_amp"];a["jain_normalized"]=(u+v)**2/(2*(u*u+v*v))
+    selected=[a for a in arb if a["series"]=="arbitration" and a["short_bytes"]==2*2**20 and a["long_bytes"]==2**30 and a["frag"]==65536 and a["phase"]==35 and a["dir"]==0 and a["arrived_during"]]
+    bins=defaultdict(list)
+    for a in selected:bins[a["mode"],a["group"],a["depth"]].append(a)
+    for (m,g,d),r in bins.items():
+        pareto.append(dict(mode=m,group=g,depth=d,n=len(r),procs=len({v["rep"] for v in r}),bw=pct([v["bw"] for v in r],.5),cpu_us=pct([v["producer_cpu_us"] for v in r],.5),short_p95_us=pct([v["short_latency_us"] for v in r],.95)))
+    for p in pareto:
+        p["front"]=not any(q["bw"]>=p["bw"] and q["cpu_us"]<=p["cpu_us"] and q["short_p95_us"]<=p["short_p95_us"] and q!=p for q in pareto)
+    for name,rows in (("arb.csv.gz",arb),("pareto.csv",pareto),("layers.csv",layer),("host_tools.csv.gz",host),("foreground.csv.gz",pairs),("joins.csv.gz",join),("io.csv",io_rows),("cupti_overlap.csv",cupti),("critical_output.csv.gz",samples)):save(name,rows)
+    print("arbitration, layers, foreground, joined, CUPTI",len(arb),len(layer),len(fg),len(join),len(samples))
+if __name__=="__main__":summarize()

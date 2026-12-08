@@ -1,0 +1,988 @@
+diff --git a/.buildkite/test_areas/distributed.yaml b/.buildkite/test_areas/distributed.yaml
+--- a/.buildkite/test_areas/distributed.yaml
++++ b/.buildkite/test_areas/distributed.yaml
+@@ -846,11 +846,14 @@ steps:
+   - tests/v1/distributed/test_pp_dp_v2.py
+   - vllm/benchmarks/forward/
+   - tests/benchmarks/test_forward_cli.py
++  - vllm/v1/attention/backends/mla/indexer.py
++  - tests/v1/attention/test_indexer_dcp_localize.py
+   commands:
+   - pytest -v -s distributed/test_pp_cudagraph.py
+   - pytest -v -s distributed/test_pipeline_parallel.py
+   - pytest -v -s v1/distributed/test_pp_dp_v2.py
+   - pytest -v -s benchmarks/test_forward_cli.py::test_bench_forward_pipeline
++  - pytest -v -s v1/attention/test_indexer_dcp_localize.py::test_pcp_dcp_builder_uploads_avoid_copy_engine
+   mirror:
+     amd:
+       # Run on PRs even when the L4 step is optional (nightly only).
+diff --git a/.buildkite/test_areas/kernels.yaml b/.buildkite/test_areas/kernels.yaml
+--- a/.buildkite/test_areas/kernels.yaml
++++ b/.buildkite/test_areas/kernels.yaml
+@@ -40,6 +40,7 @@ steps:
+   source_file_dependencies:
+   - csrc/
+   - tests/kernels/core
++  - vllm/v1/worker/gpu/buffer_utils.py
+   - vllm/kernels/triton/
+   - tests/kernels/test_concat_mla_q.py
+   - tests/kernels/test_fused_qk_norm_rope_gate.py
+diff --git a/docs/design/model_runner_v2.md b/docs/design/model_runner_v2.md
+--- a/docs/design/model_runner_v2.md
++++ b/docs/design/model_runner_v2.md
+@@ -142,6 +142,8 @@ Benefits:
+ 
+ MRV2 uses UVA in some paths to let GPU kernels access large CPU-resident tensors directly (for example `prefill_token_ids`) without duplicating those tensors into GPU memory.
+ 
++On CUDA systems with coherent UVA, MRV2 uploads global batch metadata, PCP rank-local metadata, and sparse MLA PCP+DCP chunk metadata through GPU cores so bulk KV transfers cannot block these uploads on the H2D copy engine.
++
+ ## 6. Triton-Native Sampler
+ 
+ MRV2 reimplements sampling mostly in Triton for better numeric/memory control and optimization.
+diff --git a/tests/distributed/test_context_parallel.py b/tests/distributed/test_context_parallel.py
+--- a/tests/distributed/test_context_parallel.py
++++ b/tests/distributed/test_context_parallel.py
+@@ -7,6 +7,7 @@
+ to fail.
+ """
+ 
++import gzip
+ import json
+ import os
+ from dataclasses import dataclass
+@@ -20,11 +21,70 @@
+ from vllm.config.model import RunnerOption
+ from vllm.logger import init_logger
+ from vllm.platforms import current_platform
++from vllm.utils.platform_utils import is_uva_available
+ 
+ from ..models.registry import HF_EXAMPLE_MODELS
+ 
+ logger = init_logger("test_context_parallel")
+ 
++
++@pytest.mark.distributed(num_gpus=2)
++@pytest.mark.skipif(
++    not current_platform.is_cuda()
++    or current_platform.device_count() < 2
++    or not is_uva_available(),
++    reason="Requires two CUDA GPUs with UVA",
++)
++@create_new_process_for_each_test()
++def test_pcp_decode_inputs_avoid_copy_engine(monkeypatch, tmp_path):
++    """PCP decode must not wait for DMA after rank-local metadata preparation."""
++    from vllm import LLM, SamplingParams
++
++    monkeypatch.setenv("VLLM_BATCH_INVARIANT", "1")
++    monkeypatch.setenv("VLLM_WORKER_MULTIPROC_METHOD", "spawn")
++    llm = LLM(
++        model="deepseek-ai/DeepSeek-V2-Lite-Chat",
++        dtype="bfloat16",
++        tensor_parallel_size=1,
++        prefill_context_parallel_size=2,
++        distributed_executor_backend="mp",
++        attention_backend="TRITON_MLA",
++        max_model_len=2048,
++        max_num_seqs=2,
++        max_num_batched_tokens=2048,
++        enable_prefix_caching=False,
++        async_scheduling=True,
++        seed=0,
++        compilation_config={"cudagraph_capture_sizes": [1, 2, 4]},
++        profiler_config={
++            "profiler": "torch",
++            "torch_profiler_dir": str(tmp_path),
++            "torch_profiler_with_stack": False,
++        },
++    )
++    ids = llm.get_tokenizer().encode("A lighthouse guides ships. " * 300)
++    prompts = [{"prompt_token_ids": ids[:n]} for n in (1024, 1025)]
++    params = SamplingParams(temperature=0, max_tokens=16, ignore_eos=True)
++    reference = llm.generate(prompts, params, use_tqdm=False)
++    # Two prefill steps precede the decode-only capture.
++    llm.start_profile(delay_iterations=4)
++    outputs = llm.generate(prompts, params, use_tqdm=False)
++    llm.stop_profile()
++    assert [o.outputs[0].token_ids for o in outputs] == [
++        o.outputs[0].token_ids for o in reference
++    ]
++    traces = list(tmp_path.glob("*.pt.trace.json.gz"))
++    assert len(traces) == 2
++    for trace in traces:
++        with gzip.open(trace) as f:
++            events = json.load(f)["traceEvents"]
++        assert any(e.get("cat") == "kernel" for e in events)
++        h2d = [
++            e for e in events if e.get("cat") == "gpu_memcpy" and "HtoD" in e["name"]
++        ]
++        assert not h2d, [e["args"]["bytes"] for e in h2d]
++
++
+ VLLM_MULTI_NODE = os.getenv("VLLM_MULTI_NODE", "0") == "1"
+ 
+ CP_TEST_MODELS = [
+diff --git a/tests/kernels/core/test_uva.py b/tests/kernels/core/test_uva.py
+--- a/tests/kernels/core/test_uva.py
++++ b/tests/kernels/core/test_uva.py
+@@ -8,7 +8,10 @@
+ 
+ from vllm.platforms import current_platform
+ from vllm.utils.platform_utils import is_uva_available
+-from vllm.utils.torch_utils import get_accelerator_view_from_cpu_tensor
++from vllm.utils.torch_utils import (
++    async_tensor_h2d,
++    get_accelerator_view_from_cpu_tensor,
++)
+ from vllm.v1.token_buffer import TokenBuffer
+ from vllm.v1.worker.gpu import buffer_utils
+ from vllm.v1.worker.gpu.buffer_utils import StagedWriteTensor
+@@ -20,6 +23,72 @@
+ ]
+ 
+ 
++@pytest.mark.skipif(
++    not current_platform.is_cuda() or not is_uva_available(),
++    reason="Requires CUDA UVA.",
++)
++@pytest.mark.parametrize("length", [1, 257, 1025])
++@pytest.mark.parametrize("dtype", [torch.int32, torch.int64, torch.bool])
++def test_sm_metadata_copy_matches_h2d(length, dtype):
++    """Masked copies preserve all offsets and leave neighboring entries intact."""
++    source = np.arange(length * 2, dtype=np.int32)[::2] - 17
++    if dtype == torch.bool:
++        source = source % 3 == 0
++    expected = torch.full((length + 2,), -999, dtype=dtype, device="cuda:0")
++    actual = torch.full_like(expected, -999)
++    async_tensor_h2d(source, out=expected[1:-1])
++    copier = buffer_utils.SmMetadataCopy(length, dtype, max_concurrency=2)
++    copier.copy(source, actual[1:-1])
++    source[:] = -1
++    torch.testing.assert_close(actual.cpu(), expected.cpu(), rtol=0, atol=0)
++
++
++@pytest.mark.skipif(
++    not current_platform.is_cuda() or not is_uva_available(),
++    reason="Requires CUDA UVA.",
++)
++@pytest.mark.parametrize("invalid_output", ["strided", "short"])
++def test_sm_metadata_copy_rejects_invalid_output(invalid_output):
++    source = np.arange(17, dtype=np.int32)
++    storage = torch.full((34,), -999, dtype=torch.int32, device="cuda:0")
++    out = storage[::2] if invalid_output == "strided" else storage[:16]
++    copier = buffer_utils.SmMetadataCopy(17, torch.int32, max_concurrency=2)
++    with pytest.raises(AssertionError):
++        copier.copy(source, out)
++    torch.testing.assert_close(storage, torch.full_like(storage, -999))
++
++
++@pytest.mark.skipif(
++    not current_platform.is_cuda() or not is_uva_available(),
++    reason="Requires CUDA UVA.",
++)
++@pytest.mark.parametrize("max_concurrency", [1, 2, 4])
++def test_sm_metadata_copy_preserves_inflight_sources(max_concurrency):
++    """Reusing a staging slot must preserve each queued copy's generation."""
++    copier = buffer_utils.SmMetadataCopy(257, torch.int32, max_concurrency)
++    source = np.arange(257, dtype=np.int32)
++    warmup = torch.empty(257, dtype=torch.int32, device="cuda:0")
++    copier.copy(source, warmup)
++    torch.accelerator.synchronize()
++    matrix = torch.ones((8192, 8192), dtype=torch.float16, device="cuda:0")
++    product = torch.empty_like(matrix)
++    stream = torch.Stream(device="cuda:0")
++    stream.wait_stream(torch.accelerator.current_stream())
++    pending = []
++    with stream:
++        # Queue real compute ahead of the uploads to keep their readers in flight.
++        torch.mm(matrix, matrix, out=product)
++        for step in range(2 * max_concurrency + 1):
++            values = source + step * 1000
++            result = torch.empty_like(warmup)
++            copier.copy(values, result)
++            pending.append((result, values.copy()))
++            values[:] = -1
++    stream.synchronize()
++    for result, expected in pending:
++        np.testing.assert_array_equal(result.cpu().numpy(), expected)
++
++
+ @pytest.mark.skipif(not is_uva_available(), reason="UVA is not available.")
+ @pytest.mark.parametrize("device", DEVICES)
+ def test_cpu_write(device):
+diff --git a/tests/v1/attention/test_indexer_dcp_localize.py b/tests/v1/attention/test_indexer_dcp_localize.py
+--- a/tests/v1/attention/test_indexer_dcp_localize.py
++++ b/tests/v1/attention/test_indexer_dcp_localize.py
+@@ -9,6 +9,7 @@
+ from vllm.distributed.parallel_state import GroupCoordinator
+ from vllm.platforms import current_platform
+ from vllm.utils.import_utils import has_cutedsl
++from vllm.utils.platform_utils import is_uva_available
+ from vllm.v1.attention.backends.mla.indexer import build_prefill_chunk_metadata
+ from vllm.v1.attention.backends.mla.sparse_utils import (
+     triton_filter_and_convert_dcp_index,
+@@ -1265,3 +1266,235 @@ def test_pcp_plan_deinterleave_restores_global_order(
+             restored[row_start[row] : row_start[row] + g, 0],
+             torch.arange(starts[i], starts[i] + g, dtype=torch.float32),
+         )
++
++
++@pytest.mark.skipif(
++    not current_platform.is_cuda() or not is_uva_available(),
++    reason="Requires CUDA with coherent UVA",
++)
++@pytest.mark.parametrize("interleave", [1, 64])
++@pytest.mark.parametrize("num_reqs", [1, 129])
++def test_pcp_dcp_chunk_uploads_avoid_copy_engine(tmp_path, interleave, num_reqs):
++    """Both chunk offsets and gather indices must bypass DMA and survive reuse."""
++    import json
++
++    from vllm.v1.attention.backends.mla.indexer import build_pcp_global_chunk_plan
++    from vllm.v1.worker.gpu.buffer_utils import SmMetadataCopy
++
++    device = torch.device("cuda")
++    copies = [
++        (SmMetadataCopy(1, torch.int32, 2), SmMetadataCopy(1, torch.int64, 2))
++        for _ in range(3)
++    ]
++    reqs = np.arange(num_reqs, dtype=np.int64)
++    cases = [rows + step for step in range(5) for rows in (64, 65, 129)]
++    expected = []
++    for rows in cases:
++        plan = build_pcp_global_chunk_plan(
++            reqs, np.full(num_reqs, rows), 2, torch.device("cpu"), interleave
++        )
++        expected.append(
++            (
++                plan.row_start_cu,
++                plan.global_cu,
++                plan.padded_local_cu,
++                plan.deinterleave_idx,
++            )
++        )
++    for pair in copies:
++        build_pcp_global_chunk_plan(
++            reqs, np.full(num_reqs, max(cases)), 2, device, interleave, pair
++        )
++    torch.accelerator.synchronize()
++    plans = []
++    with torch.profiler.profile(
++        activities=[
++            torch.profiler.ProfilerActivity.CPU,
++            torch.profiler.ProfilerActivity.CUDA,
++        ]
++    ) as prof:
++        for i, rows in enumerate(cases):
++            plans.append(
++                build_pcp_global_chunk_plan(
++                    reqs,
++                    np.full(num_reqs, rows),
++                    2,
++                    device,
++                    interleave,
++                    copies[i % len(copies)],
++                )
++            )
++        torch.accelerator.synchronize()
++    for i, plan in enumerate(plans):
++        actual = (
++            plan.row_start_cu,
++            plan.global_cu,
++            plan.padded_local_cu,
++            plan.deinterleave_idx,
++        )
++        for got, want in zip(actual, expected[i]):
++            torch.testing.assert_close(got.cpu(), want, rtol=0, atol=0)
++    trace = tmp_path / "chunk-uploads.json"
++    prof.export_chrome_trace(str(trace))
++    events = json.loads(trace.read_text())["traceEvents"]
++    assert not [
++        e for e in events if e.get("cat") == "gpu_memcpy" and "HtoD" in e["name"]
++    ]
++
++
++def _check_pcp_dcp_builder_uploads(rank, init_file, trace_dir):
++    import json
++    from pathlib import Path
++
++    from vllm.config import (
++        CacheConfig,
++        CompilationConfig,
++        ModelConfig,
++        ParallelConfig,
++        SchedulerConfig,
++        VllmConfig,
++        set_current_vllm_config,
++    )
++    from vllm.distributed import (
++        cleanup_dist_env_and_memory,
++        init_distributed_environment,
++        initialize_model_parallel,
++    )
++    from vllm.model_executor.warmup.jit_warmup import JitWarmupRegistry
++    from vllm.v1.attention.backend import CommonAttentionMetadata
++    from vllm.v1.attention.backends.mla.indexer import (
++        DeepseekV32IndexerMetadataBuilder,
++        build_pcp_global_chunk_plan,
++    )
++    from vllm.v1.kv_cache_interface import MLAAttentionSpec
++
++    torch.accelerator.set_device_index(rank)
++    device = torch.device("cuda", rank)
++    config = VllmConfig(
++        model_config=ModelConfig(model="deepseek-ai/DeepSeek-V3.2", max_model_len=256),
++        parallel_config=ParallelConfig(
++            tensor_parallel_size=2,
++            prefill_context_parallel_size=2,
++            decode_context_parallel_size=2,
++        ),
++        cache_config=CacheConfig(block_size=64),
++        scheduler_config=SchedulerConfig(
++            is_encoder_decoder=False,
++            max_num_seqs=129,
++            max_num_batched_tokens=1024,
++            max_model_len=256,
++            async_scheduling=True,
++        ),
++        compilation_config=CompilationConfig(mode=0, cudagraph_mode="NONE"),
++    )
++    config.attention_config.sparse_mla_prefill_workspace_factor = 1
++    with set_current_vllm_config(config):
++        init_distributed_environment(
++            world_size=4,
++            rank=rank,
++            local_rank=rank,
++            distributed_init_method=f"file://{init_file}",
++        )
++        try:
++            initialize_model_parallel(
++                tensor_model_parallel_size=2,
++                prefill_context_model_parallel_size=2,
++                decode_context_model_parallel_size=2,
++            )
++            registry = JitWarmupRegistry(config)
++            with registry.activate():
++                builder = DeepseekV32IndexerMetadataBuilder(
++                    MLAAttentionSpec(
++                        block_size=64, num_kv_heads=1, head_size=128, dtype=torch.uint8
++                    ),
++                    ["indexer"],
++                    config,
++                    device,
++                    block_table_width=4,
++                )
++            registry.warmup()
++            inputs = []
++            for n in (1, 129):
++                q = torch.arange(n + 1, dtype=torch.int32) * 4
++                seq = torch.full((n,), 130, dtype=torch.int32)
++                inputs.append(
++                    CommonAttentionMetadata(
++                        query_start_loc=q.to(device),
++                        query_start_loc_cpu=q,
++                        seq_lens=seq.to(device),
++                        seq_lens_cpu_upper_bound=seq,
++                        num_reqs=n,
++                        num_actual_tokens=4 * n,
++                        max_query_len=4,
++                        max_seq_len=130,
++                        block_table_tensor=torch.arange(
++                            n * 4, dtype=torch.int32, device=device
++                        ).view(n, 4),
++                        slot_mapping=torch.arange(
++                            4 * n, dtype=torch.int64, device=device
++                        ),
++                        req_idx=np.arange(n),
++                        dcp_local_seq_lens_cpu_upper_bound=torch.full(
++                            (n,), 65, dtype=torch.int32
++                        ),
++                    )
++                )
++            torch.accelerator.synchronize()
++            # Include first-use pair growth, then reuse both staging slots.
++            with torch.profiler.profile(
++                activities=[
++                    torch.profiler.ProfilerActivity.CPU,
++                    torch.profiler.ProfilerActivity.CUDA,
++                ]
++            ) as prof:
++                results = [builder.build(0, inputs[i]) for i in (0, 1, 1, 1, 1)]
++                torch.accelerator.synchronize()
++            assert results[0].prefill is not None
++            assert len(results[0].prefill.chunks) == 1
++            assert results[1].prefill is not None
++            assert len(results[1].prefill.chunks) > 1
++            for result in results:
++                assert result.prefill is not None
++                for chunk in result.prefill.chunks:
++                    expected = build_pcp_global_chunk_plan(
++                        np.arange(chunk.num_reqs),
++                        np.full(chunk.num_reqs, 65),
++                        2,
++                        torch.device("cpu"),
++                    )
++                    for actual, reference in (
++                        (chunk.cu_seq_lens, expected.global_cu),
++                        (chunk.local_cu_seq_lens, expected.padded_local_cu),
++                        (chunk.pcp_deinterleave_idx, expected.deinterleave_idx),
++                    ):
++                        assert actual is not None
++                        torch.testing.assert_close(
++                            actual.cpu(), reference, rtol=0, atol=0
++                        )
++            trace = Path(trace_dir) / f"builder-{rank}.json"
++            prof.export_chrome_trace(str(trace))
++            events = json.loads(trace.read_text())["traceEvents"]
++            assert any(e.get("cat") == "kernel" for e in events)
++            assert not [
++                e
++                for e in events
++                if e.get("cat") == "gpu_memcpy" and "HtoD" in e["name"]
++            ]
++        finally:
++            cleanup_dist_env_and_memory()
++
++
++@pytest.mark.distributed(num_gpus=4)
++@pytest.mark.skipif(
++    not current_platform.is_cuda()
++    or current_platform.device_count() < 4
++    or not is_uva_available(),
++    reason="Requires four CUDA GPUs with coherent UVA",
++)
++def test_pcp_dcp_builder_uploads_avoid_copy_engine(tmp_path):
++    """The real builder must enable SM uploads across chunk growth and reuse."""
++    torch.multiprocessing.spawn(
++        _check_pcp_dcp_builder_uploads,
++        args=(str(tmp_path / "init"), str(tmp_path)),
++        nprocs=4,
++    )
+diff --git a/tests/v1/worker/test_gpu_pcp_manager.py b/tests/v1/worker/test_gpu_pcp_manager.py
+--- a/tests/v1/worker/test_gpu_pcp_manager.py
++++ b/tests/v1/worker/test_gpu_pcp_manager.py
+@@ -1,5 +1,6 @@
+ # SPDX-License-Identifier: Apache-2.0
+ # SPDX-FileCopyrightText: Copyright contributors to the vLLM project
++import json
+ from dataclasses import replace
+ from types import SimpleNamespace
+ 
+@@ -11,6 +12,8 @@
+ from vllm.config import CUDAGraphMode, ParallelConfig, VllmConfig
+ from vllm.forward_context import set_forward_context
+ from vllm.model_executor.layers.fused_moe.router.fused_topk_router import fused_topk
++from vllm.platforms import current_platform
++from vllm.utils.platform_utils import is_uva_available
+ from vllm.v1.attention.backends.utils import PAD_SLOT_ID, get_dcp_local_seq_lens
+ from vllm.v1.attention.ops import pcp as attention_pcp
+ from vllm.v1.worker.gpu import cp_utils as gpu_cp_utils
+@@ -268,6 +271,75 @@ def test_partition_padding_is_derived_from_batch_descriptor(
+     assert local_batch.num_reqs_after_padding == expected_reqs
+ 
+ 
++@pytest.mark.skipif(
++    not current_platform.is_cuda() or not is_uva_available(),
++    reason="Requires CUDA UVA.",
++)
++@pytest.mark.parametrize("pcp_rank", [0, 1])
++@pytest.mark.parametrize("query_len", [1024, 1025])
++def test_partition_metadata_avoids_copy_engine(pcp_rank, query_len, tmp_path):
++    """Rank-local inputs and both masks must not queue behind bulk KV DMA."""
++    device = torch.device("cuda:0")
++    manager = PCPManager(
++        pcp_world_size=2,
++        pcp_rank=pcp_rank,
++        device=device,
++        shard_decode_requests=True,
++        max_num_reqs=4,
++        max_num_tokens=4096,
++        moe_gathers_tokens=True,
++    )
++    buffers = InputBuffers(4, 4096, device)
++    batch = InputBatch.make_dummy(2, 2 * query_len, buffers, query_len)
++    batch = replace(
++        batch,
++        is_prefilling_np=np.ones(2, dtype=np.bool_),
++        has_prefill=True,
++        decode_graph_eligible=False,
++        prefill_len_np=np.full(2, query_len, dtype=np.int32),
++    )
++    batch.input_ids.copy_(torch.arange(batch.num_tokens, device=device))
++    batch.positions.copy_(torch.arange(query_len, device=device).repeat(2))
++    desc = BatchExecutionDescriptor(CUDAGraphMode.NONE, batch.num_tokens, 2)
++    for _ in range(3):
++        manager.partition_batch(batch, desc)
++    torch.accelerator.synchronize()
++
++    with torch.profiler.profile(
++        activities=[
++            torch.profiler.ProfilerActivity.CPU,
++            torch.profiler.ProfilerActivity.CUDA,
++        ]
++    ) as prof:
++        local = manager.partition_batch(batch, desc)
++        slots = manager._convert_to_gathered_slot_mappings(batch.input_ids.unsqueeze(0))
++        restored = slots[0, manager._hidden_restore_idx]
++        torch.accelerator.synchronize()
++
++    torch.testing.assert_close(restored, batch.input_ids, rtol=0, atol=0)
++    assert local.idx_mapping.tolist() == [0, 0, 1, 1]
++    np.testing.assert_array_equal(
++        local.query_start_loc.cpu().numpy(), local.query_start_loc_np
++    )
++    for i, req_idx in enumerate(local.idx_mapping.tolist()):
++        start, end = local.query_start_loc_np[i : i + 2]
++        torch.testing.assert_close(
++            local.positions[start:end],
++            local.input_ids[start:end].to(local.positions.dtype) - req_idx * query_len,
++            rtol=0,
++            atol=0,
++        )
++    assert torch.equal(slots[0] == PAD_SLOT_ID, local.is_padding)
++    trace = tmp_path / "partition.json"
++    prof.export_chrome_trace(str(trace))
++    h2d = [
++        event
++        for event in json.loads(trace.read_text())["traceEvents"]
++        if event.get("cat") == "gpu_memcpy" and "HtoD" in event["name"]
++    ]
++    assert not h2d, [event["args"]["bytes"] for event in h2d]
++
++
+ def test_dummy_draft_does_not_reuse_previous_graph_batch():
+     manager, _ = _make_capture_manager(torch.ones((4, 2), dtype=torch.int32))
+     dummy_batch = InputBatch.make_dummy(1, 4, manager.input_buffers)
+diff --git a/vllm/v1/attention/backends/mla/indexer.py b/vllm/v1/attention/backends/mla/indexer.py
+--- a/vllm/v1/attention/backends/mla/indexer.py
++++ b/vllm/v1/attention/backends/mla/indexer.py
+@@ -33,7 +33,7 @@
+     native_next_n_supported,
+ )
+ from vllm.utils.math_utils import round_down
+-from vllm.utils.platform_utils import num_compute_units
++from vllm.utils.platform_utils import is_uva_available, num_compute_units
+ from vllm.utils.torch_utils import PIN_MEMORY, async_tensor_h2d
+ from vllm.v1.attention.backend import (
+     AttentionBackend,
+@@ -55,6 +55,7 @@
+     KVCacheSpec,
+     MLAAttentionSpec,
+ )
++from vllm.v1.worker.gpu.buffer_utils import SmMetadataCopy
+ 
+ logger = init_logger(__name__)
+ 
+@@ -348,6 +349,7 @@ def build_pcp_global_chunk_plan(
+     dcp_world_size: int,
+     device: torch.device,
+     interleave: int = 1,
++    metadata_copies: tuple[SmMetadataCopy, SmMetadataCopy] | None = None,
+ ) -> PCPGlobalChunkPlan:
+     """Plan the PCP packing for one chunk from its requests' KV shard rows.
+ 
+@@ -368,7 +370,7 @@ def build_pcp_global_chunk_plan(
+         f"PCP+DCP prefill got an empty context: {region_padded.tolist()}"
+     )
+ 
+-    # Pinned host buffers, filled in place so the copies below are async.
++    # Pinned sources support the explicit-copy fallback.
+     cu = torch.zeros((3, num_rows + 1), dtype=torch.int32, pin_memory=PIN_MEMORY)
+     row_start_cu, global_cu, padded_cu = cu
+     # Only a region's first row carries its extent.
+@@ -398,14 +400,22 @@ def build_pcp_global_chunk_plan(
+             + local
+         )
+ 
+-    cu = async_tensor_h2d(cu, device=device)
++    if metadata_copies is None:
++        cu = async_tensor_h2d(cu, device=device)
++        idx = async_tensor_h2d(idx, device=device)
++    else:
++        cu_gpu = torch.empty_like(cu, device=device)
++        idx_gpu = torch.empty_like(idx, device=device)
++        metadata_copies[0].copy(cu.numpy().ravel(), cu_gpu.view(-1))
++        metadata_copies[1].copy(idx_np, idx_gpu)
++        cu, idx = cu_gpu, idx_gpu
+     return PCPGlobalChunkPlan(
+         row_start_cu=cu[0],
+         global_cu=cu[1],
+         padded_local_cu=cu[2],
+         padded_local_total=padded_total,
+         total=total,
+-        deinterleave_idx=async_tensor_h2d(idx, device=device),
++        deinterleave_idx=idx,
+     )
+ 
+ 
+@@ -1028,6 +1038,17 @@ def __init__(self, *args, block_table_width: int, **kwargs) -> None:
+         self.pcp_world_size = parallel_config.prefill_context_parallel_size
+         self.use_pcp = self.pcp_world_size > 1
+         self.pcp_rank = get_pcp_group().rank_in_group if self.use_pcp else 0
++        self._pcp_chunk_copies: list[tuple[SmMetadataCopy, SmMetadataCopy]] | None = (
++            []
++            if self.use_pcp
++            and self.dcp_world_size > 1
++            and self.device.type == "cuda"
++            and current_platform.is_cuda()
++            and is_uva_available()
++            else None
++        )
++        if self._pcp_chunk_copies is not None:
++            self._pcp_chunk_copies.append(self._new_pcp_chunk_copies())
+         self.cp_kv_cache_interleave_size = parallel_config.cp_kv_cache_interleave_size
+         # Whether a main MLA layer reads these indexers' top-k token-sharded.
+         # Under DCP the MLA layer's gathered context plans them instead
+@@ -1203,6 +1224,13 @@ def __init__(self, *args, block_table_width: int, **kwargs) -> None:
+         # DCP not supported yet
+         self.supports_draft_decode_metadata_update = self.dcp_world_size == 1
+ 
++    def _new_pcp_chunk_copies(self) -> tuple[SmMetadataCopy, SmMetadataCopy]:
++        max_concurrency = max(2, self.vllm_config.max_concurrent_batches)
++        return (
++            SmMetadataCopy(1, torch.int32, max_concurrency),
++            SmMetadataCopy(1, torch.int64, max_concurrency),
++        )
++
+     def _dcp_localize_decode_seq_lens(
+         self,
+         seq_lens: torch.Tensor,
+@@ -1685,16 +1713,23 @@ def build(
+                 )
+ 
+             chunks = []
+-            for req_slice, query_slice in chunk_specs:
++            for chunk_idx, (req_slice, query_slice) in enumerate(chunk_specs):
+                 pcp_plan = None
+                 if req_idx is not None:
+                     assert shard_rows is not None
++                    metadata_copies = None
++                    if self._pcp_chunk_copies is not None:
++                        # Chunks in one batch must not reuse each other's slots.
++                        if chunk_idx == len(self._pcp_chunk_copies):
++                            self._pcp_chunk_copies.append(self._new_pcp_chunk_copies())
++                        metadata_copies = self._pcp_chunk_copies[chunk_idx]
+                     pcp_plan = build_pcp_global_chunk_plan(
+                         req_idx[req_slice],
+                         shard_rows[req_slice],
+                         self.dcp_world_size,
+                         self.device,
+                         self.cp_kv_cache_interleave_size,
++                        metadata_copies=metadata_copies,
+                     )
+                 metadata = build_prefill_chunk_metadata(
+                     req_slice.start,
+diff --git a/vllm/v1/worker/gpu/buffer_utils.py b/vllm/v1/worker/gpu/buffer_utils.py
+--- a/vllm/v1/worker/gpu/buffer_utils.py
++++ b/vllm/v1/worker/gpu/buffer_utils.py
+@@ -9,6 +9,10 @@
+ import torch
+ 
+ from vllm.logger import init_logger
++from vllm.model_executor.warmup.jit_warmup_triton_helper import (
++    TritonWarmupTensor,
++    triton_kernel_dispatcher_with_warmup,
++)
+ from vllm.triton_utils import tl, triton
+ from vllm.utils.platform_utils import is_pin_memory_available, is_uva_available
+ from vllm.utils.torch_utils import (
+@@ -143,6 +147,53 @@ def copy_to_gpu(
+         return uva.clone() if out is None else out.copy_(uva, non_blocking=True)
+ 
+ 
++def _copy_from_uva_warmup_inputs(size: int, dtype: torch.dtype) -> dict[str, Any]:
++    return dict(
++        grid=(triton.cdiv(size, 256),),
++        src=TritonWarmupTensor(dtype),
++        dst=TritonWarmupTensor(dtype),
++        n=size,
++        BLOCK_SIZE=256,
++    )
++
++
++@triton_kernel_dispatcher_with_warmup(warmup_inputs=_copy_from_uva_warmup_inputs)
++@triton.jit(do_not_specialize=["n"], do_not_specialize_on_alignment=["dst"])
++def _copy_from_uva_kernel(src, dst, n, BLOCK_SIZE: tl.constexpr):
++    offsets = tl.program_id(0) * BLOCK_SIZE + tl.arange(0, BLOCK_SIZE)
++    values = tl.load(src + offsets, mask=offsets < n, other=0)
++    tl.store(dst + offsets, values, mask=offsets < n)
++
++
++class SmMetadataCopy:
++    """Copy one-dimensional CPU arrays through coherent UVA using GPU cores.
++
++    Completion events protect pinned staging slots until the kernel reads them.
++    Size the pool for the caller's maximum number of concurrent batches.
++    """
++
++    def __init__(self, size: int, dtype: torch.dtype, max_concurrency: int):
++        assert is_uva_available()
++        self._pool = UvaBufferPool(size, dtype, max_concurrency)
++        self._events: list[torch.Event | None] = [None] * max_concurrency
++        self._slot = 0
++        _copy_from_uva_kernel.register_warmup(size=size, dtype=dtype)
++
++    def copy(self, x: np.ndarray, out: torch.Tensor) -> None:
++        assert x.ndim == out.ndim == 1
++        assert out.is_contiguous()
++        assert out.numel() >= len(x)
++        event = self._events[self._slot]
++        if event is not None and not event.query():
++            event.synchronize()
++        src = self._pool.copy_to_uva(x)
++        _copy_from_uva_kernel[(triton.cdiv(len(x), 256),)](src, out, len(x), 256)
++        if event is None:
++            event = self._events[self._slot] = torch.Event(device=out.device)
++        event.record()
++        self._slot = (self._slot + 1) % len(self._events)
++
++
+ class UvaBackedTensor:
+     def __init__(
+         self,
+diff --git a/vllm/v1/worker/gpu/model_runner.py b/vllm/v1/worker/gpu/model_runner.py
+--- a/vllm/v1/worker/gpu/model_runner.py
++++ b/vllm/v1/worker/gpu/model_runner.py
+@@ -81,6 +81,7 @@
+ from vllm.utils.gc_utils import freeze_gc_for_cudagraph_capture
+ from vllm.utils.math_utils import cdiv
+ from vllm.utils.mem_utils import DeviceMemoryProfiler, format_gib
++from vllm.utils.platform_utils import is_uva_available
+ from vllm.utils.torch_utils import STR_DTYPE_TO_TORCH_DTYPE, async_tensor_h2d
+ from vllm.v1.conf_compute_utils import install as install_conf_compute_copy_patches
+ from vllm.v1.core.sched.output import GrammarOutput, SchedulerOutput
+@@ -116,7 +117,10 @@
+     init_kv_cache,
+ )
+ from vllm.v1.worker.gpu.block_table import BlockTables
+-from vllm.v1.worker.gpu.buffer_utils import set_default_max_concurrency
++from vllm.v1.worker.gpu.buffer_utils import (
++    SmMetadataCopy,
++    set_default_max_concurrency,
++)
+ from vllm.v1.worker.gpu.cp_utils import prepare_dcp_local_seq_lens
+ from vllm.v1.worker.gpu.cudagraph_utils import (
+     BatchExecutionDescriptor,
+@@ -331,12 +335,13 @@ def __init__(self, vllm_config: VllmConfig, device: torch.device):
+         self.draft_tokens_handler = DraftTokensHandler(self.device)
+ 
+         # Built before memory profiling; block tables are attached at KV init.
+-        self.pcp_manager = pcp.maybe_build_pcp_manager(
+-            self.vllm_config,
+-            self.device,
+-            self.supports_mm_inputs,
+-            cls=self.pcp_manager_cls,
+-        )
++        with self.jit_warmup_registry.activate():
++            self.pcp_manager = pcp.maybe_build_pcp_manager(
++                self.vllm_config,
++                self.device,
++                self.supports_mm_inputs,
++                cls=self.pcp_manager_cls,
++            )
+ 
+         # Pooling models.
+         self.is_pooling_model = self.model_config.runner_type == "pooling"
+@@ -349,6 +354,25 @@ def __init__(self, vllm_config: VllmConfig, device: torch.device):
+             max_num_tokens=self.max_num_tokens,
+             device=self.device,
+         )
++        self._query_start_loc_copy: SmMetadataCopy | None = None
++        self._idx_mapping_copy: SmMetadataCopy | None = None
++        self._cu_num_logits_copy: SmMetadataCopy | None = None
++        if current_platform.is_cuda() and is_uva_available():
++            with self.jit_warmup_registry.activate():
++                max_concurrency = max(2, vllm_config.max_concurrent_batches)
++                self._query_start_loc_copy = SmMetadataCopy(
++                    self.max_num_reqs + 1,
++                    torch.int32,
++                    max_concurrency=max_concurrency,
++                )
++                self._idx_mapping_copy = SmMetadataCopy(
++                    self.max_num_reqs, torch.int64, max_concurrency=max_concurrency
++                )
++                self._cu_num_logits_copy = SmMetadataCopy(
++                    self.max_num_reqs + 1,
++                    torch.int32,
++                    max_concurrency=max_concurrency,
++                )
+         self.fast_prefill: FastPrefillHelper | None = None
+         if self.use_pp:
+             self.pp_handler = PPHandler(
+@@ -1509,10 +1533,14 @@ def prepare_inputs(
+         req_ids = batch_req_state.req_ids
+         num_scheduled_tokens_np = batch_req_state.num_scheduled_tokens
+         idx_mapping_np = batch_req_state.idx_mapping_np
+-        idx_mapping = async_tensor_h2d(
+-            idx_mapping_np, device=self.device, dtype=torch.int64
+-        )
+         num_reqs = len(req_ids)
++        if self._idx_mapping_copy is None:
++            idx_mapping = async_tensor_h2d(
++                idx_mapping_np, device=self.device, dtype=torch.int64
++            )
++        else:
++            idx_mapping = torch.empty(num_reqs, device=self.device, dtype=torch.int64)
++            self._idx_mapping_copy.copy(idx_mapping_np, idx_mapping)
+ 
+         # Get the number of draft tokens for each request.
+         draft_tokens = scheduler_output.scheduled_spec_decode_tokens
+@@ -1544,7 +1572,13 @@ def prepare_inputs(
+             cu_num_logits_np = np.empty(num_reqs + 1, dtype=np.int32)
+             cu_num_logits_np[0] = 0
+             np.cumsum(num_logits, out=cu_num_logits_np[1:])
+-            cu_num_logits = async_tensor_h2d(cu_num_logits_np, device=self.device)
++            if self._cu_num_logits_copy is None:
++                cu_num_logits = async_tensor_h2d(cu_num_logits_np, device=self.device)
++            else:
++                cu_num_logits = torch.empty(
++                    num_reqs + 1, device=self.device, dtype=torch.int32
++                )
++                self._cu_num_logits_copy.copy(cu_num_logits_np, cu_num_logits)
+ 
+         # The general branch also serves a no-draft batch with k != 1, and
+         # compact_batch's budget is only primed when drafts are scheduled.
+@@ -1573,7 +1607,10 @@ def prepare_inputs(
+         # Some attention backends like FA3 require query_start_loc to be non-decreasing.
+         query_start_loc_np[num_reqs + 1 :] = num_tokens
+         query_start_loc = self.input_buffers.query_start_loc
+-        async_tensor_h2d(query_start_loc_np, out=query_start_loc)
++        if self._query_start_loc_copy is None:
++            async_tensor_h2d(query_start_loc_np, out=query_start_loc)
++        else:
++            self._query_start_loc_copy.copy(query_start_loc_np, query_start_loc)
+         if adaptive_verification is not None:
+             (
+                 cu_num_logits,
+diff --git a/vllm/v1/worker/gpu/pcp_manager.py b/vllm/v1/worker/gpu/pcp_manager.py
+--- a/vllm/v1/worker/gpu/pcp_manager.py
++++ b/vllm/v1/worker/gpu/pcp_manager.py
+@@ -11,9 +11,11 @@
+ from vllm.distributed.parallel_state import get_dcp_group, get_pcp_group
+ from vllm.logger import init_logger
+ from vllm.platforms import current_platform
++from vllm.utils.platform_utils import is_uva_available
+ from vllm.utils.torch_utils import async_tensor_h2d
+ from vllm.v1.attention.backends.utils import PAD_SLOT_ID, get_dcp_local_seq_lens
+ from vllm.v1.worker.gpu.block_table import BlockTables
++from vllm.v1.worker.gpu.buffer_utils import SmMetadataCopy
+ from vllm.v1.worker.gpu.input_batch import (
+     InputBatch,
+     InputBuffers,
+@@ -73,6 +75,7 @@ def __init__(
+         dcp_rank: int = 0,
+         cp_interleave: int = 1,
+         moe_gathers_tokens: bool = False,
++        max_concurrency: int = 2,
+     ) -> None:
+         self.pcp_world_size = pcp_world_size
+         self.pcp_rank = pcp_rank
+@@ -105,8 +108,49 @@ def __init__(
+         )
+         self._max_num_local_reqs = max_num_local_reqs
+         self._max_num_tokens = max_num_tokens
++        self._hidden_restore_idx_copy: SmMetadataCopy | None = None
++        self._padded_gather_idx_copy: SmMetadataCopy | None = None
++        self._gathered_kv_write_mask_copy: SmMetadataCopy | None = None
++        self._query_start_loc_copy: SmMetadataCopy | None = None
++        self._idx_mapping_copy: SmMetadataCopy | None = None
++        self._moe_is_padding_copy: SmMetadataCopy | None = None
++        if device.type == "cuda" and current_platform.is_cuda() and is_uva_available():
++            num_tokens = max_num_tokens or 1
++            num_reqs = max_num_local_reqs or 1
++            self._hidden_restore_idx_copy = SmMetadataCopy(
++                num_tokens, torch.int64, max_concurrency
++            )
++            self._padded_gather_idx_copy = SmMetadataCopy(
++                num_tokens * pcp_world_size, torch.int64, max_concurrency
++            )
++            self._gathered_kv_write_mask_copy = SmMetadataCopy(
++                num_tokens * pcp_world_size, torch.bool, max_concurrency
++            )
++            self._query_start_loc_copy = SmMetadataCopy(
++                num_reqs + 1, torch.int32, max_concurrency
++            )
++            self._idx_mapping_copy = SmMetadataCopy(
++                num_reqs, torch.int64, max_concurrency
++            )
++            if self._moe_is_padding is not None:
++                self._moe_is_padding_copy = SmMetadataCopy(
++                    num_tokens * pcp_world_size, torch.bool, max_concurrency
++                )
+         self.set_block_tables(block_tables)
+ 
++    def _copy_metadata(
++        self,
++        x: np.ndarray,
++        copier: SmMetadataCopy | None,
++        out: torch.Tensor | None = None,
++    ) -> torch.Tensor:
++        if copier is None:
++            return async_tensor_h2d(x, device=self.device, out=out)
++        if out is None:
++            out = torch.empty_like(torch.from_numpy(x), device=self.device)
++        copier.copy(x, out)
++        return out
++
+     def set_block_tables(self, block_tables: BlockTables | None) -> None:
+         """Attach the KV block tables, which only exist after KV cache init."""
+         self._block_tables = block_tables
+@@ -406,14 +450,14 @@ def _build_batch_layout(
+                     dtype=np.int64,
+                 )
+ 
+-        self._hidden_restore_idx = async_tensor_h2d(
+-            hidden_restore_idx, device=self.device
++        self._hidden_restore_idx = self._copy_metadata(
++            hidden_restore_idx, self._hidden_restore_idx_copy
+         )
+-        self._padded_gather_idx = async_tensor_h2d(
+-            padded_gather_idx, device=self.device
++        self._padded_gather_idx = self._copy_metadata(
++            padded_gather_idx, self._padded_gather_idx_copy
+         )
+-        self._gathered_kv_write_mask = async_tensor_h2d(
+-            gathered_kv_write_mask, device=self.device
++        self._gathered_kv_write_mask = self._copy_metadata(
++            gathered_kv_write_mask, self._gathered_kv_write_mask_copy
+         )
+         return segments_by_rank, per_rank_num_tokens
+ 
+@@ -591,13 +635,17 @@ def partition_batch(
+         local_query_start_loc_out = local_query_start_loc_np[1 : num_local_reqs + 1]
+         np.cumsum(local_num_scheduled_tokens, out=local_query_start_loc_out)
+         local_query_start_loc_np[num_local_reqs + 1 :] = num_local_tokens
+-        async_tensor_h2d(local_query_start_loc_np, out=input_buffers.query_start_loc)
++        self._copy_metadata(
++            local_query_start_loc_np,
++            self._query_start_loc_copy,
++            out=input_buffers.query_start_loc,
++        )
+         local_query_start_loc = input_buffers.query_start_loc[
+             : num_reqs_after_padding + 1
+         ]
+ 
+-        local_to_global_req_idx = async_tensor_h2d(
+-            local_to_global_req_idx_np, device=self.device
++        local_to_global_req_idx = self._copy_metadata(
++            local_to_global_req_idx_np, self._idx_mapping_copy
+         )
+         seq_lens = input_buffers.seq_lens[:num_reqs_after_padding]
+         real_seq_lens = seq_lens[:num_local_reqs]
+@@ -624,8 +672,10 @@ def partition_batch(
+         if self._moe_is_padding is not None:
+             rows = np.arange(num_local_tokens_padded)
+             gathered = rows >= np.array(per_rank_num_tokens)[:, None]
+-            is_padding = async_tensor_h2d(
+-                gathered.ravel(), out=self._moe_is_padding[: gathered.size]
++            is_padding = self._copy_metadata(
++                gathered.ravel(),
++                self._moe_is_padding_copy,
++                out=self._moe_is_padding[: gathered.size],
+             )
+ 
+         total_num_logits = num_local_reqs if num_local_tokens > 0 else 0
+@@ -935,4 +985,5 @@ def maybe_build_pcp_manager(
+         cp_interleave=parallel_config.cp_kv_cache_interleave_size,
+         # Without EP all2all kernels, MoERunner all-gathers PCP tokens to route.
+         moe_gathers_tokens=not parallel_config.enable_expert_parallel,
++        max_concurrency=max(2, vllm_config.max_concurrent_batches),
+     )

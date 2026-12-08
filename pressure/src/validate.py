@@ -1,0 +1,30 @@
+"""Verify report links, archive hashes, figures, event causality and complete high-load wave denominators."""
+from pathlib import Path
+import base64
+import hashlib
+import json
+import re
+import pandas as pd
+from trace_analysis import root,tables
+
+report=(root/"REPORT.md").read_text(encoding="utf8");html=(root/"index.html").read_text(encoding="utf8")
+for ref in re.findall(r"\]\(([^)]+)\)",report):
+    if not ref.startswith(("https://","#")) and not (root/ref).exists():raise FileNotFoundError(ref)
+figs=re.findall(r"!\[[^\]]*\]\(([^)]+)\)",report)
+if len(figs)!=html.count("data:image/png;base64,"):raise ValueError("image count")
+for path,b64 in zip(figs,re.findall(r'data:image/png;base64,([^"]+)',html)):
+    if base64.b64decode(b64)!=(root/path).read_bytes():raise ValueError(path)
+waves=pd.read_csv(tables/"waves.csv");req=pd.read_csv(tables/"requests.csv.gz");sess=pd.read_csv(tables/"sessions.csv.gz")
+assert waves.sessions.sum()==len(sess) and waves.calls.sum()==len(req)
+assert (waves.sessions<=waves.B).all() and (req.end>=req.arr).all()
+assert (waves.restored_candidates.fillna(0)<=waves.observed_candidates).all()
+for row in json.loads((root/"raw/catalog.json").read_text()):
+    path=root/"raw/archives"/row["file"]
+    if hashlib.file_digest(path.open("rb"),"sha256").hexdigest()!=row["sha256"]:raise ValueError(path)
+checks=dict(archives=len(json.loads((root/"raw/catalog.json").read_text())),waves=len(waves),sessions=len(sess),requests=len(req),figures=len(figs))
+for table,field in (("arb.csv.gz","verified"),("layers.csv","all_logits_equal")):
+    if (tables/table).exists():
+        ds=pd.read_csv(tables/table);assert ds[field].all();checks[table]=len(ds)
+if (tables/"critical_output.csv.gz").exists():checks["joined_critical_copies"]=len(pd.read_csv(tables/"critical_output.csv.gz"))
+(root/"tables/audit.json").write_text(json.dumps(checks,indent=2)+"\n")
+print(checks)

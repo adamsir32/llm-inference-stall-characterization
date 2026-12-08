@@ -1,0 +1,9 @@
+raw/archives/*.tar.gz binary
+tables/*.gz binary
+figures/*.png binary
+upstream/*.patch -text -diff
+raw/runtime-*.patch -text -diff
+*.py text eol=lf
+*.cu text eol=lf
+*.md text eol=lf
+*.html text eol=lf

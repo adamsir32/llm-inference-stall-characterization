@@ -1,0 +1,32 @@
+2026-12-09T01:13:51+08:00
+name, compute_cap, driver_version, memory.total [MiB], pcie.link.gen.max, pcie.link.width.max
+NVIDIA H100 PCIe, 9.0, 570.124.06, 81559 MiB, 5, 16
+	GPU0	CPU Affinity	NUMA Affinity	GPU NUMA ID
+GPU0	 X 	0-31	0		N/A
+
+Legend:
+
+  X    = Self
+  SYS  = Connection traversing PCIe as well as the SMP interconnect between NUMA nodes (e.g., QPI/UPI)
+  NODE = Connection traversing PCIe as well as the interconnect between PCIe Host Bridges within a NUMA node
+  PHB  = Connection traversing PCIe as well as a PCIe Host Bridge (typically the CPU)
+  PXB  = Connection traversing multiple PCIe bridges (without traversing the PCIe Host Bridge)
+  PIX  = Connection traversing at most a single PCIe bridge
+  NV#  = Connection traversing a bonded set of # NVLinks
+CPU(s):                                  32
+Model name:                              AMD Ryzen 9 9950X 16-Core Processor
+Thread(s) per core:                      2
+Core(s) per socket:                      16
+Socket(s):                               1
+CPU(s) scaling MHz:                      55%
+NUMA node(s):                            1
+NUMA node0 CPU(s):                       0-31
+               total        used        free      shared  buff/cache   available
+Mem:     132477726720 40590807040 27201376256 25860067328 92806434816 91886919680
+Swap:    137438949376   449691648 136989257728
+Cuda compilation tools, release 12.8, V12.8.93
+Build cuda_12.8.r12.8/compiler.35583870_0
+__version__ = version = '0.34.0'
+__commit_id__ = commit_id = 'g62d4bc3c7'
+4
+amd_iommu_0
