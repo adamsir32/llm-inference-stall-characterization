@@ -115,10 +115,11 @@ def analyze(folder):
         match=re.fullmatch(r"wave-(\d+)-(-?\d+)-(\d+)-(\d+)",wave.name)
         B,N,gap,wait=map(int,match.groups());key={**base,"B":B,"N":N,"gap":gap,"wait":wait}
         if N in (-2,-3):continue
-        sessions={};calls=[];tools={}
+        sessions={};calls=[];tools={};source_tasks=[]
         if N==-1:
             for p in wave.glob("source-*.json"):
                 z=get(p);name=z["session"];sessions[name]=(z["start"],z["end"],z.get("exact",False))
+                source_tasks.append(z)
                 tools[name]=[(t["start"],t["end"]) for t in z["tools"]]
                 for q in z["requests"]:
                     calls.append(dict(session=name,rid=q["rid"],start=q["arr"],end=q["end"],chunks=q["chunks"],usage=q["usage"],output_sha=q["output_sha"],prompt_sha=q["input_sha"],status=200))
@@ -231,11 +232,16 @@ def analyze(folder):
                 last_bin=(e["t"]-t0)//100_000_000
                 pools.append(dict(**key,seconds=(e["t"]-t0)/1e9,**pool_state))
         row=dict(**key,sessions=len(sessions),calls=len(calls),valid_calls=sum(q.get("status")==200 for q in calls),wall_s=active_span,
+                 source_wrapped=sum(q["wrapped_exact"] for q in source_tasks) if source_tasks and all("wrapped_exact" in q for q in source_tasks) else None,
+                 source_first_correct=sum(q["first_line_correct"] for q in source_tasks) if source_tasks and all("first_line_correct" in q for q in source_tasks) else None,
+                 source_explicit_choice=sum(q["explicit_tool_choice"] is not None for q in source_tasks) if source_tasks and all("explicit_tool_choice" in q for q in source_tasks) else None,
+                 source_contains=sum(q.get("contains",False) for q in source_tasks) if source_tasks else None,
                  passed=sum(r[2] is True for r in sessions.values()),tct_p50_ms=pct([r["TCT_ms"] for r in session_records],.5),
                  tct_p95_ms=pct([r["TCT_ms"] for r in session_records],.95),ttft_n=len(tt),ttft_p95_ms=pct(tt,.95),actual_prompt_p50=pct([r["prompt"] for r in real_requests],.5),
                  itl_requests=sum(q["itl_samples"]>0 for q in real_requests),itl_samples=sum(q["itl_samples"] for q in real_requests),
                  itl_request_p95_median_ms=pct([q["itl_p95"] for q in real_requests],.5),
                  load_GiB=h/2**30 if h is not None else None,store_GiB=d/2**30 if d is not None else None,load_counter_before=metric(before,"kv_offload_load_bytes_total") is not None,
+                 external_query_tokens=delta(before,after,"external_prefix_cache_queries_total"),external_hit_tokens=delta(before,after,"external_prefix_cache_hits_total"),
                  preemptions=delta(before,after,"num_preemptions_total"),own_jobs=len(good) if events else None,own_GiB=own_h/2**30 if events else None,
                  peer_envelope_requests=sum((q["peer_transfer_envelope_ms"] or 0)>0 for q in real_requests) if events else None,
                  h2d_owner_coverage=len(good)/sum(j["h2d"] for j in work) if sum(j["h2d"] for j in work) else None,

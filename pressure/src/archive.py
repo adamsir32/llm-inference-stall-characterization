@@ -41,6 +41,8 @@ def encode(path,data):
         return json.dumps(result,separators=(",",":")).encode()
     if name.startswith("source-") and name.endswith(".json"):
         r=json.loads(data)
+        from source_eval import score
+        r.update(score(r))
         for q in r["requests"]:q.pop("output",None)
         return json.dumps(r,separators=(",",":")).encode()
     return data

@@ -65,6 +65,8 @@ aud=w[w.N==-1]
 section("3　原始任务与源码工具形成的上下文",
     "新增的源码导航 Agent 在实际 vLLM 模块里寻找指定函数的参数，模型先选阅读或符号查找工具，随后消费真实源码，经语法编译后再给最终答案。上下文长度由所读模块与函数决定。原生历史工作流继续运行冻结检索及 LabelPack 任务。SLO goodput 定义为语义通过且完整 TCT 在 60 或 180 秒内的任务数除以整波秒数。请求级 TTFT 只使用实际流首内容，ITL 只统计有 token 计数且相邻计数增加一个的输出。表中实际输入长度按每波请求取中位。",
     md(aud.groupby(["mode","B"],as_index=False).agg(process=("run","nunique"),sessions=("sessions","sum"),prompt=("actual_prompt_p50","median"),loaded=("load_GiB","median"),written=("store_GiB","median"),slo=("goodput180","median")) if len(aud) else aud,{"mode":"策略","B":"并发","process":"进程","sessions":"会话","prompt":"实收 token","loaded":"H2D GiB","written":"D2H GiB","slo":"成功任务／秒（180 s）"}),
+    "源码任务预先定义的主指标要求只返回正确标识符。复核原始输出发现部分回答有 Answer 前缀或引号，因此另报事后确定的单行格式归一得分。首行答对但随后继续生成也单列，均不回填严格 goodput。未明确选出单一工具时，客户端默认读取模块。",
+    md(aud.groupby(["mode","B"],as_index=False).agg(sessions=("sessions","sum"),strict=("passed","sum"),wrapped=("source_wrapped",lambda v:v.sum(min_count=1)),first=("source_first_correct",lambda v:v.sum(min_count=1)),explicit=("source_explicit_choice",lambda v:v.sum(min_count=1))) if len(aud) else aud,{"mode":"策略","B":"并发","sessions":"源码任务","strict":"严格通过","wrapped":"完整单行归一通过","first":"首行归一通过","explicit":"模型明确选工具"}),
     link("sessions.csv.gz","逐会话 TCT、工具及等待时间"))
 section("4　装机版本、强基线及补丁",
     "装机 vLLM 为 0.34.0，wheel 内嵌版本为 g62d4bc3c7。服务使用的上游提交为 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca，原生基线与四个补丁分别运行。CUDA 微基准由 nvcc 12.8.93 编译。[vLLM 装机提交](https://github.com/vllm-project/vllm/commit/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca)",

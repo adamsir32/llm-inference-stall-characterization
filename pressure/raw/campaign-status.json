@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796753787.244429,
+  "snapshot_unix": 1796754246.1766553,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -25,9 +25,9 @@
     },
     "hardware": {
       "waves_planned": 17,
-      "waves_accepted": 0,
+      "waves_accepted": 4,
       "standalone_planned": 19,
-      "standalone_accepted": 0,
+      "standalone_accepted": 3,
       "missing_waves": [
         [
           0,
@@ -70,50 +70,6 @@
           1,
           16,
           8192,
-          0,
-          0
-        ],
-        [
-          0,
-          "native",
-          48,
-          24,
-          0,
-          32,
-          -1,
-          0,
-          0
-        ],
-        [
-          0,
-          "native",
-          48,
-          24,
-          0,
-          64,
-          -1,
-          0,
-          0
-        ],
-        [
-          0,
-          "native",
-          48,
-          24,
-          0,
-          128,
-          -1,
-          6,
-          0
-        ],
-        [
-          0,
-          "native",
-          48,
-          24,
-          0,
-          128,
-          0,
           0,
           0
         ],
@@ -219,7 +175,6 @@
       ],
       "missing_standalone": [
         "arbitration-nsys",
-        "arbitration-r0",
         "arbitration-r1",
         "arbitration-r2",
         "host-alone-r0",
@@ -231,10 +186,8 @@
         "host-dma-r0",
         "host-dma-r1",
         "host-dma-r2",
-        "layers-r0",
         "layers-r1",
         "layers-r2",
-        "tail-r0",
         "tail-r1",
         "tail-r2"
       ],
@@ -242,7 +195,7 @@
     },
     "source": {
       "waves_planned": 70,
-      "waves_accepted": 0,
+      "waves_accepted": 4,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
@@ -375,50 +328,6 @@
           0,
           64,
           16384,
-          0,
-          0
-        ],
-        [
-          0,
-          "native",
-          48,
-          24,
-          0,
-          32,
-          -1,
-          0,
-          0
-        ],
-        [
-          0,
-          "native",
-          48,
-          24,
-          0,
-          64,
-          -1,
-          0,
-          0
-        ],
-        [
-          0,
-          "native",
-          48,
-          24,
-          0,
-          128,
-          -1,
-          6,
-          0
-        ],
-        [
-          0,
-          "native",
-          48,
-          24,
-          0,
-          128,
-          0,
           0,
           0
         ],

@@ -95,6 +95,8 @@ def run_one(args,slot,barrier,tasks,modules):
         last=ask(args.url,messages,16,f"audit-r{args.rep}-{slot}-confirm");row["requests"].append(last)
         row["exact"]=last["output"].strip(" \'`\n.\t\"")==answer
         row["contains"]=answer in re.findall(r"[A-Za-z_]\w*",last["output"])
+        from source_eval import score
+        row.update(score(row))
     except Exception as exc:row["error"]=repr(exc)
     row["end"]=clock()
     (args.out/(session+".json")).write_text(json.dumps(row,separators=(",",":")))

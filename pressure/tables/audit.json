@@ -1,7 +1,9 @@
 {
-  "archives": 7,
-  "waves": 23,
-  "sessions": 1088,
-  "requests": 11275,
-  "figures": 3
+  "archives": 11,
+  "waves": 27,
+  "sessions": 1440,
+  "requests": 13273,
+  "figures": 6,
+  "arb.csv.gz": 417,
+  "layers.csv": 84
 }
