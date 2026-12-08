@@ -28,9 +28,9 @@ for row in rows:
     overlay=root/"private"/f"pr-{pr}"
     if not overlay.exists():git(store,"worktree","add","-b",branch,str(overlay),"HEAD")
     patch=up/f"{pr}.patch"
-    check=git(overlay,"apply","--check","--include=vllm/*",patch,check=False)
+    check=git(store,"apply","--check","--include=vllm/*",patch,check=False)
     row.update(applies=check.returncode==0,check=check.stderr,branch=branch)
-    if row["applies"]:
+    if row["applies"] and git(overlay,"rev-parse","HEAD").stdout==git(store,"rev-parse","HEAD").stdout:
         git(overlay,"apply","--include=vllm/*",patch)
         git(overlay,"add",".");git(overlay,"commit","-qm",f"Apply upstream runtime changes for PR {pr}")
     row["source_commit"]=git(overlay,"rev-parse","HEAD").stdout.strip()

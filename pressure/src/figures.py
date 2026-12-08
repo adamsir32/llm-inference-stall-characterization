@@ -46,6 +46,15 @@ if not tl.empty:
     ax.set_ylim(-1,len(sessions));ax.grid(axis="x",alpha=.18)
     ax.legend([Line2D([],[],color=c,lw=4) for c in (blue,orange,purple)],["Model call","Tool","Owned load to admission"],fontsize=8,loc="lower right")
     finish(fig,"timeline")
+pool=get("pools.csv.gz")
+if not pool.empty:
+    target=pool[(pool.B==64)&(pool.N==16384)&(pool["mode"]=="native")&(pool.gpu==48)]
+    if not target.empty:
+        g=target[target.run==target.run.iloc[0]].sort_values("seconds")
+        fig,ax=plt.subplots(figsize=(8.3,3.0))
+        for col,c,n in [("gpu_referenced_GiB",blue,"GPU referenced"),("cpu_occupied_GiB",orange,"CPU occupied"),("cpu_evictable_GiB",green,"CPU evictable")]:
+            if col in g:ax.step(g.seconds,g[col],where="post",lw=1.0,c=c,label=n)
+        ax.set(xlabel="Seconds after first session started",ylabel="GiB");ax.grid(axis="y",alpha=.2);ax.legend(ncols=3,fontsize=8);finish(fig,"workingset")
 p=get("pareto.csv")
 if not p.empty:
     fig,ax=plt.subplots(figsize=(6.4,3.8))

@@ -11,14 +11,19 @@ root=Path.cwd();dest=root/"private/public"
 subprocess.run([sys.executable,"src/archive.py"],check=True)
 catalog=json.loads((dest/"catalog.json").read_text())
 previous=set(sys.argv[2:])
+for option in sys.argv[2:]:
+    if option.startswith("--known="):
+        previous.update((root/"private"/Path(option[8:]).name).read_text().splitlines())
 def add(t,path,content):
     info=tarfile.TarInfo(path);info.size=len(content);t.addfile(info,io.BytesIO(content))
 with tarfile.open(root/"private"/(sys.argv[1]+".tar"),"w") as t:
     add(t,"catalog.json",(dest/"catalog.json").read_bytes())
     for row in catalog:
         if row["sha256"] not in previous:t.add(dest/row["file"],arcname="archives/"+row["file"],recursive=False)
+    for package in (root/"private/source-bundles").glob("*.tar.gz"):
+        t.add(package,arcname="sources/"+package.name,recursive=False)
     for f in (root/"raw").glob("*"):
-        if f.name in ("compatibility.json","merges.json","ports.json","platform.txt") or f.name.startswith("runtime-") and f.suffix==".patch":
+        if f.name in ("compatibility.json","merges.json","ports.json","platform.txt","model-hashes.json") or f.name.startswith("runtime-") and f.suffix==".patch":
             add(t,f.name,re.sub(rb"\x1b\[[0-9;]*[A-Za-z]",b"",f.read_bytes()))
     failures=[]
     for line in (root/"raw/failures.jsonl").read_text().splitlines() if (root/"raw/failures.jsonl").exists() else []:

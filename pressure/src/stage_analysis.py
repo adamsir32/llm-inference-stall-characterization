@@ -1,0 +1,70 @@
+"""Request-owned restore stages and byte-matched CUPTI copy/compute union. The first batch attention is an upper endpoint."""
+from collections import defaultdict,Counter
+import csv
+from trace_analysis import raw,jsonl,get,save,rid,clip,measure,pct
+def run():
+    stages=[];gpu=[];meta=[];profiles=[]
+    for folder in raw.glob("v2-*"):
+        if not (folder/".verified").exists():continue
+        configs=list(folder.rglob("joins.jsonl"))
+        if not configs:continue
+        cfg=get(folder/"config.json")
+        labels={r["id"]:(w,r) for p in configs for w in jsonl(p) for r in w["donors"]+w["peers"]}
+        events=[]
+        for p in folder.glob("engine-*.jsonl"):events.extend(jsonl(p))
+        if not events:continue
+        events.sort(key=lambda e:e["t"])
+        by=defaultdict(list);sched=defaultdict(list);exe=defaultdict(list);jobs=defaultdict(list);meta_c=Counter()
+        for e in events:
+            if e["kind"]=="sm_meta":meta_c[e["bytes"]]+=1
+            if e.get("rid"):by[rid(e["rid"])].append(e)
+            if e["kind"]=="batch":
+                for r in e["tokens"]:sched[rid(r)].append(e)
+            if e["kind"]=="execute":
+                for r in e["rids"]:exe[rid(r)].append(e)
+            if "job" in e:jobs[e["job"]].append(e)
+        for n,v in meta_c.items():meta.append(dict(run=folder.name,mode=cfg["mode"],size=n,calls=v))
+        captures=[]
+        for path in folder.glob("cupti-[0-9]*/activities.csv"):
+            with (path.parent/"anchors.csv").open() as f:anchors=list(csv.DictReader(f))
+            if not anchors:continue
+            anchor=min(anchors,key=lambda a:int(a["hi"])-int(a["lo"]))
+            offset=(int(anchor["hi"])+int(anchor["lo"]))//2-int(anchor["cupti"])
+            with path.open() as f:acts=list(csv.DictReader(f))
+            for a in acts:a["s"]=int(a["start"])+offset;a["e"]=int(a["end"])+offset
+            captures.append(acts)
+        for jid,ee in jobs.items():
+            own=next((e for e in ee if e["kind"]=="load_job"),None)
+            if not own:continue
+            r=rid(own["rid"])
+            if r not in labels:continue
+            w,q=labels[r];submit=[e for e in ee if e["kind"]=="submit" and e["h2d"]]
+            if not submit:continue
+            start=min(e["start"] for e in submit);end=max(e["end"] for e in submit);expected=sum(int(n)*v for e in submit for n,v in e["sizes"].items())
+            def stamp(kind):return next((e["t"] for e in by[r] if e["kind"]==kind and e["t"]>=start),None)
+            worker=stamp("worker_notice");notice=stamp("scheduler_notice");poll=next((e for e in ee if e["kind"]=="event_polled"),{})
+            early=next((e for e in ee if e["kind"]=="early_ready"),{})
+            # A synchronous load is already scheduled before its transfer is instantiated in the worker.
+            admission=next((e for e in sched[r] if e["end"]>=(notice or q["arr"])),{})
+            execute=next((e for e in exe[r] if e["end"]>=admission.get("start",start)),{})
+            st=dict(run=folder.name,mode=cfg["mode"],B=w["B"],bg=w["background"],arm=w["arm"],rep=cfg["rep"],rid=r,job=jid,
+                    bytes=expected,poll_bytes=poll.get("byte_count"),sync=own["sync"],returned=w["returned"],arr=q["arr"],start=start,end=end,
+                    poll=poll.get("t"),worker=worker,notice=notice,admission=admission.get("end"),execute_start=execute.get("start"),
+                    first=q["pub"][0][1],early_lo=early.get("lo"),early_hi=early.get("hi"),device_ms=1000*poll["device_s"] if poll.get("device_s") is not None else None)
+            stages.append(st)
+            for acts in captures:
+                api=[a for a in acts if a["kind"] in ("runtime","driver") and "memcpy" in a["name"].lower() and any(e["start"]<=a["s"]<=e["end"] for e in submit)]
+                ids={a["corr"] for a in api}
+                copies=[(a["s"],a["e"],int(a["bytes"])) for a in acts if a["kind"]=="copy" and a["name"]=="1" and a["corr"] in ids]
+                if not copies:continue
+                total=sum(n for _,_,n in copies);regions=[(a,b) for a,b,n in copies];last=max(b for a,b in regions)
+                kernels=[a for a in acts if a["kind"]=="kernel"]
+                exec_api={a["corr"] for a in acts if a["kind"] in ("runtime","driver") and execute.get("start",0)<=a["s"]<=execute.get("end",0)}
+                attention=next((a["s"] for a in sorted(kernels,key=lambda a:a["s"]) if a["s"]>=last and a["corr"] in exec_api and any(n in a["name"].lower() for n in ("flash","fmha","attention"))),None)
+                duration=measure(regions);overlap=measure(clip(regions,[(a["s"],a["e"]) for a in kernels]))
+                gpu.append(dict(**st,matched=total==expected,cupti_bytes=total,activities=len(copies),first_h2d=min(a for a,b in regions),last_h2d=last,attention=attention,
+                               copy_union_ms=duration/1e6,overlap_pct=100*overlap/duration if duration else None,
+                               dma_to_notice_ms=(notice-last)/1e6 if notice else None,dma_to_attention_ms=(attention-last)/1e6 if attention else None))
+    save("controlled_stages.csv.gz",stages);save("controlled_cupti.csv",gpu);save("metadata_calls.csv",meta)
+    print("observed admission chains / CUPTI jobs",len(stages),len(gpu))
+if __name__=="__main__":run()

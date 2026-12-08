@@ -52,7 +52,8 @@ def uspan(p):
     return sess,[(e["start_ns"],e["end_ns"]) for e in spans if e["kind"]=="tool" and e.get("end_ns")]
 
 def analyze(folder):
-    cfg=get(folder/"config.json");agentwaves=[];sessionrows=[];requestrows=[];jobrows=[];timelines=[];pressrows=[];oracles=[];frags=[];revisits=[]
+    cfg=get(folder/"config.json");agentwaves=[];sessionrows=[];requestrows=[];jobrows=[];timelines=[];pressrows=[];oracles=[];frags=[];revisits=[];pools=[]
+    if all(n in (-2,-3) for b,n,g,w in cfg["waves"]):return [[],[],[],[],[],[],[],[],[],[]]
     base=dict(run=folder.name,rep=cfg["rep"],mode=cfg["mode"],gpu=cfg["gpu"],cpu=cfg["cpu"],observer=int(cfg["observe"]))
     runtime=get(folder/"runtime.json") if (folder/"runtime.json").exists() else {}
     base["effective_gpu_GiB"]=runtime["kv_tokens"]/8192 if runtime.get("kv_tokens") else (cfg["gpu"] if cfg["mode"]!="auto" else None)
@@ -65,7 +66,7 @@ def analyze(folder):
         k=e["kind"]
         if "rid" in e:byrid[rid(e["rid"])].append(e)
         if "job" in e:jobs[e["job"]].append(e)
-        if k=="load_job":owners[e["job"]]=rid(e["rid"])
+        if k in ("load_job","store_job") and e.get("rid"):owners[e["job"]]=rid(e["rid"])
         if k=="batch":
             for r in e["tokens"]:batches[rid(r)].append(e["end"])
         if k=="pressure":pressure.append(e)
@@ -84,6 +85,8 @@ def analyze(folder):
         row=dict(job=jid,rid=r,h2d=int(trans["h2d"]),start=start,submitted=max((e["end"] for e in submits),default=None),polled=polled.get("t"),
                  worker=worker,notice=notice,admission=admission,bytes=total,polled_bytes=polled.get("byte_count"),device_ms=(polled["device_s"]*1000 if polled.get("device_s") is not None else None),
                  fragments=sum(sum(e["sizes"].values()) for e in submits),submit_thread_us=sum(e["thread_ns"] for e in submits)/1000,
+                 submit_wall_us=sum(e["end"]-e["start"] for e in submits)/1000,list_thread_us=sum(e["thread_ns"] for e in ee if e["kind"]=="list")/1000,
+                 list_wall_us=sum(e["end"]-e["start"] for e in ee if e["kind"]=="list")/1000,transfer_thread_us=trans["thread_ns"]/1000,
                  early_lo=probe.get("lo"),early_hi=probe.get("hi"),sync=next((e["sync"] for e in ee if e["kind"]=="load_job"),None))
         jr.append(row)
         for e in submits:
@@ -115,7 +118,8 @@ def analyze(folder):
         t0=min(r[0] for r in sessions.values());t1=max(r[1] for r in sessions.values())
         work=[j for j in jr if t0<=j["start"]<t1]
         real_rids={q["rid"] for q in calls};by_job=defaultdict(list)
-        for j in work:by_job[j["rid"]].append(j)
+        for j in work:
+            if j["h2d"]:by_job[j["rid"]].append(j)
         good=[j for j in work if j["h2d"] and j["rid"] in real_rids]
         d2h=[j for j in work if not j["h2d"]]
         pressure_w=[e for e in pressure if t0<=e["t"]<t1]
@@ -145,6 +149,9 @@ def analyze(folder):
         session_records=[];candidate_ids=set();real_requests=[]
         for name,(a,b,ok) in sessions.items():
             sequence=sorted((q for q in calls if q["session"]==name),key=lambda q:q["start"])
+            own_ids_session={q["rid"] for q in sequence}
+            peer_ids=real_rids-own_ids_session
+            peer_bounds=union((j["start"],j["polled"]) for j in work if j["rid"] in peer_ids and j["polled"])
             starts=[q["start"] for q in sequence]
             for _,end in tools[name]:
                 idx=bisect.bisect_left(starts,end)
@@ -162,7 +169,10 @@ def analyze(folder):
                 pubs=q.get("chunks",[]);ttft=(pubs[0][0]-q["start"])/1e6 if pubs else None
                 itl=[(j[0]-i[0])/1e6 for i,j in zip(pubs,pubs[1:]) if j[1]==1]
                 own_j=by_job[r];own+= [(j["start"],j["admission"]) for j in own_j if j["admission"]]
+                peer_exposure=measure(clip([(q["start"],q["end"])],peer_bounds)) if events else None
                 record=dict(**key,session=name,rid=r,arr=q["start"],end=q["end"],status=q.get("status"),prompt=prm,local=local,external=ext,fresh=fresh,
+                            relay_prep_ms=(q["start"]-q["ingress"])/1e6 if "ingress" in q else None,
+                            peer_transfer_envelope_ms=peer_exposure/1e6 if peer_exposure is not None else None,
                             loaded=sum(j["bytes"] for j in own_j),jobs=len(own_j),ttft=ttft,itl_p95=pct(itl,.95),itl_samples=len(itl),
                             output_sha=q.get("output_sha"),input_sha=q.get("prompt_sha"),candidate=int(r in candidate_ids),return_observed=int(bool(lookup or gpu)))
                 real_requests.append(record);requestrows.append(record);bodytimes.append((q["start"],q["end"]))
@@ -188,11 +198,27 @@ def analyze(folder):
         queried=[r for r in real_requests if r["fresh"] is not None];den=sum(r["prompt"] for r in queried)
         own_ids={j["rid"] for j in good}
         batch_e=[e for e in events if e["kind"]=="batch" and t0<=e["t"]<t1]
+        pool_state={};last_bin=None
+        for e in events:
+            if e["t"]>t1:break
+            if e["kind"]=="batch":
+                pool_state["gpu_referenced_GiB"]=(e["capacity"]-e["free"])/512
+            elif e["kind"]=="cpu_pool" and e["capacity"]:
+                unit=cfg["cpu"]/e["capacity"]
+                pool_state.update(cpu_occupied_GiB=e["used"]*unit,cpu_evictable_GiB=e["evictable"]*unit)
+            else:continue
+            if e["t"]>=t0 and (e["t"]-t0)//100_000_000!=last_bin:
+                last_bin=(e["t"]-t0)//100_000_000
+                pools.append(dict(**key,seconds=(e["t"]-t0)/1e9,**pool_state))
         row=dict(**key,sessions=len(sessions),calls=len(calls),valid_calls=sum(q.get("status")==200 for q in calls),wall_s=active_span,
                  passed=sum(r[2] is True for r in sessions.values()),tct_p50_ms=pct([r["TCT_ms"] for r in session_records],.5),
                  tct_p95_ms=pct([r["TCT_ms"] for r in session_records],.95),ttft_n=len(tt),ttft_p95_ms=pct(tt,.95),actual_prompt_p50=pct([r["prompt"] for r in real_requests],.5),
                  load_GiB=h/2**30 if h is not None else None,store_GiB=d/2**30 if d is not None else None,load_counter_before=metric(before,"kv_offload_load_bytes_total") is not None,
                  preemptions=delta(before,after,"num_preemptions_total"),own_jobs=len(good) if events else None,own_GiB=own_h/2**30 if events else None,
+                 peer_envelope_requests=sum((q["peer_transfer_envelope_ms"] or 0)>0 for q in real_requests) if events else None,
+                 h2d_owner_coverage=len(good)/sum(j["h2d"] for j in work) if sum(j["h2d"] for j in work) else None,
+                 d2h_owner_coverage=sum(j["rid"] in real_rids for j in d2h)/len(d2h) if d2h else None,
+                 unconsumed_or_replaced_GiB=max(0,d/2**30-(h or 0)/2**30-cfg["cpu"]) if d is not None and (h is not None or events) else None,
                  matched_requests=len(own_ids) if events else None,observed_candidates=sum(r["candidate"] and r["return_observed"] for r in real_requests),
                  restored_candidates=len(candidate_ids & own_ids) if events else None,tool_candidates=len(candidate_ids),burst_pairs5ms=sum(x<=5 for x in gaps),gap_pairs=len(gaps),
                  max_remote_requests=max((len(e["remote"]) for e in pressure_w),default=None),max_remote_GiB=max_pages/512 if max_pages is not None else None,
@@ -208,22 +234,32 @@ def analyze(folder):
             # Entire submission-to-observation windows include intervening compute. This is a deliberately broad exposure bound.
             exposure=measure(clip([(t0,t1)],transfers+waiting))/1e9
             long_tool=max((measure(clip(tools[s],[(t0,t1)]))/1e9 for s in sessions),default=0)
-            lb1=max(active_span-exposure,long_tool,0)
+            # Fixed real-model path. Give the device generous service ceilings. Ignore attention,
+            # LM head and decoding FLOPs, and allow 256 MiB of weights to survive every batch.
+            params=32*(2*4096**2+2*4096*1024+3*4096*14336)
+            fresh=sum(q["fresh"] for q in queried if q["status"]==200)
+            done_rids={q["rid"] for q in real_requests if q["status"]==200}
+            forwards=sum(1 for e in events if e["kind"]=="execute" and t0<=e["start"]<=e["end"]<=t1 and
+                         e["rids"] and all(rid(identity) in done_rids for identity in e["rids"]))
+            compute_floor=fresh*2*params/8e14
+            weight_floor=max(0,forwards-1)*(2*params-256*2**20)/2.1e12
+            lb1=max(active_span-exposure,long_tool,compute_floor,weight_floor,0)
             eligible=[j for j in work if j["polled"] and t0<=j["start"]<=j["polled"]<=t1]
             h_b=sum(j["bytes"] for j in eligible if j["h2d"]);d_b=sum(j["bytes"] for j in eligible if not j["h2d"])
             # The directional rates come from the older same-host calibration, explicitly a model assumption.
             lower2=max(lb1,h_b/52e9,d_b/52e9)
             oracles.append(dict(**key,wall_s=active_span,exposure_s=exposure,tool_span_lower_s=long_tool,
-                        O1_saving_s=active_span-lb1,O2_saving_s=max(0,active_span-lower2),h2d_inside=h_b,d2h_inside=d_b,
+                        O1_saving_s=max(0,active_span-lb1),O2_saving_s=max(0,active_span-lower2),h2d_inside=h_b,d2h_inside=d_b,
+                        model_forwards=forwards,prompt_matmul_floor_s=compute_floor,weight_read_floor_s=weight_floor,
                         own_exposure_sum_s=sum(r["own_restore_union_ms"] for r in session_records)/1000,session_sum_s=sum(r["TCT_ms"] for r in session_records)/1000))
-    return [agentwaves,sessionrows,requestrows,jobrows,timelines,pressrows,oracles,frags,revisits]
+    return [agentwaves,sessionrows,requestrows,jobrows,timelines,pressrows,oracles,frags,revisits,pools]
 
 if __name__=="__main__":
-    groups=[[] for _ in range(9)]
+    groups=[[] for _ in range(10)]
     for folder in sorted(raw.glob("v2-*")):
         if not (folder/".verified").exists():continue
         if not ((folder/"done.json").exists() or (folder/"failure.json").exists()):continue
         values=analyze(folder)
         for group,rows in zip(groups,values):group.extend(rows)
-    for name,rows in zip(("waves.csv","sessions.csv.gz","requests.csv.gz","transfers.csv.gz","timeline.csv.gz","pressure.csv.gz","oracles.csv","fragments.csv.gz","revisits.csv.gz"),groups):save(name,rows)
+    for name,rows in zip(("waves.csv","sessions.csv.gz","requests.csv.gz","transfers.csv.gz","timeline.csv.gz","pressure.csv.gz","oracles.csv","fragments.csv.gz","revisits.csv.gz","pools.csv.gz"),groups):save(name,rows)
     print("waves, sessions, requests, jobs",*[len(x) for x in groups[:4]])

@@ -34,6 +34,8 @@ def run(rep,mode,gpu,cpu,waves,observe):
     if list(series.glob("*/done.json")):return
     c.free_gpu()
     out=series/str(time.time_ns());out.mkdir()
+    from provenance import record
+    record(out)
     args=[c.modern,"-m","vllm.entrypoints.openai.api_server","--host","127.0.0.1","--port","19641",
           "--model",c.model,"--served-model-name","llama-3.1-8b-base","--chat-template",c.template,"--dtype","bfloat16",
           "--kv-cache-memory-bytes",str(gpu*2**30),"--block-size","16","--max-num-seqs","128","--enable-prefix-caching",
@@ -49,19 +51,23 @@ def run(rep,mode,gpu,cpu,waves,observe):
         conf={"canonical_layout":True} if mode=="canonical" else {"sync_load_budget_bytes":{"budget":256,"budget64":64,"budget1024":1024,"adaptive":1024}[mode]*2**20}
         args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config=conf))]
         if mode=="canonical":args+=["--distributed-executor-backend","mp"]
-    if mode in ("hot2","hot3"):
-        args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config={"store_threshold":int(mode[-1])}))]
+    if mode in ("hot2","hot3","hotcap"):
+        args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config={"store_threshold":3 if mode=="hot3" else 2}))]
     ex={"PYTHONPATH":str(src)+":"+str(history/"src")}
     if mode=="limit2":args+=["--max-num-inflight-kv-loads","2"]
     if mode=="ttl":ex["PRESSURE_TTL"]="1"
     if mode=="adaptive":ex["PRESSURE_ADAPTIVE"]="1"
+    if mode=="counterfact":ex["PRESSURE_COUNTERFACT"]=str(out)
     if mode in ("bytecap","bytecapnew"):ex["PRESSURE_RESERVED_LIMIT"]=str(2*2**30)
     if mode=="bytecapnew":ex["PRESSURE_ONLY_NEW"]="1"
-    if mode.startswith("pr"):
-        ex["PYTHONPATH"]=str(root/"private"/("import-"+mode[2:]))+":"+ex["PYTHONPATH"]
+    if mode.startswith("pr") or mode=="hotcap":
+        pr=mode[2:7] if mode.startswith("pr") else "70741"
+        ex["PYTHONPATH"]=str(root/"private"/("import-"+pr))+":"+ex["PYTHONPATH"]
     if mode in ("pr65519","pr70741"):
         ex["VLLM_KV_OFFLOAD_MAX_LOAD_SUBMIT_DESCRIPTORS"]="128"
     if mode=="pr70741":ex["VLLM_KV_OFFLOAD_MAX_LOAD_INFLIGHT_DESCRIPTORS"]="512"
+    if mode=="pr70741mid":
+        ex.update(VLLM_KV_OFFLOAD_MAX_LOAD_SUBMIT_DESCRIPTORS="1024",VLLM_KV_OFFLOAD_MAX_LOAD_INFLIGHT_DESCRIPTORS="4096")
     if any(n==-2 for b,n,g,w in waves):
         ex["PRESSURE_IO"]=str(out)
         if mode=="priority":ex["PRESSURE_PRIORITY"]="1"
@@ -69,6 +75,10 @@ def run(rep,mode,gpu,cpu,waves,observe):
     if observe:ex["KV_EVENT_DIR"]=str(out)
     if observe and gpu<=24:ex["PRESSURE_CASCADE"]="1"
     if mode=="native" and observe and any(n==-3 for b,n,g,w in waves):ex["PRESSURE_EARLY_PROBE"]="1"
+    if observe and mode in ("native","budget1024","pr69923","adaptive") and any(n==-3 for b,n,g,w in waves):
+        ex["KV_CUPTI"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
+        ex["KV_CUPTI_TARGET"]="J-1-8192-16-restore-donor0"
+    if observe and mode=="pr69923":ex["PRESSURE_META"]="1"
     (out/"config.json").write_text(json.dumps(dict(rep=rep,mode=mode,gpu=gpu,cpu=cpu,waves=waves,observe=observe,args=[str(x) for x in args])))
     if c.healthy(c.url+"/health") or c.healthy(c.env["SERVICE_URL"]+"/health"):raise RuntimeError("ports in use")
     server=c.spawn(args,out/"server.log",ex)
@@ -84,7 +94,9 @@ def run(rep,mode,gpu,cpu,waves,observe):
         (out/"runtime.json").write_text(json.dumps(dict(kv_tokens=int(kv[1].replace(",","")) if kv else None,
             allocation="framework_default" if mode=="auto" else "explicit",graphs_full="CUDA graphs (FULL)" in startup,
             graphs_piecewise="CUDA graphs (PIECEWISE)" in startup,async_scheduling=True)))
-        proxy=c.spawn([c.modern,src/"relay.py",out/"requests.jsonl",c.url,19642],out/"proxy.log",{"KV_REFERENCE":"1"})
+        px={"KV_REFERENCE":"1"}
+        if mode!="relay100":px["PRESSURE_WIDE_RELAY"]="1"
+        proxy=c.spawn([c.modern,src/"relay.py",out/"requests.jsonl",c.url,19642],out/"proxy.log",px)
         for i in range(180):
             if c.healthy(c.env["SERVICE_URL"]+"/health"):break
             if proxy.poll() is not None:raise RuntimeError("relay died")
@@ -96,30 +108,16 @@ def run(rep,mode,gpu,cpu,waves,observe):
             dest.mkdir()
             (dest/"before.json").write_text(json.dumps(metrics(c.url)))
             if n==-2:
-                from foreground import run as foreground
-                import concurrent.futures
-                with concurrent.futures.ThreadPoolExecutor(1) as pool:
-                    task=pool.submit(foreground,c.url,dest,rep,bool(observe))
-                    while not task.done():
-                        c.monitor(server);time.sleep(1)
-                    task.result()
-                (dest/"after.json").write_text(json.dumps(metrics(c.url)));continue
-            if n==-3:
-                from admissions import run as admissions
-                import concurrent.futures
-                with concurrent.futures.ThreadPoolExecutor(1) as pool:
-                    task=pool.submit(admissions,c.url,dest,rep,mode)
-                    while not task.done():
-                        c.monitor(server);time.sleep(1)
-                    task.result()
-                (dest/"after.json").write_text(json.dumps(metrics(c.url)));continue
-            if n==-1:
+                cmd=[sys.executable,src/"foreground.py",c.url,dest,rep,int(observe)]
+            elif n==-3:
+                cmd=[sys.executable,src/"admissions.py",c.url,dest,rep,mode]
+            elif n==-1:
                 installed=next((c.base/"local/vlatest/lib").glob("python*/site-packages/vllm"))
                 cmd=[sys.executable,src/"source_agent.py",c.url,installed,dest,b,rep,g]
             else:cmd=[c.agentpy,src/"clients.py",dest,b,n,rep,g,w]
-            client=c.spawn(cmd,dest/"launcher.log")
+            client=c.spawn(cmd,dest/"launcher.log",{"PYTHONPATH":str(history/"src")} if n in (-2,-3) else None)
             try:
-                deadline=time.monotonic()+2700
+                deadline=time.monotonic()+(7200 if n in (-2,-3) else 2700)
                 while client.poll() is None:
                     c.monitor(server)
                     if time.monotonic()>deadline:raise TimeoutError("closed-loop wave")

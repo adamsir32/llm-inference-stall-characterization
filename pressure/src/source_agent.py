@@ -76,11 +76,22 @@ def run_one(args,slot,barrier,tasks,modules):
             lo=max(0,lineno-800);observation="".join(lines[lo:lo+1750])
         row["tools"].append(dict(name=action,start=start,end=clock(),thread=time.thread_time_ns()-ct,bytes=len(observation.encode()),sha=digest(observation)))
         messages.extend([dict(role="assistant",content=first["output"]),dict(role="user",content="Source viewer output:\n"+observation+"\n"+question)])
-        response=ask(args.url,messages,24,f"audit-r{args.rep}-{slot}-answer");row["requests"].append(response)
+        generation_limit=(12,24,48,96)[slot%4]
+        response=ask(args.url,messages,generation_limit,f"audit-r{args.rep}-{slot}-answer");row["requests"].append(response)
         start,ct=clock(),time.thread_time_ns()
         compile(data,mod,"exec")
         row["tools"].append(dict(name="compile_syntax",start=start,end=clock(),thread=time.thread_time_ns()-ct,bytes=len(data.encode()),sha=digest(data)))
-        messages.extend([dict(role="assistant",content=response["output"]),dict(role="user",content="The syntax check passed. Give only the identifier in your final answer.")])
+        messages.append(dict(role="assistant",content=response["output"]))
+        if slot%4==3:
+            start,ct=clock(),time.thread_time_ns()
+            callers=[n for n in ast.walk(syntax) if isinstance(n,ast.Call) and getattr(n.func,"attr",getattr(n.func,"id",None))==func]
+            lines=data.splitlines()
+            excerpt="\n".join(lines[c.lineno-1] for c in callers[:12])
+            row["tools"].append(dict(name="find_callers",start=start,end=clock(),thread=time.thread_time_ns()-ct,bytes=len(data.encode()),sha=digest(excerpt)))
+            messages.append(dict(role="user",content="Static call sites in this module:\n"+excerpt+"\nVerify your answer against the signature."))
+            checked=ask(args.url,messages,24,f"audit-r{args.rep}-{slot}-check");row["requests"].append(checked)
+            messages.append(dict(role="assistant",content=checked["output"]))
+        messages.append(dict(role="user",content="The syntax check passed. Give only the identifier in your final answer."))
         last=ask(args.url,messages,16,f"audit-r{args.rep}-{slot}-confirm");row["requests"].append(last)
         row["exact"]=last["output"].strip(" \'`\n.\t\"")==answer
         row["contains"]=answer in re.findall(r"[A-Za-z_]\w*",last["output"])

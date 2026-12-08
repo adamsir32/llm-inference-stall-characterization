@@ -40,6 +40,16 @@ def install():
             return output
         k.around(module.Scheduler,"schedule",sample)
     k.installers[target]=observe
+    worker_name="vllm.distributed.kv_transfer.kv_connector.v1.offloading.worker"
+    worker_base=k.installers[worker_name]
+    def store_owners(module):
+        worker_base(module)
+        def start(fn,self,meta):
+            for job,entry in meta.store_jobs.items():
+                k.emit("store_job",job=int(job),rid=entry.req_id)
+            return fn(self,meta)
+        k.around(module.OffloadingConnectorWorker,"start_kv_transfers",start)
+    k.installers[worker_name]=store_owners
 
 def byte_cap(installers):
     """Defer before allocation via native queue rotation. Always admit one oversized request alone."""

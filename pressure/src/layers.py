@@ -28,9 +28,16 @@ def singles(cache):
     if hasattr(cache,"layers"):return [(l.keys,l.values) for l in cache.layers]
     return [(k,v) for k,v in cache]
 def cache_of(keys):
-    try:c=DynamicCache(config=llm.config)
-    except TypeError:c=DynamicCache()
-    for i,(k,v) in enumerate(keys):c.update(k,v,i)
+    c=DynamicCache(config=llm.config)
+    if len(c.layers)!=len(keys):raise ValueError("unexpected cache layer count")
+    for layer,(k,v) in zip(c.layers,keys):
+        if type(layer).__name__!="DynamicLayer":raise ValueError(type(layer).__name__)
+        layer.lazy_initialization(k,v)
+        # update() concatenates into a different allocation before DMA. Bind the actual destination.
+        layer.keys=k
+        layer.values=v
+        if layer.keys.data_ptr()!=k.data_ptr() or layer.get_seq_length()!=k.shape[-2]:
+            raise ValueError("KV storage binding")
     return c
 def elapsed(e,a):return a.elapsed_time(e)
 def token(x):return int(x.logits[0,-1].argmax().item())

@@ -33,16 +33,27 @@ intro=["# 高并发长上下文 Agent 的 KV 搬运、写回与恢复准入",
        f"本快照校验了 {len(catalog)} 个尝试归档。完整工作流波次共 {len(w)} 个，覆盖 {ns(w.sessions.sum())} 个会话、{ns(w.calls.sum())} 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。[复现说明](REPRODUCE.md) · [归档索引](raw/catalog.json)"]
 cols={"B":"Agent 数","N":"参考材料目标 token","observer":"引擎观测","independent":"独立进程","calls":"模型请求","wall_s":"整波 s","load_GiB":"H2D GiB","store_GiB":"D2H GiB","tct_p95_ms":"进程内 TCT p95 的中位数 ms"}
 base=ci[(ci["mode"]=="native")&(ci.gpu==48)&(ci.cpu==24)&(ci.N>=0)].sort_values(["B","N","observer"])
+obs=read("observer_pairs.csv")
 section("1　扩大并发后真实发生了多少搬运",md(base,cols),
     "N 为 0 表示历史工作流原始提示，其他非负目标是取自冻结语料的参考文档扩充。该实验改变每个独立会话看到的材料，输入和模型决定后续分支、工具及调用数。相同的名义并发乘积仍会形成不同的实际工作集。首个加载计数器惰性建立；缺少计数器时显示空值，具备完整引擎观察的无加载由逐请求 job 核实。",
-    fig("traffic","左为整波两个方向的搬运量，右为等待请求引用的页与分配器新取出的页。"),link("process_intervals.csv","各工况进程间区间")+" · "+link("waves.csv","每次波次和指标分母"))
+    fig("traffic","左为整波两个方向的搬运量，右为等待请求引用的页与分配器新取出的页。"),link("process_intervals.csv","各工况进程间区间")+" · "+link("waves.csv","每次波次和指标分母"),
+    ("观测扰动按同种模型、同任务编号、同并发和独立重启比较。闭环分支可能发生变化，配对表另列全部输入与输出摘要逐次相同的会话数。整波耗时差混合了插桩开销与轨迹差异。"+link("observer_pairs.csv","插桩与正常进程配对")) if len(obs) else "")
 if not r.empty:
     observed=r[(r.observer==1)&(r["mode"]=="native")&(r.gpu==48)&(r.cpu==24)&(r.N>=0)].copy()
     observed["returned"]=observed.candidate*observed.return_observed;observed["return_load"]=(observed.returned>0)&(observed.jobs>0)
     freq=observed.groupby(["B","N"]).agg(req=("rid","size"),candidates=("returned","sum"),loads=("return_load","sum"),all_jobs=("jobs","sum"),bytes=("loaded","sum")).reset_index()
     freq["GiB"]=freq.bytes/2**30
+    identities=["run","B","N","gap","wait","session"]
+    outcomes=read("sessions.csv.gz")[identities+["success"]]
+    counted=observed.merge(outcomes,on=identities,validate="many_to_one")
+    counted["family"]=counted.session.str.split("-").str[0]
+    counted["passed_session"]=counted.success==True
+    counted["owner"]=counted["run"]+"/"+counted.session+"/"+counted.B.astype(str)+"/"+counted.N.astype(str)
+    attributable=counted.groupby(["family","passed_session"],as_index=False).agg(sessions=("owner","nunique"),calls=("rid","size"),loads=("jobs","sum"),total=("loaded","sum"),tools=("returned","sum"))
+    attributable["GiB"]=attributable.total/2**30
     section("2　恢复机会、突发和工作流依赖",md(freq,{"B":"并发","N":"目标 token","req":"请求","candidates":"可追踪工具返回候选","loads":"其中实际加载","all_jobs":"全部请求的加载 job","GiB":"请求关联 H2D GiB"}),
         "候选指同一会话工具结束后的下一次物理请求。LATS 的并行分支会穿插请求，因此这个口径只建立时间邻接。所有加载另外按请求 ID 与连接器 job 关联。突发统计采用同一波次内相邻加载提交相距不超过 5 ms 的对数；设备同时在搬运的判据另见 CUPTI。GPU 命中、CPU 外部命中与剩余需要计算的 token 以初次准入为准。剩余 token 含首次计算，严格重新计算另查抢占和页重访。",
+        md(attributable,{"family":"工作流","passed_session":"通过任务验收","sessions":"会话","calls":"请求","loads":"恢复 job","GiB":"H2D GiB","tools":"可追踪工具返回"}),"模型请求完成、工具实际运行和任务答对分别计数。搜索工作流可以产生大量模型分支而始终没有成功执行工具。该组恢复对成功任务的代表性由上表限定。",
         fig("timeline","32×32K 一个完整闭环波次；横轴为同机单调时钟秒，纵轴为实际会话。"),link("requests.csv.gz","请求来源和输出摘要")+" · "+link("transfers.csv.gz","逐 job 字节与调度事件")+" · "+link("fragments.csv.gz","软件传输条目粒度"))
 aud=w[w.N==-1]
 section("3　原始任务与源码工具形成的上下文",
@@ -50,6 +61,7 @@ section("3　原始任务与源码工具形成的上下文",
     md(aud.groupby(["mode","B"],as_index=False).agg(process=("run","nunique"),sessions=("sessions","sum"),prompt=("actual_prompt_p50","median"),loaded=("load_GiB","median"),written=("store_GiB","median"),slo=("goodput180","median")) if len(aud) else aud,{"mode":"策略","B":"并发","process":"进程","sessions":"会话","prompt":"实收 token","loaded":"H2D GiB","written":"D2H GiB","slo":"成功任务／秒（180 s）"}),
     link("sessions.csv.gz","逐会话 TCT、工具及等待时间"))
 section("4　装机版本、强基线及补丁",
+    "装机 vLLM 为 0.34.0，wheel 内嵌版本为 g62d4bc3c7。服务使用的上游提交为 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca，原生基线与四个补丁分别运行。CUDA 微基准由 nvcc 12.8.93 编译。[vLLM 装机提交](https://github.com/vllm-project/vllm/commit/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca)",
     "H100 PCIe 81,559 MiB，PCIe Gen5 ×16，驱动 570.124.06，单 NUMA 节点的 AMD Ryzen 9 9950X，16 核 32 线程。模型服务沿用 CUDA 13 兼容运行时、BF16、原生前缀缓存、异步调度及 CUDA Graph。页大小为 16 token，完整模型每页 2 MiB。48 GiB 对照固定 KV 池；auto 条件由框架自行核定池容量。跨层 canonical 路径依照装机要求使用 mp executor。采样回传使用原生独立输出流。[平台实测](raw/platform.txt) · [历史环境及工具链](../lifecycle/REPRODUCE.md)",
     "| PR | 当日状态 | 单卡消融路径 |\n|---|---|---|\n"+"\n".join(f"| [#{p['number']}]({p['url']}) | {p['state']}，合并 {fmt(p['merged'])} | "+{65519:"按步限制提交的软件条目",66511:"单卡直接布局的 DMA／Triton 启动校准",69923:"单卡 MRV2 关键批元数据的 SM 复制",70741:"按步提交及未完成条目上限"}[p["number"]]+" |" for p in ports),
     "原生对照包括跨层布局、同步预算、GPU-only 重算、异步加载请求数上限与 CPU 写回访问次数门槛。250 ms 软 TTL 额外给最近释放的有效页租约，最多占池的八分之一，低余量时主动解除。滑窗和 Mamba 的 token 间隔检查点与这个时间租约具有不同语义。阈值、源文件指纹和适配范围可逐项审计。[上游状态](upstream/pulls.json) · [工作树和运行补丁](raw/ports.json)")
@@ -68,7 +80,7 @@ pressure=w[w.observer==1].groupby(["mode","gpu","B","N"],as_index=False).agg(r=(
 section("7　等待恢复的显存、淘汰与级联",
     "WAITING_FOR_REMOTE_KVS 状态中的一个请求可能已经命中大量本地页。引用的逻辑页总量含驻留前缀及共享页。分配器中新取出的物理页通过 allocate_slots 动态范围内的 BlockPool.get_new_blocks 单独计数，初期只有逻辑页样本的波次保留空值。级联需要先验时序和干预两方面支持。增强观测将被淘汰页的哈希关联到后续外部 KV 命中，并记录当时的分配请求。每次淘汰使用最近 262,144 个条目的有限索引。",
     md(pressure[(pressure.N.isin([8192,16384,32768]))&(pressure.B.isin([32,64,128]))],{"mode":"策略","gpu":"标称池 GiB","B":"并发","N":"目标 token","r":"进程","ref":"引用峰值 GiB","new":"实测新取峰值 GiB","prem":"抢占数","peak":"引擎批次峰值"}),
-    link("pressure.csv.gz","逐批状态和分配计数"))
+    fig("workingset","64×16K 波次的 GPU 引用量、CPU 已占空间和其中可淘汰部分，按 100 ms 取样。"),link("pressure.csv.gz","逐批状态和分配计数")+" · "+link("pools.csv.gz","各波工作集时序"))
 section("8　恢复准入、拆批和逐层消费",
     "每个软件条件分别保留长短恢复方和在线请求，比较相同输入、全部输出以及 H2D 字节一致的波次。拆批延迟从工具返回时刻起另计。后台类型由受控到达定义；引擎组成观测可区分实际 prefill 与 decode 调度。",
     md(join[(join.label=="mode_vs_native")&(join.exact==True)&(join.byte_match==True)&(join.observer==0)].groupby(["mode","B"],as_index=False).agg(n=("rep","nunique"),donor=("donor_long_ttft_delta_ms","median"),other=("peer_last_delta_ms","median")) if len(join) else join,{"mode":"策略","B":"前台并发","n":"匹配进程","donor":"长恢复方 TTFT 差 ms","other":"最后在线请求差 ms"}),
@@ -76,6 +88,7 @@ section("8　恢复准入、拆批和逐层消费",
 section("9　CPU 工具、CUDA 控制路径和采样边界",
     "工具包括文件读取、AST、语法编译、CPU 哈希和 24 MiB 主机复制。分别记录单调时钟和线程 CPU 时间，内存复制字节按读加写记。推理独立、工具独立、工具与 DMA、工具与推理及三者共置采用不同工况；传输提交线程对照保留实际短任务发起延迟。这台机器的 perf_event_paranoid 为 4，可见 PMU 缺少主机内存控制器读写计数。工具搬移字节率和 CUDA API 时间可测，主机控制器饱和度、驱动内部锁归因及硬件 DMA 描述符数仍属未知。")
 section("10　反事实和固定轨迹收益上界",
+    "固定实际批次与稠密 BF16 模型。额外保留新算提示 token 的 Q/K/V、输出投影与三层 MLP 矩阵乘所需时间，以及同一批次顺序下每次完整 forward 的权重读取下界。按 800 TFLOP/s、2.1 TB/s 的宽松上限估计，并允许每批保留 256 MiB 权重，丢弃一个边界批次。两个下界与其他约束取最大值。权重读取模型假设装机路径按 BF16 原始字节取权重，改变批次、压缩权重或使用替代算法均会改变该参考值。[Hopper 架构说明](https://developer.nvidia.com/blog/nvidia-hopper-architecture-in-depth/) · [H100 PCIe 80 GB 规格](https://lenovopress.lenovo.com/lp1732-thinksystem-nvidia-h100-pcie-gen5-gpu)",
     "Oracle-1 固定原始请求、工具依赖与服务顺序，允许删除提交至 worker 获取完成的宽区间及请求自身恢复至后续准入的并集。它还允许这些区间内同时发生的计算消失，因此给出偏宽的端到端上界。Oracle-2 在此基础上为完全落在波次内的 H2D、D2H 分别保留 52 GB/s 带宽约束，取两个方向及工具依赖的最大值。双向完全可重叠、整个波次可任意仲裁属于理想化假设。52 GB/s 来自同机历史实测量级。",
     md(ora[(ora["mode"]=="native")&(ora.gpu==48)].groupby(["B","N"],as_index=False).agg(n=("rep","nunique"),wall=("wall_s","median"),o1=("O1_saving_s","median"),o2=("O2_saving_s","median"),own=("own_exposure_sum_s","median")) if len(ora) else ora,{"B":"并发","N":"目标 token","n":"进程","wall":"实测整波 s","o1":"Oracle-1 最多可省 s","o2":"Oracle-2 最多可省 s","own":"会话自身恢复等待之和 s"}),
     "Oracle-3 对记录了完整页身份的工况使用未来访问信息，模拟单位页最优替换，并报告 GPU 命中、GPU 加 CPU 可命中以及必须重新生成的页。以相同请求顺序的 LRU 为参照。此模型放宽任意页可重用、活跃请求占位和预取约束。它给出消除不必要恢复后仍可选择加载或重算的页数和条件性 PCIe 时间，不把多个差值相加。",

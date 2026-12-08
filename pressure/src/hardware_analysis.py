@@ -1,6 +1,7 @@
 """Summarize arbitration, operator-side copies, frontend interference, and process-level matched controls."""
 from collections import defaultdict
 import csv
+import gzip
 import json
 import re
 from pathlib import Path
@@ -13,9 +14,10 @@ def request_metrics(q):
     return dict(ttft=(times[0][1]-q["arr"])/1e6,tct=(q["end"]-q["arr"])/1e6,itl95=pct(gaps,.95),itl50=pct(gaps,.5),itl_n=len(gaps))
 
 def summarize():
-    arb=[];layer=[];host=[];fg=[];pairs=[];join=[];io_rows=[];cupti=[];samples=[];pareto=[];fair=[]
+    arb=[];layer=[];host=[];fg=[];pairs=[];join=[];io_rows=[];cupti=[];samples=[];pareto=[];nsys=[]
     for folder in raw.iterdir():
         if not (folder/".verified").exists() or not (folder/"done.json").exists():continue
+        label=get(folder/".condition.json")["label"]
         data=folder/"data.csv"
         if data.exists():
             lines=data.read_text(encoding="utf8",errors="replace").splitlines()
@@ -34,16 +36,43 @@ def summarize():
                     x["wakeup_us"]=x["short_call_us"]-x["due_us"]
                     x["arrived_during"]=1000*x["long_begin_ms"]<=x["short_call_us"]<=1000*x["long_end_ms"]
                     x["stream_envelope_overlap_ms"]=max(0,min(x["long_end_ms"],x["short_end_ms"])-max(x["short_begin_ms"],x["long_begin_ms"]))
-                    x["run"]=folder.name;x["series"]=re.sub(r"-r\d+$","",get(folder/".condition.json")["label"])
+                    x["run"]=folder.name;x["series"]=re.sub(r"-r\d+$","",label)
                     arb.append(x)
         if (folder/"layers.jsonl").exists():
             for v in jsonl(folder/"layers.jsonl"):layer.append({k:w for k,w in v.items() if k!="groups"}|{"transfer_union_ms":measure(v["groups"]),"last_group_ready_ms":max((b for a,b in v["groups"]),default=None)})
         config=get(folder/"config.json") if (folder/"config.json").exists() else {}
-        rep=config.get("rep");mode=config.get("mode")
+        matched_rep=re.search(r"-r(\d+)$",label)
+        rep=config.get("rep",int(matched_rep[1]) if matched_rep else None);mode=config.get("mode")
+        foreground_groups={w["tag"].rsplit("-",1)[-1]:w for f in folder.rglob("foreground.jsonl") for w in jsonl(f)}
+        dma_windows=union((int(a["anchor_ns"]+1e6*a["long_begin_ms"]),int(a["anchor_ns"]+1e6*a["long_end_ms"])) for a in arb if a["run"]==folder.name)
         for p in folder.rglob("tools*.json"):
             group=p.stem.split("-")[-1]
+            wave=foreground_groups.get(group)
+            front_window=union((q["arr"],q["end"]) for q in wave["requests"]) if wave else []
             for worker in get(p):
-                for z in worker:host.append(dict(run=folder.name,rep=rep,group=group,tool=z["tool"],start=z["t0"],end=z["t1"],wall_ms=(z["t1"]-z["t0"])/1e6,cpu_ms=z["thread_ns"]/1e6,bytes=z["bytes"]))
+                for z in worker:
+                    interval=[(z["t0"],z["t1"])]
+                    host.append(dict(run=folder.name,rep=rep,series=label.split("-r")[0] if not config else mode,
+                        direction=wave["direction"] if wave else None,B=wave["B"] if wave else None,
+                        group=group,tool=z["tool"],start=z["t0"],end=z["t1"],wall_ms=(z["t1"]-z["t0"])/1e6,
+                        cpu_ms=z["thread_ns"]/1e6,bytes=z["bytes"],foreground_envelope_ms=measure(clip(interval,front_window))/1e6,
+                        dma_event_envelope_ms=measure(clip(interval,dma_windows))/1e6))
+        profile=folder/"timeline.csv.gz"
+        if profile.exists():
+            bins=defaultdict(list)
+            with gzip.open(profile,"rt",newline="") as f:
+                for rec in csv.DictReader(f):bins[rec["range"]].append(rec)
+            for tag,events in bins.items():
+                copies=[q for q in events if q["kind"]=="copy"]
+                spans=union((int(q["start"]),int(q["end"])) for q in copies)
+                gaps=[b0-a1 for (_,a1),(b0,_) in zip(spans,spans[1:])]
+                api=[q for q in events if q["kind"]=="api" and "memcpy" in q["name"].lower()]
+                envelope=spans[-1][1]-spans[0][0] if spans else 0
+                nsys.append(dict(run=folder.name,tag=tag,api_events=len(api),memcpy_activities=len(copies),
+                        bytes=sum(int(q["bytes"]) for q in copies),active_ms=measure(spans)/1e6,
+                        envelope_ms=envelope/1e6,internal_gap_ms=sum(gaps)/1e6,
+                        largest_gap_us=max(gaps,default=0)/1e3,
+                        any_stream_activity_fraction=measure(spans)/envelope if envelope else None))
         for p in folder.rglob("foreground.jsonl"):
             waves=list(jsonl(p));per={(v["B"],v["tools"]):v for v in waves if v["direction"]=="none"}
             for w in waves:
@@ -54,14 +83,21 @@ def summarize():
                              exact=q["sha"]==a["sha"],start=q["arr"],end=q["end"],**m)
                     fg.append(row)
                     pairs.append(row|{"dtct":m["tct"]-ref["tct"],"dttft":m["ttft"]-ref["ttft"],"ditl95":m["itl95"]-ref["itl95"] if None not in (m["itl95"],ref["itl95"]) else None})
+        injected=defaultdict(list)
+        for notice in jsonl(folder/"counterfact.jsonl"):injected[notice["tag"]].append(notice)
         for p in folder.rglob("joins.jsonl"):
             for w in jsonl(p):
                 h=delta(w["before"],w["after"],"kv_offload_load_bytes_total")
                 d=delta(w["before"],w["after"],"kv_offload_store_bytes_total")
+                submitted=[e for e in injected[w["tag"]] if e["kind"]=="submitted"]
+                injected_bytes=sum(e["bytes"] for e in submitted)
+                valid_bytes=sum(e["bytes"] for e in injected[w["tag"]] if e["kind"]=="verified" and e["ok"])
+                last_peer=max(q["end"] for q in w["peers"])
                 for role in ("donors","peers"):
                     for i,q in enumerate(w[role]):
                         join.append(dict(run=folder.name,rep=rep,mode=mode,gpu=config["gpu"],cpu=config["cpu"],observer=int(config["observe"]),tag=w["tag"],arm=w["arm"],B=w["B"],L=w["L"],S=w["S"],
-                                background=w["background"],role=role,id=i,sha=q["sha"],h2d=h,d2h=d,returned=w["returned"],start=q["arr"],end=q["end"],**request_metrics(q)))
+                                background=w["background"],role=role,id=i,sha=q["sha"],expected=w.get("expected",(w["L"]+w["S"])*131072),h2d=h,d2h=d,returned=w["returned"],start=q["arr"],end=q["end"],
+                                injected=injected_bytes,injected_verified=valid_bytes,injected_before_peer_end=sum(e["bytes"] for e in submitted if e["end"]<=last_peer),**request_metrics(q)))
         output=[]
         for p in folder.glob("io-*.jsonl"):output.extend(jsonl(p))
         for z in output:
@@ -120,5 +156,6 @@ def summarize():
     for p in pareto:
         p["front"]=not any(q["bw"]>=p["bw"] and q["cpu_us"]<=p["cpu_us"] and q["short_p95_us"]<=p["short_p95_us"] and q!=p for q in pareto)
     for name,rows in (("arb.csv.gz",arb),("pareto.csv",pareto),("layers.csv",layer),("host_tools.csv.gz",host),("foreground.csv.gz",pairs),("joins.csv.gz",join),("io.csv",io_rows),("cupti_overlap.csv",cupti),("critical_output.csv.gz",samples)):save(name,rows)
+    save("nsys_ranges.csv",nsys)
     print("arbitration, layers, foreground, joined, CUPTI",len(arb),len(layer),len(fg),len(join),len(samples))
 if __name__=="__main__":summarize()

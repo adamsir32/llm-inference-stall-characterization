@@ -7,6 +7,15 @@ if old:
     if os.environ.get("KV_EVENT_DIR"):
         from phasehooks import install
         install()
+        if os.getenv("PRESSURE_META"):
+            import kvhooks
+            def metadata(module):
+                def record(fn,self,x,out):
+                    result,timing=kvhooks.timed(fn,self,x,out)
+                    kvhooks.emit("sm_meta",bytes=int(x.nbytes),**timing)
+                    return result
+                kvhooks.around(module.SmMetadataCopy,"copy",record)
+            kvhooks.installers["vllm.v1.worker.gpu.buffer_utils"]=metadata
         if os.getenv("PRESSURE_CASCADE"):
             from cascade import install as track_evictions
             import kvhooks
@@ -39,6 +48,12 @@ if old:
         from iohooks import install as instrument_outputs
         if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         instrument_outputs(kvhooks.installers)
+        bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
+    if os.getenv("PRESSURE_COUNTERFACT"):
+        import kvhooks
+        from counterfactual import install as install_control_copy
+        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
+        install_control_copy(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("KV_EVENT_DIR") or os.getenv("PRESSURE_ONLY_NEW"):
         import kvhooks

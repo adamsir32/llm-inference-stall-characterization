@@ -36,6 +36,8 @@ module.ReferenceContext=Passages
 sys.modules["context_inputs"]=module
 old=Path(os.environ["HISTORY"])/"src/proxy.py"
 code=old.read_text().replace('context_target=target,chunks=[]','session=req.headers.get("X-KV-Session"),context_target=target,chunks=[]')
+code=code.replace('    data=await req.read()','    ingress=clock()\n    data=await req.read()')
+code=code.replace('row=dict(rid=rid,','row=dict(ingress=ingress,rid=rid,')
 code=code.replace('web.Application()','web.Application(client_max_size=16*1024**2)')
 code=code.replace('    digest=hashlib.sha256()', '''    if body.get("stream") and req.path.endswith("completions"):
         body["return_token_ids"]=True
@@ -43,4 +45,6 @@ code=code.replace('    digest=hashlib.sha256()', '''    if body.get("stream") an
         data=json.dumps(body).encode()
     digest=hashlib.sha256()''')
 code=code.replace('from aiohttp import ClientSession, web','from aiohttp import ClientSession, ClientTimeout, web').replace('ClientSession(auto_decompress=False)','ClientSession(auto_decompress=False, timeout=ClientTimeout(total=480))')
+if os.getenv("PRESSURE_WIDE_RELAY"):
+    code=code.replace('ClientSession, ClientTimeout, web','ClientSession, ClientTimeout, TCPConnector, web').replace('auto_decompress=False, timeout=', 'auto_decompress=False, connector=TCPConnector(limit=512), timeout=')
 exec(compile(code,str(old),"exec"))

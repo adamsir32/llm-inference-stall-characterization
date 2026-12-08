@@ -51,7 +51,7 @@ python3 src/suite.py ablations
 
 ## 从发布副本重建
 
-Python 依赖为 NumPy、pandas、SciPy、Matplotlib 和 Mistune。先校验下载的各个归档，再在解包目录运行分析。公开副本保留可核对的来源哈希和测量字段，完整私有运行日志保存在服务器实验根目录。公开归档中 `manifest.json` 每行依次为相对路径、原始长度、原始 SHA-256、公开长度、公开 SHA-256。
+Python 依赖为 NumPy、pandas、Matplotlib 和 Mistune。`rebuild.py` 会校验归档与每个公开文件的 SHA-256，再从解包目录生成报告。原始运行日志保存在服务器。`manifest.json` 每行依次为相对路径、原始长度、原始 SHA-256、公开长度和公开 SHA-256。独立进程均值的双侧 95% 区间使用 Student t 分布，重复不足两次的区间留空。
 
 ```bash
 python src/rebuild.py

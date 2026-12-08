@@ -14,6 +14,8 @@ def standalone(label,cmd,extra=None,companion=False):
     if list(series.glob("*/done.json")):return
     c.free_gpu();out=series/str(time.time_ns());out.mkdir()
     cmd=[str(z).replace("@OUT@",str(out)) for z in cmd];env={**c.env,**(extra or {})}
+    from provenance import record
+    record(out,cmd)
     (out/"command.json").write_text(json.dumps([s.replace(str(root),".") for s in cmd]))
     with (out/"data.csv").open("w") as f,(out/"stderr.log").open("w") as log:
         proc=sp.Popen(cmd,env=env,stdout=f,stderr=log,start_new_session=True)
@@ -50,6 +52,8 @@ def cases(group):
             yield standalone,(f"host-dma-r{rep}",[profile,rep,"host"],None,True)
             yield run,(rep,"native",24,12,[(8,-2,0,0)],0)
             yield run,(rep,"priority",24,12,[(8,-2,0,0)],0)
+            for observe in ((0,1) if rep%2==0 else (1,0)):
+                yield run,(rep,"native",24,12,[(16,8192,0,0)],observe)
             if rep==0:
                 yield run,(rep,"native",24,12,[(8,-2,0,0)],1)
                 yield standalone,("arbitration-nsys",["/usr/local/cuda/bin/nsys","profile","--sample=none","--cpuctxsw=none","--trace=cuda,nvtx","-o","@OUT@/arb",profile,rep,"profile"])
@@ -57,11 +61,13 @@ def cases(group):
             if rep==0:yield run,(rep,"native",48,24,[(16,65536,0,0)],1)
             yield run,(rep,"native",48,24,[(32,-1,0,0),(64,-1,0,0),(128,-1,6,0),(128,0,0,0)],int(rep==3))
             yield run,(rep,"gpu",48,0,[(64,-1,0,0)],int(rep==3))
+            if rep<3:yield run,(rep,"relay100",48,24,[(128,0,0,0)],0)
             yield run,(rep,"gpu",48,0,[(32,32768,0,0),(64,16384,0,0)],0)
             yield run,(rep,"native",48,4,[(64,16384,0,0)],0)
             yield run,(rep,"hot2",48,24,[(32,32768,0,0),(64,16384,0,0),(64,-1,0,0)],int(rep==3))
             yield run,(rep,"hot3",48,24,[(64,16384,0,0)],int(rep==3))
             yield run,(rep,"auto",56,24,[(32,32768,0,0),(64,16384,0,0),(64,-1,0,0)],int(rep==3))
+            yield run,(rep,"hotcap",48,24,[(64,16384,0,0)],int(rep==3))
         if group=="controls":
             settings=[("native",12,4,stress+[join]),("native",24,24,stress),("gpu",12,0,stress+[join]),
                       ("limit2",12,4,[stress[0],join]),("bytecap",12,4,[stress[0],join]),("bytecapnew",12,4,[stress[0],join]),("ttl",12,4,[stress[0]]),
@@ -69,10 +75,12 @@ def cases(group):
             random.Random(49+rep).shuffle(settings)
             for mode,g,cpu,waves in settings:yield run,(rep,mode,g,cpu,waves,int(rep==3))
         if group=="ablations":
-            for mode in ("native","pr69923","pr65519","pr70741","pr66511","budget64","budget1024","adaptive"):
+            for mode in ("native","counterfact","pr69923","pr65519","pr70741","pr66511","pr65519default","pr70741default","pr70741mid","budget64","budget1024","adaptive"):
                 yield run,(rep,mode,24,12,[join],int(rep==3))
 if __name__=="__main__":
     group=sys.argv[1]
+    if group=="hardware" and not (root/"raw/model-hashes.json").exists():
+        sp.run([sys.executable,str(src/"model_hashes.py")],env=c.env,check=True)
     for fn,args in cases(group):
         while True:
             try:fn(*args);break
