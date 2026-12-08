@@ -36,5 +36,20 @@ for table,field in (("arb.csv.gz","verified"),("layers.csv","all_logits_equal"))
     if (tables/table).exists():
         ds=pd.read_csv(tables/table);assert ds[field].all();checks[table]=len(ds)
 if (tables/"critical_output.csv.gz").exists():checks["joined_critical_copies"]=len(pd.read_csv(tables/"critical_output.csv.gz"))
+if (tables/"host_cupti.csv.gz").exists():
+    host=pd.read_csv(tables/"host_cupti.csv.gz")
+    assert host.three_way_ms.ge(0).all()
+    for field in ("observed_ms","kernel_ms","bulk_ms"):
+        assert (host.three_way_ms<=host[field]+1e-8).all()
+    assert host.loc[host.direction.eq("none"),"three_way_ms"].eq(0).all()
+    checks["host_tool_intervals"]=len(host)
+if (tables/"protocol_pairs.csv").exists():
+    pairs=pd.read_csv(tables/"protocol_pairs.csv")
+    strict=pairs[pairs.protocol_pass]
+    if len(strict):
+        for field in ("args_sha","max_model_len","prior_waves","relay_limit","keepalive"):
+            assert strict[field].notna().all() and strict[field].eq(strict["ref_"+field]).all()
+        assert strict.matched.between(0,strict.sessions).all()
+    checks["configuration_matched_pairs"]=len(strict)
 (root/"tables/audit.json").write_text(json.dumps(checks,indent=2)+"\n")
 print(checks)

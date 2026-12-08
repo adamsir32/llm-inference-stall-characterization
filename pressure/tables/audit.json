@@ -1,10 +1,12 @@
 {
-  "archives": 87,
-  "waves": 101,
-  "sessions": 5840,
-  "requests": 48242,
+  "archives": 95,
+  "waves": 108,
+  "sessions": 6352,
+  "requests": 52202,
   "figures": 8,
   "arb.csv.gz": 1493,
   "layers.csv": 252,
-  "joined_critical_copies": 152
+  "joined_critical_copies": 304,
+  "host_tool_intervals": 636,
+  "configuration_matched_pairs": 3
 }

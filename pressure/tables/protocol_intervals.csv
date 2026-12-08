@@ -1,0 +1,4 @@
+mode,ref_mode,B,N,gap,wait,observer,seeds,matched,sessions,h2d_delta_GiB_seeds,h2d_delta_GiB_mean,h2d_delta_GiB_low,h2d_delta_GiB_high,d2h_delta_GiB_seeds,d2h_delta_GiB_mean,d2h_delta_GiB_low,d2h_delta_GiB_high,goodput_delta_seeds,goodput_delta_mean,goodput_delta_low,goodput_delta_high,tct_delta_ms_seeds,tct_delta_ms_mean,tct_delta_ms_low,tct_delta_ms_high
+hot3,readnative,64,16384,0,0,0,1,26,64,1,-1.236328125,,,1,-221.220703125,,,1,-0.0033859733969886,,,1,-1810.4095885000133,,
+read420,readnative,64,16384,0,0,0,1,32,64,1,-27.404296875,,,1,40.404296875,,,1,0.0027894586465865,,,1,2093.0605534999922,,
+ttlhigh,readnative,64,16384,0,0,0,1,22,64,1,-0.318359375,,,1,-14.76171875,,,1,-3.56383707299842e-07,,,1,-4400.527382500004,,
