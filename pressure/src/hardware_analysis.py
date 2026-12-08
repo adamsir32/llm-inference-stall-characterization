@@ -14,7 +14,7 @@ def request_metrics(q):
     return dict(ttft=(times[0][1]-q["arr"])/1e6,tct=(q["end"]-q["arr"])/1e6,itl95=pct(gaps,.95),itl50=pct(gaps,.5),itl_n=len(gaps))
 
 def summarize():
-    arb=[];layer=[];host=[];fg=[];pairs=[];join=[];io_rows=[];cupti=[];samples=[];pareto=[];nsys=[]
+    arb=[];layer=[];host=[];fg=[];pairs=[];join=[];io_rows=[];cupti=[];samples=[];pareto=[];nsys=[];three_way=[]
     for folder in raw.iterdir():
         if not (folder/".verified").exists() or not (folder/"done.json").exists():continue
         label=get(folder/".condition.json")["label"]
@@ -154,6 +154,20 @@ def summarize():
             with p.open() as f:ar=list(csv.DictReader(f))
             for e in ar:e["s"]=int(e["start"])+offset;e["e"]=int(e["end"])+offset
             copies=[e for e in ar if e["kind"]=="copy"];spans={}
+            wave=foreground_groups.get(tag.rsplit("-",1)[-1])
+            if wave and wave["tools"] and ar:
+                bulk=union((e["s"],e["e"]) for e in copies if int(e["bytes"])==wave["frag"]*2**20 and e["name"] in ("1","2") and wave["direction"]!="none")
+                kernels=union((e["s"],e["e"]) for e in ar if e["kind"]=="kernel")
+                common=clip(bulk,kernels)
+                capture=[(min(e["s"] for e in ar),max(e["e"] for e in ar))]
+                for tool in host:
+                    if tool["run"]!=folder.name or tool["group"]!=tag.rsplit("-",1)[-1]:continue
+                    active=clip([(tool["start"],tool["end"])],capture)
+                    if not active:continue
+                    three_way.append(dict(run=folder.name,rep=rep,tag=tag,direction=wave["direction"],tool=tool["tool"],
+                        start=tool["start"],end=tool["end"],wall_ms=tool["wall_ms"],cpu_ms=tool["cpu_ms"],
+                        observed_ms=measure(active)/1e6,bulk_ms=measure(clip(active,bulk))/1e6,
+                        kernel_ms=measure(clip(active,kernels))/1e6,three_way_ms=measure(clip(active,common))/1e6))
             for name,n in (("h","1"),("d","2")):spans[name]=[(e["s"],e["e"]) for e in copies if e["name"]==n]
             api=[e for e in ar if e["kind"] in ("driver","runtime") and "memcpy" in e["name"].lower()]
             critical=[]
@@ -165,10 +179,10 @@ def summarize():
                 if len(linked)!=1:continue
                 e=linked[0];launch=next(v for v in a if v["corr"]==e["corr"])
                 critical.append((e["s"],e["e"]))
-                samples.append(dict(run=folder.name,tag=tag,field=z["field"],bytes=z["bytes"],api_us=(launch["e"]-launch["s"])/1e3,
+                samples.append(dict(run=folder.name,mode=mode,rep=rep,tag=tag,field=z["field"],bytes=z["bytes"],api_us=(launch["e"]-launch["s"])/1e3,
                               api_start_to_device_us=(e["s"]-launch["s"])/1e3,device_us=(e["e"]-e["s"])/1e3,
                               anchor_uncert_us=(int(anchor["hi"])-int(anchor["lo"]))/1e3))
-            cupti.append(dict(run=folder.name,tag=tag,copies=len(copies),h_ms=measure(spans["h"])/1e6,d_ms=measure(spans["d"])/1e6,
+            cupti.append(dict(run=folder.name,mode=mode,rep=rep,tag=tag,copies=len(copies),h_ms=measure(spans["h"])/1e6,d_ms=measure(spans["d"])/1e6,
                         kernel_api_gap_p95_us=pct([(b-a)/1000 for a,b in zip(sorted(e["s"] for e in ar if "launchkernel" in e["name"].lower() and e["kind"]=="runtime"),sorted(e["s"] for e in ar if "launchkernel" in e["name"].lower() and e["kind"]=="runtime")[1:])],.95),
                         overlap_ms=measure(clip(spans["h"],spans["d"]))/1e6,h_bytes=sum(int(e["bytes"]) for e in copies if e["name"]=="1"),d_bytes=sum(int(e["bytes"]) for e in copies if e["name"]=="2"),matched_critical=len(critical)))
     base_short=defaultdict(list);base_long=defaultdict(list)
@@ -191,5 +205,6 @@ def summarize():
         p["front"]=not any(q["bw"]>=p["bw"] and q["cpu_us"]<=p["cpu_us"] and q["short_p95_us"]<=p["short_p95_us"] and q!=p for q in pareto)
     for name,rows in (("arb.csv.gz",arb),("pareto.csv",pareto),("layers.csv",layer),("host_tools.csv.gz",host),("foreground.csv.gz",pairs),("joins.csv.gz",join),("io.csv",io_rows),("cupti_overlap.csv",cupti),("critical_output.csv.gz",samples)):save(name,rows)
     save("nsys_ranges.csv",nsys)
+    save("host_cupti.csv.gz",three_way)
     print("arbitration, layers, foreground, joined, CUPTI",len(arb),len(layer),len(fg),len(join),len(samples))
 if __name__=="__main__":summarize()

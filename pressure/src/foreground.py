@@ -16,7 +16,8 @@ def run(url,out,rep,profile):
     request(url,[9,29],1,"warm-drain")
     steps=[("none",4,1),("h2d",16,4),("d2h",16,4),("both",16,4),("d2h",2,1),("d2h",2,8),("d2h",32,1)]
     if profile:steps=steps[:4]
-    jobs=[(d,frag,depth,b,tool) for d,frag,depth in steps for b in ([8] if profile else [1,16]) for tool in ([0] if profile else [0,1])]
+    tools=[int(profile==2)] if profile else [0,1]
+    jobs=[(d,frag,depth,b,tool) for d,frag,depth in steps for b in ([8] if profile else [1,16]) for tool in tools]
     if not profile:jobs.extend((d,frag,depth,8,0) for d,frag,depth in steps[:4])
     random.Random(824+rep).shuffle(jobs)
     for group,(d,frag,depth,b,tool) in enumerate(jobs):
@@ -39,4 +40,4 @@ def run(url,out,rep,profile):
             f.write(json.dumps(dict(tag=tag,rep=rep,direction=d,frag=frag,depth=depth,B=b,tools=tool,requests=result))+"\n")
 
 if __name__=="__main__":
-    run(sys.argv[1],Path(sys.argv[2]),int(sys.argv[3]),bool(int(sys.argv[4])))
+    run(sys.argv[1],Path(sys.argv[2]),int(sys.argv[3]),int(sys.argv[4]))

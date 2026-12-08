@@ -118,6 +118,8 @@ def analyze(folder):
         match=re.fullmatch(r"wave-(\d+)-(-?\d+)-(\d+)-(\d+)",wave.name)
         B,N,gap,wait=map(int,match.groups());key={**base,"B":B,"N":N,"gap":gap,"wait":wait}
         if N in (-2,-3):continue
+        track_timeline=(cfg["mode"]=="native" and cfg["observe"] and cfg["gpu"]==48 and cfg["cpu"]==24
+                        and (cfg["rep"],B,N) in {(0,32,32768),(2,64,16384),(2,128,8192),(3,128,-4)})
         sessions={};calls=[];tools={};source_tasks=[]
         if N in (-1,-4):
             for p in wave.glob("source-*.json"):
@@ -199,15 +201,15 @@ def analyze(folder):
                             loaded=sum(j["bytes"] for j in own_j),jobs=len(own_j),ttft=ttft,itl_p95=pct(itl,.95),itl_samples=len(itl),
                             output_sha=q.get("output_sha"),input_sha=q.get("prompt_sha"),candidate=int(r in candidate_ids),return_observed=int(bool(lookup or gpu)))
                 real_requests.append(record);requestrows.append(record);bodytimes.append((q["start"],q["end"]))
-                if N==32768 and cfg["rep"]==0 and cfg["mode"]=="native" and cfg["observe"]:
+                if track_timeline:
                     timelines.append(dict(**key,session=name,kind="model",start=q["start"]-t0,end=q["end"]-t0))
             exposed=measure(clip(bodytimes,transfers+waiting))
             own_ns=measure(clip(bodytimes,own))
             s=dict(**key,session=name,TCT_ms=(b-a)/1e6,success=ok,requests=len(sequence),tool_ms=measure(tools[name])/1e6,
                    own_restore_union_ms=own_ns/1e6,transfer_window_upper_ms=exposed/1e6)
             sessionrows.append(s);session_records.append(s)
-            if N==32768 and cfg["rep"]==0 and cfg["mode"]=="native" and cfg["observe"]:
-                for kind,sp in (("tool",tools[name]),("restore",own)):
+            if track_timeline:
+                for kind,sp in (("session",[(a,b)]),("tool",tools[name]),("restore",own)):
                     timelines.extend(dict(**key,session=name,kind=kind,start=x-t0,end=y-t0) for x,y in sp)
         for e in events:
             if e["kind"]=="revisit" and t0<=e["t"]<=t1:
@@ -234,7 +236,10 @@ def analyze(folder):
             if e["t"]>=t0 and (e["t"]-t0)//100_000_000!=last_bin:
                 last_bin=(e["t"]-t0)//100_000_000
                 pools.append(dict(**key,seconds=(e["t"]-t0)/1e9,**pool_state))
+        gate_events=[e for e in events if e["kind"]=="policy" and e.get("policy") in ("new_bytes","referenced_bytes") and t0<=e["t"]<t1]
         row=dict(**key,sessions=len(sessions),calls=len(calls),valid_calls=sum(q.get("status")==200 for q in calls),wall_s=active_span,
+                 byte_gate_checks=len(gate_events) if gate_events else None,
+                 byte_gate_deferrals=sum(not e["allowed"] for e in gate_events) if gate_events else None,
                  source_wrapped=sum(q["wrapped_exact"] for q in source_tasks) if source_tasks and all("wrapped_exact" in q for q in source_tasks) else None,
                  source_first_correct=sum(q["first_line_correct"] for q in source_tasks) if source_tasks and all("first_line_correct" in q for q in source_tasks) else None,
                  source_explicit_choice=sum(q["explicit_tool_choice"] is not None for q in source_tasks) if source_tasks and all("explicit_tool_choice" in q for q in source_tasks) else None,

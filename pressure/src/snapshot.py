@@ -20,6 +20,19 @@ with tarfile.open(root/"private"/(sys.argv[1]+".tar"),"w") as t:
     from campaign_coverage import coverage
     add(t,"campaign-status.json",json.dumps(coverage(root),indent=2).encode())
     add(t,"catalog.json",(dest/"catalog.json").read_bytes())
+    calibrations=[]
+    pattern=re.compile(r"autotuned for (\d+)-byte copies in ([\d.]+) ms: (.*?) \(default: (.*?)\); (.*)")
+    for log in sorted((root/"raw").glob("v2-pr66511-*/*/server.log")):
+        config=log.parent/"config.json"
+        if not config.exists() or not (log.parent/"done.json").exists():continue
+        case=json.loads(config.read_text())
+        for line in log.read_text(errors="replace").splitlines():
+            match=pattern.search(line)
+            if match:
+                calibrations.append(dict(attempt=log.parent.name,mode=case["mode"],rep=case["rep"],
+                    observer=case["observe"],entry_bytes=int(match[1]),startup_ms=float(match[2]),
+                    selected=match[3],default=match[4],comparison=re.sub(r"\x1b\[[0-9;]*m","",match[5])))
+    add(t,"calibrations.json",json.dumps(calibrations,indent=2).encode())
     for row in catalog:
         if row["sha256"] not in previous:t.add(dest/row["file"],arcname="archives/"+row["file"],recursive=False)
     for package in (root/"private/source-bundles").glob("*.tar.gz"):

@@ -1,0 +1,2 @@
+rep,B,N,gap,wait,observer,mode,gpu,cpu,ref_gpu,ref_cpu,total,exact_sessions,matched_tct_delta_ms,matched_slower,wave_delta_s,goodput_delta,load_delta_GiB,store_delta_GiB
+3,32,16384,0,100,1,bytecapnew,12,4,12,4,32,17,-674.7664130000048,7,0.9770556600000191,-0.008684267833054201,-5.05078125,-0.080078125

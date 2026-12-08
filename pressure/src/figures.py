@@ -34,7 +34,8 @@ if not w.empty:
     ax.legend([Line2D([],[],marker="o",color=blue,ls=""),Line2D([],[],marker="o",color=orange,ls="")],["CPU writeback","GPU restore"],fontsize=8)
     by.legend([Line2D([],[],marker="o",color=purple,ls=""),Line2D([],[],marker="o",color=green,ls="")],["All referenced blocks","New allocator checkouts"],fontsize=8)
     finish(fig,"traffic")
-tl=get("timeline.csv.gz")
+timelines=get("timeline.csv.gz")
+tl=timelines[(timelines.B==32)&(timelines.N==32768)] if len(timelines) else timelines
 if not tl.empty:
     tl=tl[tl.run==tl.run.iloc[0]];sessions=sorted(tl.session.unique(),key=lambda s:int(s.split("-")[-1]))
     fig,ax=plt.subplots(figsize=(10,6.4))
@@ -46,6 +47,29 @@ if not tl.empty:
     ax.set_ylim(-1,len(sessions));ax.grid(axis="x",alpha=.18)
     ax.legend([Line2D([],[],color=c,lw=4) for c in (blue,orange,purple)],["Model call","Tool","Owned load to admission"],fontsize=8,loc="lower right")
     finish(fig,"timeline")
+if len(timelines):
+    from collections import Counter
+    from trace_analysis import union
+    selected=timelines[timelines.B>=64]
+    groups=list(selected.groupby(["B","N","run"],sort=True))
+    if groups:
+        fig,axes=plt.subplots(len(groups),1,figsize=(9,2.3*len(groups)),squeeze=False)
+        legend=[]
+        for line,((b,n,run),events) in enumerate(groups):
+            ax=axes[line,0]
+            for kind,color in (("session",gray),("model",blue),("tool",orange),("restore",purple)):
+                changes=Counter()
+                for _,one in events[events.kind==kind].groupby("session"):
+                    for start,end in union(zip(one.start,one.end)):
+                        changes[start]+=1;changes[end]-=1
+                stamps=sorted(changes)
+                artist,=ax.step(np.asarray(stamps)/1e9,np.cumsum([changes[s] for s in stamps]),where="post",lw=1,color=color)
+                if line==0:legend.append(artist)
+            ax.set_title(f"{b} agents · "+(f"{n//1024}K augmented reference" if n>0 else "unextended source workflow"),loc="left",fontsize=9)
+            ax.set(ylabel="Sessions",ylim=(-2,b+3));ax.grid(alpha=.18)
+        axes[-1,0].set_xlabel("Seconds after first session started")
+        axes[0,0].legend(legend,["Unfinished","Model call in progress","Tool executing","Owned load to admission"],loc="upper right",fontsize=7,ncols=2)
+        finish(fig,"concurrency")
 pool=get("pools.csv.gz")
 if not pool.empty:
     target=pool[(pool.B==64)&(pool.N==16384)&(pool["mode"]=="native")&(pool.gpu==48)]

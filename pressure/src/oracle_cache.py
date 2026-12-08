@@ -84,7 +84,12 @@ if __name__=="__main__":
             if not seq:continue
             inf=len(seq)+1;seen={};nxt=[inf]*len(seq)
             for i in range(len(seq)-1,-1,-1):nxt[i]=seen.get(seq[i],inf);seen[seq[i]]=i
-            gpu=cfg["gpu"]*512;cpu=cfg["cpu"]*512
+            runtime=folder/"runtime.json"
+            actual_tokens=get(runtime).get("kv_tokens") if runtime.exists() else None
+            if actual_tokens is None and cfg["mode"]=="auto":
+                continue
+            gpu=actual_tokens//16 if actual_tokens is not None else cfg["gpu"]*512
+            cpu=cfg["cpu"]*512
             ghits=ideal(seq,nxt,gpu);bhits=ideal(seq,nxt,gpu+cpu)
             gh=sum(ghits);both=sum(bhits)
             assert 0<=gh<=both<=len(seq)-len(seen)
@@ -103,7 +108,7 @@ if __name__=="__main__":
                         cpu_only_pages=ext,compulsory_pages=len(pages)-na,ideal_dma_ms=dma,
                         modeled_recompute_ms=compute,choice_ms=cost,own_observed_wait_ms=observed,
                         direct_wait_opportunity_ms=max(0.,observed-cost) if cost is not None else None))
-            rows.append(dict(run=tag,rep=cfg["rep"],mode=cfg["mode"],gpu=cfg["gpu"],cpu=cfg["cpu"],B=b,N=n,gap=g,wait=w,
+            rows.append(dict(run=tag,rep=cfg["rep"],mode=cfg["mode"],gpu=cfg["gpu"],cpu=cfg["cpu"],gpu_pages=gpu,cpu_pages=cpu,B=b,N=n,gap=g,wait=w,
                              prompts=len(reqs),page_references=len(seq),unique=len(seen),lru_gpu_hits=lru(seq,gpu),clairvoyant_gpu_hits=gh,
                              clairvoyant_any_hits=both,external_opportunities=both-gh,pci_seconds_if_all_loaded=cpu_need/(h_rate*1e9),
                              compulsory_or_evicted_misses=compulsory))

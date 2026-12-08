@@ -57,12 +57,17 @@ def run(rep,mode,gpu,cpu,waves,observe):
     if mode=="limit2":args+=["--max-num-inflight-kv-loads","2"]
     if mode=="ttl":ex["PRESSURE_TTL"]="1"
     if mode=="adaptive":ex["PRESSURE_ADAPTIVE"]="1"
+    if mode=="early":
+        channel=root/"private"/("notify-"+out.name)
+        channel.mkdir(mode=0o700)
+        ex.update(PRESSURE_NOTICE=str(channel),PRESSURE_NOTICE_LOG=str(out/"readiness.jsonl"))
     if mode=="counterfact":ex["PRESSURE_COUNTERFACT"]=str(out)
     if mode in ("bytecap","bytecapnew"):ex["PRESSURE_RESERVED_LIMIT"]=str(2*2**30)
     if mode=="bytecapnew":ex["PRESSURE_ONLY_NEW"]="1"
     if mode.startswith("pr") or mode=="hotcap":
         pr=mode[2:7] if mode.startswith("pr") else "70741"
         ex["PYTHONPATH"]=str(root/"private"/("import-"+pr))+":"+ex["PYTHONPATH"]
+        ex.update(PRESSURE_RUNTIME_PROBE=str(out),PRESSURE_RUNTIME_PR=pr)
     if mode in ("pr65519","pr70741"):
         ex["VLLM_KV_OFFLOAD_MAX_LOAD_SUBMIT_DESCRIPTORS"]="128"
     if mode=="pr70741":ex["VLLM_KV_OFFLOAD_MAX_LOAD_INFLIGHT_DESCRIPTORS"]="512"
@@ -75,11 +80,12 @@ def run(rep,mode,gpu,cpu,waves,observe):
     if observe:ex["KV_EVENT_DIR"]=str(out)
     if observe and gpu<=24:ex["PRESSURE_CASCADE"]="1"
     if mode=="native" and observe and any(n==-3 for b,n,g,w in waves):ex["PRESSURE_EARLY_PROBE"]="1"
-    if observe and mode in ("native","budget1024","pr69923","adaptive") and any(n==-3 for b,n,g,w in waves):
+    if observe and mode in ("native","budget1024","pr69923","adaptive","early") and any(n==-3 for b,n,g,w in waves):
         ex["KV_CUPTI"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
         ex["KV_CUPTI_TARGET"]="J-1-8192-16-restore-donor0"
     if observe and mode=="pr69923":ex["PRESSURE_META"]="1"
-    options={name:value for name,value in ex.items() if name.startswith(("VLLM_KV_OFFLOAD_","PRESSURE_")) and name not in ("PRESSURE_IO","PRESSURE_PROFILE","PRESSURE_COUNTERFACT")}
+    options={name:value for name,value in ex.items() if name.startswith(("VLLM_KV_OFFLOAD_","PRESSURE_")) and name not in ("PRESSURE_IO","PRESSURE_PROFILE","PRESSURE_COUNTERFACT","PRESSURE_NOTICE","PRESSURE_NOTICE_LOG","PRESSURE_RUNTIME_PROBE")}
+    if mode=="early":options["successful_native_notice_shortcut"]=True
     (out/"config.json").write_text(json.dumps(dict(rep=rep,mode=mode,gpu=gpu,cpu=cpu,waves=waves,observe=observe,args=[str(x) for x in args],process_options=options)))
     if c.healthy(c.url+"/health") or c.healthy(c.env["SERVICE_URL"]+"/health"):raise RuntimeError("ports in use")
     server=c.spawn(args,out/"server.log",ex)
@@ -109,7 +115,7 @@ def run(rep,mode,gpu,cpu,waves,observe):
             dest.mkdir()
             (dest/"before.json").write_text(json.dumps(metrics(c.url)))
             if n==-2:
-                cmd=[sys.executable,src/"foreground.py",c.url,dest,rep,int(observe)]
+                cmd=[sys.executable,src/"foreground.py",c.url,dest,rep,2 if mode=="hostprofile" else int(observe)]
             elif n==-3:
                 cmd=[sys.executable,src/"admissions.py",c.url,dest,rep,mode]
             elif n in (-1,-4):

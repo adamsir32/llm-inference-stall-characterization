@@ -1,0 +1,13 @@
+[
+  {
+    "attempt": "1796756798059801908",
+    "mode": "pr66511",
+    "rep": 0,
+    "observer": 0,
+    "entry_bytes": 65536,
+    "startup_ms": 57.1,
+    "selected": "DMA only",
+    "default": "DMA only",
+    "comparison": "Triton/DMA time at N=16/32/64/128/256: 1.42 1.08 1.01 0.94 0.97"
+  }
+]

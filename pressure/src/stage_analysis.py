@@ -3,13 +3,32 @@ from collections import defaultdict,Counter
 import csv
 from trace_analysis import raw,jsonl,get,save,rid,clip,measure,pct
 def run():
-    stages=[];gpu=[];meta=[];profiles=[]
+    stages=[];gpu=[];meta=[];shortcuts=[];origins=[];slices=[]
     for folder in raw.glob("v2-*"):
-        if not (folder/".verified").exists():continue
+        if not (folder/".verified").exists() or not (folder/"config.json").exists():continue
+        cfg=get(folder/"config.json")
+        for file in folder.glob("imports-*.jsonl"):
+            for row in jsonl(file):
+                origins.append(dict(run=folder.name,mode=cfg["mode"],rep=cfg["rep"],observer=int(cfg["observe"]),**row))
         configs=list(folder.rglob("joins.jsonl"))
         if not configs:continue
-        cfg=get(folder/"config.json")
         labels={r["id"]:(w,r) for p in configs for w in jsonl(p) for r in w["donors"]+w["peers"]}
+        notices=defaultdict(dict)
+        for event in jsonl(folder/"readiness.jsonl"):
+            key=(event["job"],event["rid"])
+            if event["kind"] in notices[key]:raise ValueError("duplicate notification event")
+            notices[key][event["kind"]]=event["t"]
+        for (job,owner),timestamps in notices.items():
+            applied=timestamps.get("early_applied")
+            if applied and (folder/"done.json").exists():
+                assert "native_request_ack" in timestamps and "native_job_ack" in timestamps
+            r=rid(owner)
+            if r in labels and "worker_signal" in timestamps:
+                w,_=labels[r]
+                shortcuts.append(dict(run=folder.name,rep=cfg["rep"],observer=int(cfg["observe"]),job=job,rid=r,
+                    arm=w["arm"],B=w["B"],applied=applied is not None,
+                    worker_to_early_ms=(applied-timestamps["worker_signal"])/1e6 if applied else None,
+                    early_to_native_ms=(timestamps["native_request_ack"]-applied)/1e6 if applied and "native_request_ack" in timestamps else None))
         events=[]
         for p in folder.glob("engine-*.jsonl"):events.extend(jsonl(p))
         if not events:continue
@@ -38,6 +57,10 @@ def run():
             if not own:continue
             r=rid(own["rid"])
             if r not in labels:continue
+            for segment in (e for e in ee if e["kind"]=="pr_slice"):
+                assert 0<=segment["offset"]<segment["offset"]+segment["entries"]<=segment["total_entries"]
+                slices.append(dict(run=folder.name,mode=cfg["mode"],rep=cfg["rep"],rid=r,job=jid,
+                    B=labels[r][0]["B"],**{x:segment[x] for x in ("t","offset","entries","total_entries","other_pending","prior_inflight_entries")}))
             w,q=labels[r];submit=[e for e in ee if e["kind"]=="submit" and e["h2d"]]
             if not submit:continue
             start=min(e["start"] for e in submit);end=max(e["end"] for e in submit);expected=sum(int(n)*v for e in submit for n,v in e["sizes"].items())
@@ -65,6 +88,7 @@ def run():
                 gpu.append(dict(**st,matched=total==expected,cupti_bytes=total,activities=len(copies),first_h2d=min(a for a,b in regions),last_h2d=last,attention=attention,
                                copy_union_ms=duration/1e6,overlap_pct=100*overlap/duration if duration else None,
                                dma_to_notice_ms=(notice-last)/1e6 if notice else None,dma_to_attention_ms=(attention-last)/1e6 if attention else None))
-    save("controlled_stages.csv.gz",stages);save("controlled_cupti.csv",gpu);save("metadata_calls.csv",meta)
+    save("controlled_stages.csv.gz",stages);save("controlled_cupti.csv",gpu);save("metadata_calls.csv",meta);save("notification_pairs.csv",shortcuts)
+    save("runtime_modules.csv",origins);save("software_slices.csv.gz",slices)
     print("observed admission chains / CUPTI jobs",len(stages),len(gpu))
 if __name__=="__main__":run()

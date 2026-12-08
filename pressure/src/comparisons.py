@@ -6,6 +6,19 @@ from trace_analysis import tables,save
 def get(name):
     p=tables/name
     return pd.read_csv(p) if p.exists() else pd.DataFrame()
+
+def match_outputs(a,b):
+    """Pair every expected foreground slot, and all donors if both arms have donors."""
+    shared_roles=set(a.role)&set(b.role)
+    aa=a[a.role.isin(shared_roles)]
+    bb=b[b.role.isin(shared_roles)]
+    pairs=aa.merge(bb,on=["role","id"],suffixes=("","_b"),validate="one_to_one")
+    expected=int(a.B.iloc[0])
+    if "donors" in shared_roles:
+        expected+=4 if expected==12 else 2
+    exact=(len(pairs)==len(aa)==len(bb)==expected and pairs.sha.notna().all()
+           and (pairs.sha==pairs.sha_b).all())
+    return pairs,exact
 def interval(values):
     x=np.asarray([i for i in values if pd.notna(i)],dtype=float)
     if len(x)<2:return [None,None]
@@ -16,6 +29,34 @@ def interval(values):
               2.05954,2.05553,2.05184,2.04841,2.04523,2.04228)
     w=critical[min(len(x)-2,len(critical)-1)]*x.std(ddof=1)/np.sqrt(len(x))
     return [x.mean()-w,x.mean()+w]
+
+def compare_policies(rows):
+    """Require identical seeds, foreground roles, donor tokens and loaded bytes for a frontier."""
+    keys=["gpu","cpu","B","L","S","background"]
+    metrics=["donor_long_ttft_delta_ms","donor_short_ttft_delta_ms","peer_last_delta_ms","peer_p95_itl_delta_ms"]
+    df=pd.DataFrame(rows)
+    evidence=[]
+    if df.empty:return evidence
+    df=df[(df.label=="mode_vs_native")&(df.observer==0)&df.exact&df.byte_match]
+    for settings,group in df.groupby(keys):
+        base=dict(zip(keys,settings))
+        candidates=[]
+        for mode,g in group.groupby("mode"):
+            repeats=g.groupby("rep")[metrics].median().dropna()
+            row=dict(**base,mode=mode,reps=",".join(map(str,repeats.index)),n=len(repeats),
+                     complete=set(repeats.index)=={0,1,2})
+            for metric in metrics:
+                row[metric]=repeats[metric].median()
+                row[metric+"_mean_lo"],row[metric+"_mean_hi"]=interval(repeats[metric])
+            candidates.append(row)
+        if any(row["complete"] for row in candidates):
+            candidates.append(dict(**base,mode="native",reps="0,1,2",n=3,complete=True,**dict.fromkeys(metrics,0.0)))
+        for row in candidates:
+            if row["complete"]:
+                peers=[q for q in candidates if q["complete"] and all(q[k]<=row[k] for k in metrics) and any(q[k]<row[k] for k in metrics)]
+                row["front"]=not peers;row["dominated_by"]=",".join(q["mode"] for q in peers)
+            evidence.append(row)
+    return evidence
 def paired():
     joins=get("joins.csv.gz");rows=[];process_stats=[]
     if len(joins):
@@ -28,8 +69,7 @@ def paired():
                     a=arms["restore"]
                     b=block[(block["mode"]=="native")&(block.arm=="restore")] if arm is None else arms.get(arm,pd.DataFrame())
                     if b.empty or label=="mode_vs_native" and m=="native":continue
-                    pairs=a.merge(b,on=["role","id"],suffixes=("","_b"))
-                    exact=(pairs.sha==pairs.sha_b).all()
+                    pairs,exact=match_outputs(a,b)
                     expected=a.expected.iloc[0]
                     def bytesok(d,needed):
                         v=d.h2d.iloc[0]
@@ -45,6 +85,7 @@ def paired():
                             earliest_donor_after_tool_delta_ms=donor,peer_last_delta_ms=last,peer_p95_itl_delta_ms=(peers.itl95-peers.itl95_b).median(),
                             slower_peers=int((peers.tct>peers.tct_b).sum()),peers=len(peers)))
     save("join_pairs.csv",rows)
+    save("policy_frontier.csv",compare_policies(rows))
     factorial=[]
     if len(joins):
         subset=joins[joins["mode"]=="counterfact"]
@@ -56,10 +97,10 @@ def paired():
                     r=d.iloc[0];actual=r.h2d if pd.notna(r.h2d) else 0
                     wanted=r.expected if r.arm in ("pure_dma","resident_dma") else 0
                     return r.injected==r.injected_verified==r.injected_before_peer_end==wanted and actual==(r.expected if r.arm=="restore" else 0)
-                paired=a.merge(base,on=["role","id"],suffixes=("","_b"))
+                paired,exact=match_outputs(a,base)
                 p=paired[paired.role=="peers"]
                 factorial.append(dict(rep=rep,B=b,L=l,S=s,observer=obs,arm=name,ref=ref,
-                    exact=bool((paired.sha==paired.sha_b).all()),bytes_pass=bool(valid(a) and valid(base)),
+                    exact=bool(exact),bytes_pass=bool(valid(a) and valid(base)),
                     requested_bytes=a.expected.iloc[0],injected_bytes=a.injected.iloc[0],linked_requests=len(p),
                     peer_delta_ms=(p.tct-p.tct_b).median(),peer_itl95_delta_ms=(p.itl95-p.itl95_b).median(),
                     long_ttft_delta_ms=(paired[(paired.role=="donors")&(paired.id==0)].ttft-paired[(paired.role=="donors")&(paired.id==0)].ttft_b).mean()))
@@ -69,9 +110,10 @@ def paired():
     if len(waves):
         for (rep,b,n,g,w,obs),block in waves.groupby(["rep","B","N","gap","wait","observer"]):
             for _,x in block.iterrows():
-                peers=block[(block["mode"]=="native")&(block.gpu==x.gpu)]
+                reference_gpu=48 if x["mode"]=="auto" else x.gpu
+                peers=block[(block["mode"]=="native")&(block.gpu==reference_gpu)]
                 if peers.empty:continue
-                if x.gpu==48:peers=peers[peers.cpu==24]
+                if reference_gpu==48:peers=peers[peers.cpu==24]
                 else:peers=peers[peers.cpu==4]
                 if peers.empty:continue
                 y=peers.iloc[0]
@@ -83,7 +125,7 @@ def paired():
                 sx=sessions[(sessions.run==x.run)&(sessions.B==b)&(sessions.N==n)].set_index("session")
                 sy=sessions[(sessions.run==y.run)&(sessions.B==b)&(sessions.N==n)].set_index("session")
                 good=sorted(set(ids)&set(sx.index)&set(sy.index));diff=(sx.loc[good,"TCT_ms"]-sy.loc[good,"TCT_ms"]) if good else pd.Series(dtype=float)
-                wr.append(dict(rep=rep,B=b,N=n,gap=g,wait=w,observer=obs,mode=x["mode"],gpu=x.gpu,cpu=x.cpu,ref_cpu=y.cpu,total=x.sessions,exact_sessions=len(good),matched_tct_delta_ms=diff.median(),matched_slower=int((diff>0).sum()),
+                wr.append(dict(rep=rep,B=b,N=n,gap=g,wait=w,observer=obs,mode=x["mode"],gpu=x.gpu,cpu=x.cpu,ref_gpu=y.gpu,ref_cpu=y.cpu,total=x.sessions,exact_sessions=len(good),matched_tct_delta_ms=diff.median(),matched_slower=int((diff>0).sum()),
                            wave_delta_s=x.wall_s-y.wall_s,goodput_delta=x.goodput180-y.goodput180,load_delta_GiB=x.load_GiB-y.load_GiB,store_delta_GiB=x.store_GiB-y.store_GiB))
     save("agent_pairs.csv",wr)
     observer_rows=[]

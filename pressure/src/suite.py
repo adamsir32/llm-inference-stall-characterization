@@ -96,6 +96,10 @@ def cases(group):
             yield run,(rep,"auto",56,24,[(32,32768,0,0),(64,16384,0,0),(64,-1,0,0)],int(rep==3))
             yield run,(rep,"hotcap",48,24,[(64,16384,0,0)],int(rep==3))
         if group=="controls":
+            if rep==0:
+                yield run,(0,"early",24,12,[join],0)
+            if rep<3:
+                yield run,(rep,"hostprofile",24,12,[(8,-2,0,0)],1)
             yield run,(rep,"native",48,24,[(64,-4,0,0),(128,-4,6,0)],int(rep==3))
             yield run,(rep,"gpu",48,0,[(64,-4,0,0)],int(rep==3))
             settings=[("native",12,4,stress+[join]),("native",24,24,stress),("gpu",12,0,stress+[join]),
@@ -104,7 +108,7 @@ def cases(group):
             random.Random(49+rep).shuffle(settings)
             for mode,g,cpu,waves in settings:yield run,(rep,mode,g,cpu,waves,int(rep==3))
         if group=="ablations":
-            for mode in ("native","counterfact","pr69923","pr65519","pr70741","pr66511","pr65519default","pr70741default","pr70741mid","budget64","budget1024","adaptive"):
+            for mode in ("native","counterfact","early","pr69923","pr65519","pr70741","pr66511","pr65519default","pr70741default","pr70741mid","budget64","budget1024","adaptive"):
                 yield run,(rep,mode,24,12,[join],int(rep==3))
 if __name__=="__main__":
     group=sys.argv[1]

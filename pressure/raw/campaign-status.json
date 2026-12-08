@@ -1,25 +1,13 @@
 {
   "final": false,
-  "snapshot_unix": 1796755881.1333978,
+  "snapshot_unix": 1796757449.8738115,
   "groups": {
     "core": {
       "waves_planned": 24,
-      "waves_accepted": 23,
+      "waves_accepted": 24,
       "standalone_planned": 0,
       "standalone_accepted": 0,
-      "missing_waves": [
-        [
-          0,
-          "native",
-          48,
-          24,
-          1,
-          16,
-          65536,
-          0,
-          0
-        ]
-      ],
+      "missing_waves": [],
       "missing_standalone": [],
       "iteration_finished": true
     },
@@ -34,7 +22,7 @@
     },
     "source": {
       "waves_planned": 93,
-      "waves_accepted": 7,
+      "waves_accepted": 16,
       "standalone_planned": 2,
       "standalone_accepted": 2,
       "missing_waves": [
@@ -73,17 +61,6 @@
         ],
         [
           0,
-          "counterfact",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
           "gpu",
           48,
           0,
@@ -184,17 +161,6 @@
         [
           0,
           "native",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
-          "native",
           48,
           4,
           0,
@@ -223,61 +189,6 @@
           128,
           -4,
           6,
-          0
-        ],
-        [
-          0,
-          "native",
-          48,
-          24,
-          1,
-          16,
-          65536,
-          0,
-          0
-        ],
-        [
-          0,
-          "pr65519",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
-          "pr66511",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
-          "pr69923",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
-          "pr70741",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
           0
         ],
         [
@@ -763,28 +674,6 @@
           16384,
           0,
           0
-        ],
-        [
-          3,
-          "bytecapnew",
-          12,
-          4,
-          1,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          3,
-          "bytecapnew",
-          12,
-          4,
-          1,
-          32,
-          16384,
-          0,
-          100
         ],
         [
           3,
@@ -989,8 +878,8 @@
       "iteration_finished": false
     },
     "controls": {
-      "waves_planned": 88,
-      "waves_accepted": 3,
+      "waves_planned": 89,
+      "waves_accepted": 5,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
@@ -1084,6 +973,17 @@
         ],
         [
           0,
+          "early",
+          24,
+          12,
+          0,
+          8,
+          -3,
+          0,
+          0
+        ],
+        [
+          0,
           "gpu",
           12,
           0,
@@ -1756,28 +1656,6 @@
         [
           3,
           "bytecap",
-          12,
-          4,
-          1,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          3,
-          "bytecapnew",
-          12,
-          4,
-          1,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          3,
-          "bytecapnew",
           12,
           4,
           1,
@@ -1934,8 +1812,8 @@
       "iteration_finished": false
     },
     "ablations": {
-      "waves_planned": 48,
-      "waves_accepted": 0,
+      "waves_planned": 52,
+      "waves_accepted": 6,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
@@ -1974,29 +1852,7 @@
         ],
         [
           0,
-          "counterfact",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
-          "native",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
-          "pr65519",
+          "early",
           24,
           12,
           0,
@@ -2008,39 +1864,6 @@
         [
           0,
           "pr65519default",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
-          "pr66511",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
-          "pr69923",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
-          "pr70741",
           24,
           12,
           0,
@@ -2107,6 +1930,17 @@
         [
           1,
           "counterfact",
+          24,
+          12,
+          0,
+          8,
+          -3,
+          0,
+          0
+        ],
+        [
+          1,
+          "early",
           24,
           12,
           0,
@@ -2249,6 +2083,17 @@
         ],
         [
           2,
+          "early",
+          24,
+          12,
+          0,
+          8,
+          -3,
+          0,
+          0
+        ],
+        [
+          2,
           "native",
           24,
           12,
@@ -2371,6 +2216,17 @@
         [
           3,
           "counterfact",
+          24,
+          12,
+          1,
+          8,
+          -3,
+          0,
+          0
+        ],
+        [
+          3,
+          "early",
           24,
           12,
           1,

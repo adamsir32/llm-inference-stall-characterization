@@ -49,11 +49,23 @@ if old:
         if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         instrument_outputs(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
+    if os.getenv("PRESSURE_NOTICE"):
+        import kvhooks
+        from early_notify import install as install_notification
+        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
+        install_notification(kvhooks.installers)
+        bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("PRESSURE_COUNTERFACT"):
         import kvhooks
         from counterfactual import install as install_control_copy
         if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         install_control_copy(kvhooks.installers)
+        bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
+    if os.getenv("PRESSURE_RUNTIME_PROBE"):
+        import kvhooks
+        from runtime_probe import install as record_runtime
+        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
+        record_runtime(kvhooks.installers,bool(os.getenv("KV_EVENT_DIR")))
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("KV_EVENT_DIR") or os.getenv("PRESSURE_ONLY_NEW"):
         import kvhooks
