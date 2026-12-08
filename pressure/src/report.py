@@ -31,6 +31,8 @@ chains=read("controlled_cupti.csv");factorial=read("factorial.csv");revisits=rea
 stages=read("controlled_stages.csv.gz")
 shortcuts=read("notification_pairs.csv")
 ordering=read("restore_order.csv.gz");entry_sizes=read("restore_fragments.csv")
+burst_windows=read("natural_cupti_windows.csv");burst_devices=read("natural_cupti_jobs.csv.gz")
+burst_attempts=read("natural_cupti_attempts.csv")
 frontier=read("policy_frontier.csv")
 modules=read("runtime_modules.csv");slices=read("software_slices.csv.gz")
 calibration_file=root/"raw/calibrations.json"
@@ -96,6 +98,10 @@ if not r.empty:
         ("短恢复按每请求总量 ≤16 MiB，长恢复按 ≥1 GiB，其余归中间组。每个长请求的区间从首次 worker 提交到最后一个作业被观测完成，只纳入全部作业都有结束观测的长请求。前台到达和恢复提交分别计时。"+link("restore_order.csv.gz","真实请求到达、前序恢复量组及重叠机会")) if len(ordered) else "",
         md(fragments.groupby(["bytes_per_entry"],as_index=False).agg(entries=("entries","sum"),waves=("run","nunique"),gib=("bytes",lambda x:x.sum()/2**30)) if len(fragments) else fragments,{"bytes_per_entry":"单个软件搬运条目 B","entries":"条目总数","waves":"独立服务进程","gib":"请求已归属 H2D GiB"}) if len(fragments) else "",
         ("条目来自真实连接器提交给搬运接口的地址与长度列表。逐页条目和 CUPTI 拷贝活动在批量 API 下可呈多对一，硬件描述符数未知。"+link("restore_fragments.csv","逐波次、逐大小的条目分布")) if len(fragments) else "",
+        md(burst_attempts,{"rep":"诊断进程","service_completed":"服务正常结束","observed_long_requests":"单作业长恢复","opened_windows":"开启窗口","analyzed_windows":"完整窗口"}) if len(burst_attempts) else "",
+        md(burst_windows.groupby("rep",as_index=False).agg(windows=("window","size"),eligible=("eligible_jobs","sum"),matched=("byte_matched_jobs","sum"),longs=("matched_longs","sum")) if len(burst_windows) else burst_windows,{"rep":"诊断进程","windows":"长恢复触发窗口","eligible":"窗口内完整提交","matched":"唯一关联且字节相符","longs":"其中长恢复"}) if len(burst_windows) else "",
+        md(burst_devices[burst_devices.size_class=="short"].groupby("rep",as_index=False).agg(n=("job","size"),arrivals=("arrival_inside_long_copy","sum"),submits=("submit_inside_long_copy","sum"),wait=("api_end_to_first_copy_us","median")) if len(burst_devices) else burst_devices,{"rep":"诊断进程","n":"已匹配短恢复","arrivals":"到达时长 H2D 确实活跃","submits":"提交时长 H2D 确实活跃","wait":"API 返回至首笔 H2D 中位 µs"}) if len(burst_devices) else "",
+        ("此重型运行仅在真实工作流自然提出大额恢复时开窗。统计单作业恢复、软件提交完整落入采样窗口且 CUPTI 活动字节与作业相符的请求。时钟锚点误差可能跨越区间边界时不计为重叠。它检验相关流上确实发生的拷贝，所得比例以触发窗口为条件。"+link("natural_cupti_windows.csv","窗口与覆盖率")) if len(burst_windows) else "",
         md(attributable,{"family":"工作流","passed_session":"通过任务验收","sessions":"会话","calls":"请求","loads":"恢复 job","GiB":"H2D GiB","tools":"可追踪工具返回"}),"模型请求完成、工具实际运行和任务答对分别计数。搜索工作流可以产生大量模型分支而始终没有成功执行工具。该组恢复对成功任务的代表性由上表限定。",
         fig("timeline","32×32K 一个完整闭环波次，横轴为同机单调时钟秒，纵轴为实际会话。"),
         fig("concurrency","64 和 128 路波次从首个会话开始至最后会话结束的状态变化。各条曲线在同一状态内按会话去重；一个 Agent 的并行模型请求和工具可以重叠。模型曲线包括服务排队。"),

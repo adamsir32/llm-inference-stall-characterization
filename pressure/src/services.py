@@ -78,13 +78,17 @@ def run(rep,mode,gpu,cpu,waves,observe):
         if mode=="priority":ex["PRESSURE_PRIORITY"]="1"
         if observe:ex["PRESSURE_PROFILE"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
     if observe:ex["KV_EVENT_DIR"]=str(out)
+    if mode=="burstprofile":
+        if not observe:raise ValueError("natural CUPTI windows require an observer process")
+        ex["PRESSURE_BURST_LIB"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
     if observe and gpu<=24:ex["PRESSURE_CASCADE"]="1"
     if mode=="native" and observe and any(n==-3 for b,n,g,w in waves):ex["PRESSURE_EARLY_PROBE"]="1"
     if observe and mode in ("native","budget1024","pr69923","adaptive","early") and any(n==-3 for b,n,g,w in waves):
         ex["KV_CUPTI"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
         ex["KV_CUPTI_TARGET"]="J-1-8192-16-restore-donor0"
     if observe and mode=="pr69923":ex["PRESSURE_META"]="1"
-    options={name:value for name,value in ex.items() if name.startswith(("VLLM_KV_OFFLOAD_","PRESSURE_")) and name not in ("PRESSURE_IO","PRESSURE_PROFILE","PRESSURE_COUNTERFACT","PRESSURE_NOTICE","PRESSURE_NOTICE_LOG","PRESSURE_RUNTIME_PROBE")}
+    options={name:value for name,value in ex.items() if name.startswith(("VLLM_KV_OFFLOAD_","PRESSURE_")) and name not in ("PRESSURE_IO","PRESSURE_PROFILE","PRESSURE_COUNTERFACT","PRESSURE_NOTICE","PRESSURE_NOTICE_LOG","PRESSURE_RUNTIME_PROBE","PRESSURE_BURST_LIB")}
+    if mode=="burstprofile":options["natural_restore_profile"]=True
     if mode=="early":options["successful_native_notice_shortcut"]=True
     (out/"config.json").write_text(json.dumps(dict(rep=rep,mode=mode,gpu=gpu,cpu=cpu,waves=waves,observe=observe,args=[str(x) for x in args],process_options=options)))
     if c.healthy(c.url+"/health") or c.healthy(c.env["SERVICE_URL"]+"/health"):raise RuntimeError("ports in use")

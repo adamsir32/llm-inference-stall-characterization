@@ -100,6 +100,7 @@ def cases(group):
                 yield run,(0,"early",24,12,[join],0)
             if rep<3:
                 yield run,(rep,"hostprofile",24,12,[(8,-2,0,0)],1)
+                yield run,(rep,"burstprofile",48,24,[(64,16384,0,0)],1)
             yield run,(rep,"native",48,24,[(64,-4,0,0),(128,-4,6,0)],int(rep==3))
             yield run,(rep,"gpu",48,0,[(64,-4,0,0)],int(rep==3))
             settings=[("native",12,4,stress+[join]),("native",24,24,stress),("gpu",12,0,stress+[join]),

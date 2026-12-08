@@ -21,6 +21,10 @@ if old:
             import kvhooks
             track_evictions(kvhooks.installers)
     bootstrap=(old/"sitecustomize.py").read_text()
+    if os.getenv("PRESSURE_BURST_LIB"):
+        import kvhooks
+        from burst_profile import install as observe_natural_restores
+        observe_natural_restores(kvhooks.installers)
     if os.getenv("PRESSURE_EARLY_PROBE"):
         import kvhooks
         from readiness import install_probe
