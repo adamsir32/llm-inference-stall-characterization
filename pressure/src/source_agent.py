@@ -31,9 +31,10 @@ def input_tasks(source):
             if arg:tasks.append((name,func.name,arg,func.lineno))
     return tasks,modules
 
-def ask(url,msg,num,rid):
+def ask(url,msg,num,rid,choices=None):
     body=dict(model="llama-3.1-8b-base",messages=msg,temperature=0,max_tokens=num,stream=True,
               stream_options={"include_usage":True},return_token_ids=True,seed=42)
+    if choices is not None:body["structured_outputs"]={"choice":choices}
     row=dict(rid=rid,arr=clock(),input_sha=digest(json.dumps(body,sort_keys=True)),chunks=[],ids=[],usage={})
     text=[]
     with requests.post(url+"/v1/chat/completions",headers={"X-Request-Id":rid},json=body,stream=True,timeout=420) as res:
@@ -54,14 +55,15 @@ def run_one(args,slot,barrier,tasks,modules):
     task=tasks[(slot*17+5)%len(tasks)]
     mod,func,answer,lineno=task
     session=f"source-{slot}"
-    row=dict(session=session,task=mod+"#"+func,expected=answer,requests=[],tools=[])
+    prefix=f"audit-r{args.rep}-b{args.b}-g{args.gap}-{'schema' if args.structured else 'free'}-{slot}"
+    row=dict(session=session,task=mod+"#"+func,expected=answer,protocol="schema" if args.structured else "free",requests=[],tools=[])
     question=f"In {mod}, what is the first explicitly declared argument other than self or cls of {func} at line {lineno}? Give the exact identifier. Use the source navigation tool."
     messages=[dict(role="user",content=question+"\nChoose a tool: read_module or find_definition. For checking coding conventions, read_module returns the module. Reply with the tool name.")]
     barrier.wait()
     if args.gap:time.sleep(slot*args.gap/1000)
     row["start"]=clock()
     try:
-        first=ask(args.url,messages,12,f"audit-r{args.rep}-{slot}-choose");row["requests"].append(first)
+        first=ask(args.url,messages,12,prefix+"-choose",["read_module","find_definition"] if args.structured else None);row["requests"].append(first)
         action="find_definition" if re.search(r"\bfind_definition\b",first["output"]) and not re.search(r"\bread_module\b",first["output"]) else "read_module"
         start,ct=clock(),time.thread_time_ns()
         data=(args.source/mod).read_text();syntax=ast.parse(data)
@@ -77,7 +79,7 @@ def run_one(args,slot,barrier,tasks,modules):
         row["tools"].append(dict(name=action,start=start,end=clock(),thread=time.thread_time_ns()-ct,bytes=len(observation.encode()),sha=digest(observation)))
         messages.extend([dict(role="assistant",content=first["output"]),dict(role="user",content="Source viewer output:\n"+observation+"\n"+question)])
         generation_limit=(12,24,48,96)[slot%4]
-        response=ask(args.url,messages,generation_limit,f"audit-r{args.rep}-{slot}-answer");row["requests"].append(response)
+        response=ask(args.url,messages,generation_limit,prefix+"-answer");row["requests"].append(response)
         start,ct=clock(),time.thread_time_ns()
         compile(data,mod,"exec")
         row["tools"].append(dict(name="compile_syntax",start=start,end=clock(),thread=time.thread_time_ns()-ct,bytes=len(data.encode()),sha=digest(data)))
@@ -89,10 +91,14 @@ def run_one(args,slot,barrier,tasks,modules):
             excerpt="\n".join(lines[c.lineno-1] for c in callers[:12])
             row["tools"].append(dict(name="find_callers",start=start,end=clock(),thread=time.thread_time_ns()-ct,bytes=len(data.encode()),sha=digest(excerpt)))
             messages.append(dict(role="user",content="Static call sites in this module:\n"+excerpt+"\nVerify your answer against the signature."))
-            checked=ask(args.url,messages,24,f"audit-r{args.rep}-{slot}-check");row["requests"].append(checked)
+            checked=ask(args.url,messages,24,prefix+"-check");row["requests"].append(checked)
             messages.append(dict(role="assistant",content=checked["output"]))
         messages.append(dict(role="user",content="The syntax check passed. Give only the identifier in your final answer."))
-        last=ask(args.url,messages,16,f"audit-r{args.rep}-{slot}-confirm");row["requests"].append(last)
+        # The output schema contains all formal identifiers in the module. Its construction
+        # does not depend on the target function or expected answer.
+        options=sorted({node.arg for node in ast.walk(syntax) if isinstance(node,ast.arg) and node.arg not in ("self","cls")}) if args.structured else None
+        row["allowed_identifiers"]=len(options) if options is not None else None
+        last=ask(args.url,messages,48 if options else 16,prefix+"-confirm",options);row["requests"].append(last)
         row["exact"]=last["output"].strip(" \'`\n.\t\"")==answer
         row["contains"]=answer in re.findall(r"[A-Za-z_]\w*",last["output"])
         from source_eval import score
@@ -103,6 +109,7 @@ def run_one(args,slot,barrier,tasks,modules):
     return "error" not in row
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("url");p.add_argument("source",type=Path);p.add_argument("out",type=Path);p.add_argument("b",type=int);p.add_argument("rep",type=int);p.add_argument("gap",type=int)
+    p.add_argument("--structured",action="store_true")
     a=p.parse_args();tasks,mods=input_tasks(a.source)
     barrier=threading.Barrier(a.b)
     with cf.ThreadPoolExecutor(a.b) as pool:

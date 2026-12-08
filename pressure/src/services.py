@@ -39,7 +39,7 @@ def run(rep,mode,gpu,cpu,waves,observe):
     args=[c.modern,"-m","vllm.entrypoints.openai.api_server","--host","127.0.0.1","--port","19641",
           "--model",c.model,"--served-model-name","llama-3.1-8b-base","--chat-template",c.template,"--dtype","bfloat16",
           "--kv-cache-memory-bytes",str(gpu*2**30),"--block-size","16","--max-num-seqs","128","--enable-prefix-caching",
-          "--max-model-len",str(min(73728,max(73728 if any(n in (-1,-3) for b,n,g,w in waves) else 8192,max(n for b,n,g,w in waves)+4096),gpu*8192-32)),
+          "--max-model-len",str(min(73728,max(73728 if any(n in (-1,-3,-4) for b,n,g,w in waves) else 8192,max(n for b,n,g,w in waves)+4096),gpu*8192-32)),
           "--max-num-batched-tokens","4096","--async-scheduling","--enable-request-id-headers","--generation-config","vllm",
           "--compilation-config",'{"cudagraph_capture_sizes":[1,2,4,8,16,32,48,64,96,128]}']
     if mode!="gpu":
@@ -112,9 +112,10 @@ def run(rep,mode,gpu,cpu,waves,observe):
                 cmd=[sys.executable,src/"foreground.py",c.url,dest,rep,int(observe)]
             elif n==-3:
                 cmd=[sys.executable,src/"admissions.py",c.url,dest,rep,mode]
-            elif n==-1:
+            elif n in (-1,-4):
                 installed=next((c.base/"local/vlatest/lib").glob("python*/site-packages/vllm"))
                 cmd=[sys.executable,src/"source_agent.py",c.url,installed,dest,b,rep,g]
+                if n==-4:cmd.append("--structured")
             else:cmd=[c.agentpy,src/"clients.py",dest,b,n,rep,g,w]
             client=c.spawn(cmd,dest/"launcher.log",{"PYTHONPATH":str(history/"src")} if n in (-2,-3) else None)
             try:

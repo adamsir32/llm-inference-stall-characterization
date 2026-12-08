@@ -39,7 +39,10 @@ def save(name,rows):
     op=gzip.open if name.endswith(".gz") else open
     with op(tables/name,"wt",encoding="utf8",newline="") as f:
         w=csv.DictWriter(f,fieldnames=keys);w.writeheader();w.writerows(rows)
-def rid(v):return re.sub(r"-[0-9a-f]{8}$","",re.sub(r"^(?:chatcmpl-|cmpl-)","",v))
+def rid(v):
+    name=re.sub(r"-[0-9a-f]{8}$","",re.sub(r"^(?:chatcmpl-|cmpl-)","",v))
+    # The completions endpoint appends the prompt index before its engine UUID.
+    return re.sub(r"-\d+$","",name) if v.startswith("cmpl-") else name
 def metric(d,key):
     vals=[v for k,v in d.items() if k.split("{")[0]=="vllm:"+key]
     return sum(vals) if vals else None
@@ -116,7 +119,7 @@ def analyze(folder):
         B,N,gap,wait=map(int,match.groups());key={**base,"B":B,"N":N,"gap":gap,"wait":wait}
         if N in (-2,-3):continue
         sessions={};calls=[];tools={};source_tasks=[]
-        if N==-1:
+        if N in (-1,-4):
             for p in wave.glob("source-*.json"):
                 z=get(p);name=z["session"];sessions[name]=(z["start"],z["end"],z.get("exact",False))
                 source_tasks.append(z)
@@ -208,7 +211,7 @@ def analyze(folder):
                     timelines.extend(dict(**key,session=name,kind=kind,start=x-t0,end=y-t0) for x,y in sp)
         for e in events:
             if e["kind"]=="revisit" and t0<=e["t"]<=t1:
-                revisits.append(dict(**key,rid=rid(e["rid"]),tested=e["checked"],matched=e["matched"],evicted_by_async=sum(row[3] for row in e["source"] if row[1]),evicted_with_remote=sum(row[3] for row in e["source"] if row[2])))
+                revisits.append(dict(**key,rid=rid(e["rid"]),tested=e["checked"],matched=e["matched"],eviction_owner_known=sum(row[3] for row in e["source"] if row[0]),evicted_by_async=sum(row[3] for row in e["source"] if row[1]),evicted_with_remote=sum(row[3] for row in e["source"] if row[2])))
         starts=sorted(j["start"] for j in good)
         gaps=[(b-a)/1e6 for a,b in zip(starts,starts[1:])]
         before=get(wave/"before.json");after=get(wave/"after.json")

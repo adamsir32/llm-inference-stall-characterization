@@ -58,21 +58,55 @@ def summarize():
                         cpu_ms=z["thread_ns"]/1e6,bytes=z["bytes"],foreground_envelope_ms=measure(clip(interval,front_window))/1e6,
                         dma_event_envelope_ms=measure(clip(interval,dma_windows))/1e6))
         profile=folder/"timeline.csv.gz"
+        bins=defaultdict(list)
         if profile.exists():
-            bins=defaultdict(list)
             with gzip.open(profile,"rt",newline="") as f:
                 for rec in csv.DictReader(f):bins[rec["range"]].append(rec)
+        for path in folder.glob("cupti-arb-*/activities.csv"):
+            tag=path.parent.name.removeprefix("cupti-").replace("-","/")
+            with path.open() as f:
+                for rec in csv.DictReader(f):
+                    if rec["kind"]=="copy":
+                        bins[tag].append(dict(kind="copy",start=rec["start"],end=rec["end"],direction=rec["name"],bytes=rec["bytes"],stream=rec["stream"],corr=rec["corr"]))
+                    elif rec["kind"] in ("driver","runtime"):
+                        bins[tag].append(dict(kind="api",name=rec["name"],start=rec["start"],end=rec["end"],corr=rec["corr"]))
+        if bins:
+            trial={(a["case_id"],a["sample"]):a for a in arb if a["run"]==folder.name}
             for tag,events in bins.items():
                 copies=[q for q in events if q["kind"]=="copy"]
+                _,case,sample=tag.split("/");a=trial[int(case),int(sample)]
+                h=sum(int(q["bytes"]) for q in copies if q["direction"]=="1")
+                d=sum(int(q["bytes"]) for q in copies if q["direction"]=="2")
+                expected_h=(a["long_bytes"] if a["dir"] in (0,2) else 0)+(a["short_bytes"] if a["dir"] in (0,3) else 0)
+                expected=a["long_bytes"]+a["short_bytes"]
+                matched=(h==expected_h and d==expected-expected_h)
                 spans=union((int(q["start"]),int(q["end"])) for q in copies)
                 gaps=[b0-a1 for (_,a1),(b0,_) in zip(spans,spans[1:])]
                 api=[q for q in events if q["kind"]=="api" and "memcpy" in q["name"].lower()]
+                streams=defaultdict(list);launches=defaultdict(list)
+                for q in copies:streams[q["stream"]].append(q)
+                for q in api:launches[q["corr"]].append((int(q["start"]),int(q["end"])))
+                small=[vs[0] for vs in streams.values() if len(vs)==1 and int(vs[0]["bytes"])==a["short_bytes"]]
+                detail={}
+                if matched and len(small)==1:
+                    q=small[0];s0,s1=int(q["start"]),int(q["end"])
+                    detail["short_copy_us"]=(s1-s0)/1e3
+                    calls=launches[q["corr"]]
+                    if calls:
+                        call=min(t[0] for t in calls);returned=max(t[1] for t in calls)
+                        detail["short_api_to_device_us"]=(s0-call)/1e3
+                        detail["short_api_end_to_device_us"]=(s0-returned)/1e3
+                        other=[v for v in copies if v["stream"]!=q["stream"] and launches[v["corr"]]]
+                        detail["bulk_bytes_with_api"]=sum(int(v["bytes"]) for v in other)
+                        detail["already_submitted_unfinished_bytes"]=sum(int(v["bytes"]) for v in other if max(t[1] for t in launches[v["corr"]])<=call<int(v["end"]))
+                        detail["later_submit_finished_before_short_bytes"]=sum(int(v["bytes"]) for v in other if min(t[0] for t in launches[v["corr"]])>=returned and int(v["end"])<=s0)
                 envelope=spans[-1][1]-spans[0][0] if spans else 0
-                nsys.append(dict(run=folder.name,tag=tag,api_events=len(api),memcpy_activities=len(copies),
+                nsys.append(dict(run=folder.name,tag=tag,series=label,mode=a["mode"],expected_bytes=expected,
+                        expected_h=expected_h,h_bytes=h,d_bytes=d,byte_match=matched,api_events=len(api),memcpy_activities=len(copies),
                         bytes=sum(int(q["bytes"]) for q in copies),active_ms=measure(spans)/1e6,
-                        envelope_ms=envelope/1e6,internal_gap_ms=sum(gaps)/1e6,
-                        largest_gap_us=max(gaps,default=0)/1e3,
-                        any_stream_activity_fraction=measure(spans)/envelope if envelope else None))
+                        envelope_ms=envelope/1e6,internal_gap_ms=sum(gaps)/1e6 if matched else None,
+                        largest_gap_us=max(gaps,default=0)/1e3 if matched else None,
+                        any_stream_activity_fraction=measure(spans)/envelope if envelope and matched else None,**detail))
         for p in folder.rglob("foreground.jsonl"):
             waves=list(jsonl(p));per={(v["B"],v["tools"]):v for v in waves if v["direction"]=="none"}
             for w in waves:
@@ -111,7 +145,7 @@ def summarize():
                     times=[(e["end"]-e["start"])/1e3 for e in rr if "start" in e]
                     io_rows.append(dict(run=folder.name,rep=rep,observer=int(config["observe"]),tag=tag,kind=kind,field=field,n=len(rr),wall_p50_us=pct(times,.5),wall_p95_us=pct(times,.95),
                                         thread_p95_us=pct([e["thread_ns"]/1e3 for e in rr if "thread_ns" in e],.95),bytes=sum(e.get("bytes",0) for e in rr),device_event_ms=sum(e.get("ms",0) for e in rr)))
-        for p in folder.glob("cupti-*/activities.csv"):
+        for p in folder.glob("cupti-F-*/activities.csv"):
             tag=p.parent.name[6:]
             with (p.parent/"anchors.csv").open() as f:anchors=list(csv.DictReader(f))
             if not anchors:continue

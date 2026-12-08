@@ -1,9 +1,10 @@
 {
-  "archives": 11,
-  "waves": 27,
-  "sessions": 1440,
-  "requests": 13273,
-  "figures": 6,
-  "arb.csv.gz": 417,
-  "layers.csv": 84
+  "archives": 43,
+  "waves": 35,
+  "sessions": 1632,
+  "requests": 15421,
+  "figures": 7,
+  "arb.csv.gz": 1493,
+  "layers.csv": 252,
+  "joined_critical_copies": 152
 }

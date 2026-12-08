@@ -39,7 +39,7 @@ def standalone(label,cmd,extra=None,companion=False):
                 if c.foreign((proc.pid,)):raise InterruptedError("foreign GPU process")
                 time.sleep(1)
             if proc.returncode:raise RuntimeError("exit "+str(proc.returncode))
-            if label=="arbitration-nsys":
+            if label in ("arbitration-nsys","arbitration-nsys-methods"):
                 sp.run([sys.executable,str(src/"nsys_extract.py"),str(out)],stdout=log,stderr=log,check=True)
             if host and host.wait(45):raise RuntimeError("CPU companion exit")
             (out/"done.json").write_text(json.dumps(dict(finished=time.time())))
@@ -73,9 +73,20 @@ def cases(group):
                 yield run,(rep,"native",24,12,[(8,-2,0,0)],1)
                 yield standalone,("arbitration-nsys",["/usr/local/cuda/bin/nsys","profile","--sample=none","--cpuctxsw=none","--trace=cuda,nvtx","-o","@OUT@/arb",profile,rep,"profile"])
         if group=="source":
+            if rep==0:
+                yield standalone,("arbitration-direct-cupti",[sys.executable,src/"profile_methods.py","direct",rep,"@OUT@"])
+                yield standalone,("arbitration-nsys-methods",[sys.executable,src/"profile_methods.py","nsys",rep,"@OUT@"])
+                # Cover admission, allocator pressure and patch compatibility early. These are
+                # the identical planned seeds/configurations from controls and ablations.
+                yield run,(3,"native",12,4,stress+[join],1)
+                yield run,(3,"bytecapnew",12,4,[stress[0],join],1)
+                for mechanism in ("native","counterfact","pr69923","pr65519","pr70741","pr66511"):
+                    yield run,(rep,mechanism,24,12,[join],0)
             if rep==0:yield run,(rep,"native",48,24,[(16,65536,0,0)],1)
             if rep==3:yield run,(rep,"native",48,24,[(32,32768,0,0),(64,16384,0,0)],1)
             yield run,(rep,"native",48,24,[(32,-1,0,0),(64,-1,0,0),(128,-1,6,0),(128,0,0,0)],int(rep==3))
+            yield run,(rep,"native",48,24,[(64,-4,0,0),(128,-4,6,0)],int(rep==3))
+            yield run,(rep,"gpu",48,0,[(64,-4,0,0)],int(rep==3))
             yield run,(rep,"gpu",48,0,[(64,-1,0,0)],int(rep==3))
             if rep<3:yield run,(rep,"relay100",48,24,[(128,0,0,0)],0)
             yield run,(rep,"gpu",48,0,[(32,32768,0,0),(64,16384,0,0)],0)
@@ -85,6 +96,8 @@ def cases(group):
             yield run,(rep,"auto",56,24,[(32,32768,0,0),(64,16384,0,0),(64,-1,0,0)],int(rep==3))
             yield run,(rep,"hotcap",48,24,[(64,16384,0,0)],int(rep==3))
         if group=="controls":
+            yield run,(rep,"native",48,24,[(64,-4,0,0),(128,-4,6,0)],int(rep==3))
+            yield run,(rep,"gpu",48,0,[(64,-4,0,0)],int(rep==3))
             settings=[("native",12,4,stress+[join]),("native",24,24,stress),("gpu",12,0,stress+[join]),
                       ("limit2",12,4,[stress[0],join]),("bytecap",12,4,[stress[0],join]),("bytecapnew",12,4,[stress[0],join]),("ttl",12,4,[stress[0]]),
                       ("budget",12,4,[stress[0],join]),("canonical",12,4,[stress[0],join])]

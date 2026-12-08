@@ -18,7 +18,7 @@ def clean_text(s):
 def take(path):
     name=path.name
     direct={"before.json","after.json","data.csv","layers.jsonl","foreground.jsonl","joins.jsonl","done.json","failure.json","command.json","requests.jsonl","exit.json","config.json","events.jsonl","result.json","activities.csv","anchors.csv","tools.json","timeline.csv.gz"}
-    return name in direct or name in ("runtime.json","build.json","recompute.jsonl","counterfact.jsonl") or (name.startswith(("engine-","io-","source-","tools-")) and name.endswith((".jsonl",".json")))
+    return name in direct or name in ("runtime.json","build.json","profile-build.json","recompute.jsonl","counterfact.jsonl") or (name.startswith(("engine-","io-","source-","tools-")) and name.endswith((".jsonl",".json")))
 def encode(path,data):
     name=path.name
     if name=="events.jsonl":
