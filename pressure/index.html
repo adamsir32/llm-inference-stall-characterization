@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 101 个尝试归档。完整工作流波次共 115 个，覆盖 6,640 个会话、55,028 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 105 个尝试归档。完整工作流波次共 120 个，覆盖 6,832 个会话、57,271 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
 <h2>1　扩大并发后真实发生了多少搬运</h2>
@@ -1520,7 +1520,7 @@
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>28</td>
+  <td>29</td>
 </tr>
 </tbody>
 </table>
@@ -2407,6 +2407,71 @@
   <td>0</td>
 </tr>
 <tr>
+  <td>budget</td>
+  <td>12</td>
+  <td>4</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>19</td>
+  <td>32</td>
+  <td>-4.391</td>
+  <td>3,204.255</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>bytecap</td>
+  <td>12</td>
+  <td>4</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>18</td>
+  <td>32</td>
+  <td>-6.963</td>
+  <td>27.652</td>
+  <td>-0</td>
+</tr>
+<tr>
+  <td>bytecapnew</td>
+  <td>12</td>
+  <td>4</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>19</td>
+  <td>32</td>
+  <td>3.514</td>
+  <td>2,904.903</td>
+  <td>-0</td>
+</tr>
+<tr>
+  <td>canonical</td>
+  <td>12</td>
+  <td>4</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>18</td>
+  <td>32</td>
+  <td>-1.176</td>
+  <td>430.515</td>
+  <td>0.004</td>
+</tr>
+<tr>
+  <td>gpu</td>
+  <td>12</td>
+  <td>0</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>17</td>
+  <td>32</td>
+  <td>—</td>
+  <td>-24.894</td>
+  <td>0.008</td>
+</tr>
+<tr>
   <td>gpu</td>
   <td>48</td>
   <td>0</td>
@@ -2524,6 +2589,19 @@
   <td>-0</td>
 </tr>
 <tr>
+  <td>limit2</td>
+  <td>12</td>
+  <td>4</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>20</td>
+  <td>32</td>
+  <td>1.275</td>
+  <td>2,434.026</td>
+  <td>-0</td>
+</tr>
+<tr>
   <td>native</td>
   <td>48</td>
   <td>4</td>
@@ -2561,6 +2639,19 @@
   <td>0.312</td>
   <td>1,359.04</td>
   <td>-0.077</td>
+</tr>
+<tr>
+  <td>ttl</td>
+  <td>12</td>
+  <td>4</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>20</td>
+  <td>32</td>
+  <td>-2.912</td>
+  <td>178.887</td>
+  <td>-0</td>
 </tr>
 <tr>
   <td>ttlhigh</td>
@@ -3566,7 +3657,7 @@
 </tr>
 </tbody>
 </table>
-<p>每个请求的 CPU 可补页可以按实测 PCIe 速率加载，或按 GPU-only 冷热前缀的首 token 增量估计重算。在有校准的长度范围内取较短路径。该成本放宽前缀连续性，忽略新决策对计算排队的反馈。逐请求表保留原始自身等待、两种成本和估计剩余差值，单位为毫秒；并发请求的差值不能直接求和为整波收益。<a href="tables/oracle_decisions.csv.gz">逐请求缓存与重算参考</a></p>
+<p>每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。校准要求启动日志中的 GPU 布局相同、正常测量且生成的 token 完全一致。每个进程先取三次试验的中位数，再按进程取中位数。只有满足这些条件且长度在校准范围内，才给出两种路径中较短的耗时。单请求模型放宽前缀连续性，忽略改变决策后对计算排队的影响。逐请求剩余差值以毫秒计，并发请求的差值不能直接求和为整波收益。按理想替换模型回放这批轨迹时，有 137 次请求存在仅在 CPU 命中的页，其中 0 次具有同布局、长度在量程内的重算估计。<a href="tables/oracle_decisions.csv.gz">逐请求缓存与重算参考</a> · <a href="tables/recompute_calibration.csv">按 GPU 布局区分的重算校准</a></p>
 <h2>11　哪些瓶颈已有证据</h2>
 <p>下表使用 24 GiB CPU 池。GPU 池通常显式设为 48 GiB，自动分配一行列出框架选定的实际容量。正常服务进程与引擎插桩进程各自独立启动。长上下文由真实 HotpotQA 文档扩充，材料量受实验控制。</p>
 <table>
@@ -3646,7 +3737,7 @@
 </li>
 <li><p>16 路 Decode、16 MiB 片段、深度 4，双向注入使三个正常进程的前台请求完成时间中位数分别增加 10.93、9.53、9.97 ms。仅 D2H 时分别为 −0.89、7.99、5.87 ms，p95 ITL 的方向也有变化。关键消息回传、整段请求时间和单 token 间隔是三个不同的终点。</p>
 </li>
-<li><p>12 GiB GPU、4 GiB CPU 的一个限容观测波次中，32×16K 出现 2 次抢占和 5.08 GiB H2D，恢复等待请求新取物理页的峰值为 1.86 GiB。35,107 次外部查询页重访均关联到先前淘汰和具体的分配方；其中由异步恢复分配直接淘汰的次数为 0。重试可反复查询同一页，因此 35,107 是查询页次数。占位、抢占和恢复同时存在，直接级联解释在该轨迹中缺少页级支持。</p>
+<li><p>原生分配策略在 12 GiB GPU、4 GiB CPU 下运行 32×16K 观测波次，出现 2 次抢占和 5.08 GiB H2D，恢复等待请求新取物理页的峰值为 1.86 GiB。35,107 次外部查询页重访均关联到先前淘汰和具体的分配方，其中由异步恢复分配直接淘汰的次数为 0。重试可反复查询同一页，因此 35,107 是查询页次数。占位、抢占和恢复同时存在，直接级联解释在该轨迹中缺少页级支持。</p>
 </li>
 <li><p>按新分配页设置 2 GiB 准入上限，同一组任务编号的 32×16K 波次共进行了 29 次限容判断，推迟次数为 0。H2D 却从 5.076 GiB 降到 0.025 GiB，抢占从 2 次升到 5 次。只有 17/32 个会话的完整输入输出序列相同，成功任务从 4 个变为 2 个。这一波的恢复量下降无法归功于限容动作。</p>
 </li>
@@ -3694,7 +3785,7 @@
 </tr>
 <tr>
   <td>缓存及恢复策略</td>
-  <td>27</td>
+  <td>34</td>
   <td>110</td>
   <td>0</td>
   <td>0</td>
@@ -3702,7 +3793,7 @@
 <tr>
   <td>原生机制和补丁消融</td>
   <td>7</td>
-  <td>87</td>
+  <td>107</td>
   <td>0</td>
   <td>0</td>
 </tr>

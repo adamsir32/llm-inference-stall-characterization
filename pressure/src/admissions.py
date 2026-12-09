@@ -6,16 +6,19 @@ import threading
 import time
 from controlled import request,reset_cache,counters,clock
 
+def calibrate(url,out,rep,monitor=None):
+    for length in (16,128,512,1024,4096,8192,16384,32768):
+        for trial in range(3):
+            if monitor:monitor()
+            prompt=[8922+trial]+([173,219,301,477]*(length//4))
+            reset_cache(url,False)
+            cold=request(url,prompt,1,f"RC-{length}-{trial}-cold")
+            warm=request(url,prompt,1,f"RC-{length}-{trial}-hot")
+            with (out/"recompute.jsonl").open("a") as f:
+                f.write(json.dumps(dict(rep=rep,length=length,trial=trial,cold=cold,hot=warm))+"\n")
+
 def run(url,out,rep,mode):
-    if mode=="gpu":
-        for length in (16,128,512,1024,4096,8192,16384,32768):
-            for trial in range(3):
-                prompt=[8922+trial]+([173,219,301,477]*(length//4))
-                reset_cache(url,False)
-                cold=request(url,prompt,1,f"RC-{length}-{trial}-cold")
-                warm=request(url,prompt,1,f"RC-{length}-{trial}-hot")
-                with (out/"recompute.jsonl").open("a") as f:
-                    f.write(json.dumps(dict(rep=rep,length=length,trial=trial,cold=cold,hot=warm))+"\n")
+    if mode=="gpu":calibrate(url,out,rep)
     shapes=[(1,8192,16,"decode"),(8,16384,128,"decode"),(16,32768,1024,"mixed"),(32,8192,4096,"prefill"),(12,8192,128,"mixed")]
     if mode in ("native","pr65519","pr70741","adaptive","budget1024","blockmajor"):shapes.append((4,65536,4096,"decode"))
     if mode.endswith(("default","mid")):shapes=[(8,16384,128,"decode"),(16,32768,1024,"mixed")]

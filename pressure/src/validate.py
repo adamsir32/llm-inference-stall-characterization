@@ -64,5 +64,16 @@ if (tables/"layout_runtime.csv").exists():
         assert checks_v.sample_bytes.gt(0).all()
     assert closed.loc[closed["mode"].eq("gpumatched"),"gpu_layout"].eq("LBHNC").all()
     checks["startup_gpu_layout_records"]=int(closed.gpu_layout.notna().sum())
+if (tables/"recompute_calibration.csv").exists():
+    calibration=pd.read_csv(tables/"recompute_calibration.csv")
+    assert not calibration.duplicated(["run","tokens","trial"]).any()
+    offsets=pd.read_csv(tables/"oracle_decisions.csv.gz")
+    eligible=calibration[calibration.match & calibration.observer.eq(0)]
+    estimates=offsets[offsets.cpu_only_pages.gt(0) & offsets.modeled_recompute_ms.notna()]
+    for layout,group in estimates.groupby("gpu_layout",dropna=False):
+        lengths=eligible.loc[eligible.gpu_layout.eq(layout),"tokens"]
+        assert len(lengths) and group.cpu_only_pages.mul(16).le(lengths.max()).all()
+    checks["gpu_recompute_calibration_processes"]=eligible.run.nunique()
+    checks["positive_page_cost_estimates"]=len(estimates)
 (root/"tables/audit.json").write_text(json.dumps(checks,indent=2)+"\n")
 print(checks)

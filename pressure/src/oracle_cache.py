@@ -7,7 +7,7 @@ from pathlib import Path
 import re
 import bisect
 import statistics
-from trace_analysis import raw,tables,jsonl,get,rid,save,measure,clip,isolated_bandwidths
+from trace_analysis import raw,root,tables,jsonl,get,rid,save,measure,clip,isolated_bandwidths
 
 def ideal(seq,following,cap):
     hits=bytearray(len(seq))
@@ -35,19 +35,28 @@ def lru(seq,capacity):
             if len(held)>capacity:held.popitem(last=False)
     return h
 
-def recompute_curve():
+def recompute_curves(layouts):
     bins=collections.defaultdict(list);trials=[]
     for folder in raw.iterdir():
         if not (folder/"done.json").exists():continue
-        for path in folder.glob("wave-*/recompute.jsonl"):
+        for path in [folder/"recompute.jsonl",*folder.glob("wave-*/recompute.jsonl")]:
+            if not path.exists():continue
+            cfg=get(folder/"config.json")
+            layout=layouts.get(folder.name)
+            assert cfg["cpu"]==0 and cfg["mode"] in ("gpu","gpumatched")
             for row in jsonl(path):
                 cold,hot=row["cold"],row["hot"]
-                exact=cold["sha"]==hot["sha"]
+                exact=len(cold["tokens"])==len(hot["tokens"])==1 and cold["tokens"]==hot["tokens"] and cold["sha"]==hot["sha"]
                 delta=((cold["pub"][0][1]-cold["arr"])-(hot["pub"][0][1]-hot["arr"]))/1e6
-                trials.append(dict(run=folder.name,rep=row["rep"],tokens=row["length"],trial=row["trial"],match=exact,cold_minus_hot_ms=delta))
-                if exact:bins[row["length"]].append(delta)
+                trials.append(dict(run=folder.name,rep=row["rep"],mode=cfg["mode"],gpu_layout=layout,
+                                   observer=cfg["observe"],tokens=row["length"],trial=row["trial"],match=exact,cold_minus_hot_ms=delta))
+                if exact and layout and not cfg["observe"]:bins[layout,row["length"],folder.name].append(delta)
     save("recompute_calibration.csv",trials)
-    return {0:0.,**{n:max(0.,statistics.median(samples)) for n,samples in bins.items()}}
+    by_length=collections.defaultdict(list)
+    for (layout,length,_),values in bins.items():by_length[layout,length].append(statistics.median(values))
+    curves=collections.defaultdict(lambda:{0:0.})
+    for (layout,length),values in by_length.items():curves[layout][length]=max(0.,statistics.median(values))
+    return curves
 
 def estimate(curve,length):
     levels=sorted(curve);upper=bisect.bisect_left(levels,length)
@@ -68,10 +77,14 @@ if __name__=="__main__":
     with gzip.open(tables/"transfers.csv.gz","rt",encoding="utf8") as f:
         for j in csv.DictReader(f):
             if j["h2d"]=="1" and j["admission"]:jobs[j["run"],j["rid"]].append((int(j["start"]),int(j["admission"])))
-    curve=recompute_curve();rows=[];decisions=[]
+    selection=root/"raw/layout-selection.json"
+    layouts={"v2-"+v["attempt"]:v["gpu_layout"] for v in get(selection)} if selection.exists() else {}
+    curves=recompute_curves(layouts);rows=[];decisions=[]
     h_rate,_=isolated_bandwidths()
     for tag,requests in grouped.items():
         folder=raw/tag;cfg=get(folder/"config.json");by=collections.defaultdict(list)
+        layout=layouts.get(tag)
+        curve=curves.get(layout,{0:0.})
         for file in folder.glob("engine-*.jsonl"):
             for e in jsonl(file):
                 if e["kind"]=="prompt_pages" and rid(e["rid"]) in requests:
@@ -104,7 +117,7 @@ if __name__=="__main__":
                 _,arr,done=requests[r]
                 observed=measure(clip(jobs[tag,r],[(arr,done)]))/1e6
                 cost=min(dma,compute) if compute is not None else None
-                decisions.append(dict(run=tag,B=b,N=n,gap=g,wait=w,rid=r,gpu_hit_pages=ng,
+                decisions.append(dict(run=tag,B=b,N=n,gap=g,wait=w,rid=r,gpu_layout=layout,gpu_hit_pages=ng,
                         cpu_only_pages=ext,compulsory_pages=len(pages)-na,ideal_dma_ms=dma,
                         modeled_recompute_ms=compute,choice_ms=cost,own_observed_wait_ms=observed,
                         direct_wait_opportunity_ms=max(0.,observed-cost) if cost is not None else None))

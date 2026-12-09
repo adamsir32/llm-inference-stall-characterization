@@ -41,6 +41,10 @@ modules=read("runtime_modules.csv");slices=read("software_slices.csv.gz")
 calibration_file=root/"raw/calibrations.json"
 calibration=pd.DataFrame(json.loads(calibration_file.read_text())) if calibration_file.exists() else pd.DataFrame()
 decisions=read("oracle_decisions.csv.gz")
+cost_summary=""
+if len(decisions):
+    positive=decisions[decisions.cpu_only_pages.gt(0)]
+    cost_summary=f"按理想替换模型回放这批轨迹时，有 {len(positive):,} 次请求存在仅在 CPU 命中的页，其中 {positive.modeled_recompute_ms.notna().sum():,} 次具有同布局、长度在量程内的重算估计。"
 catalog=json.loads((root/"raw/catalog.json").read_text());ports=json.loads((root/"raw/ports.json").read_text())
 sections=[]
 def section(title,*paras):sections.append("## "+title+"\n\n"+"\n\n".join(x for x in paras if x))
@@ -224,7 +228,7 @@ section("10　反事实和固定轨迹收益上界",
     md(ora[(ora["mode"]=="native")&(ora.gpu==48)].groupby(["B","N"],as_index=False).agg(n=("rep","nunique"),wall=("wall_s","median"),o1=("O1_saving_s","median"),o2=("O2_saving_s","median"),own=("own_exposure_sum_s","median")) if len(ora) else ora,{"B":"并发","N":"目标 token","n":"进程","wall":"实测整波 s","o1":"Oracle-1 最多可省 s","o2":"Oracle-2 最多可省 s","own":"会话自身恢复等待之和 s"}),
     "Oracle-3 对记录了完整页身份的工况使用未来访问信息，模拟单位页最优替换，并报告 GPU 命中、GPU 加 CPU 可命中以及必须重新生成的页。以相同请求顺序的 LRU 为参照。此模型放宽任意页可重用、活跃请求占位和预取约束。它给出消除不必要恢复后仍可选择加载或重算的页数和条件性 PCIe 时间，不把多个差值相加。",
     md(cache.groupby(["mode","gpu"],as_index=False).agg(waves=("run","size"),pages=("page_references","sum"),unique=("unique","sum"),external=("external_opportunities","sum"),load_s=("pci_seconds_if_all_loaded","sum")) if len(cache) else cache,{"mode":"策略","gpu":"池 GiB","waves":"轨迹","pages":"页引用","unique":"各波唯一页之和","external":"CPU 可补页","load_s":"若全加载，PCIe s"}),
-    ("每个请求的 CPU 可补页可以按实测 PCIe 速率加载，或按 GPU-only 冷热前缀的首 token 增量估计重算。在有校准的长度范围内取较短路径。该成本放宽前缀连续性，忽略新决策对计算排队的反馈。逐请求表保留原始自身等待、两种成本和估计剩余差值，单位为毫秒；并发请求的差值不能直接求和为整波收益。"+link("oracle_decisions.csv.gz","逐请求缓存与重算参考")) if len(decisions) else "")
+    ("每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。校准要求启动日志中的 GPU 布局相同、正常测量且生成的 token 完全一致。每个进程先取三次试验的中位数，再按进程取中位数。只有满足这些条件且长度在校准范围内，才给出两种路径中较短的耗时。单请求模型放宽前缀连续性，忽略改变决策后对计算排队的影响。逐请求剩余差值以毫秒计，并发请求的差值不能直接求和为整波收益。"+cost_summary+link("oracle_decisions.csv.gz","逐请求缓存与重算参考")+(" · "+link("recompute_calibration.csv","按 GPU 布局区分的重算校准") if (t/"recompute_calibration.csv").exists() else "")) if len(decisions) else "")
 extra=root/"DISCUSSION.md"
 if extra.exists():sections.append(extra.read_text(encoding="utf8").strip())
 if coverage.get("groups"):

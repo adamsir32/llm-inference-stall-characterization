@@ -49,6 +49,35 @@ def standalone(label,cmd,extra=None,companion=False):
             c.stop(proc)
             if host:c.stop(host)
 
+def disconnected_replays():
+    """Replay only unfinished waves from a confirmed relay failure, once per source attempt."""
+    raw=root/"raw"
+    repaired=set()
+    for config in raw.glob("v2-*/*/config.json"):
+        options=json.loads(config.read_text()).get("process_options",{})
+        if options.get("replay_from"):repaired.add(str(options["replay_from"]))
+    for failure in sorted(raw.glob("v2-*/*/failure.json")):
+        trial=failure.parent
+        if trial.name in repaired or any(trial.parent.glob("*/done.json")):continue
+        if "closed-loop client exit" not in failure.read_text():continue
+        log=trial/"proxy.log"
+        if not log.exists() or "ServerDisconnectedError" not in log.read_text(errors="replace"):continue
+        cfg=json.loads((trial/"config.json").read_text())
+        if cfg.get("process_options",{}).get("replay_from"):continue
+        missing=[]
+        confirmed=False
+        for wave in cfg["waves"]:
+            dest=trial/("wave-"+"-".join(map(str,wave)))
+            if (dest/"after.json").exists():continue
+            missing.append(tuple(wave))
+            for result in dest.glob("*/raw_traces/*/*/result.json"):
+                error=result.read_text(errors="replace")
+                if "500" in error and "Internal Server Error" in error:
+                    confirmed=True
+                    break
+        if confirmed:
+            yield run,(cfg["rep"],cfg["mode"],cfg["gpu"],cfg["cpu"],missing,cfg["observe"],str(trial.relative_to(raw)))
+
 def cases(group):
     modern=c.modern
     profile=root/"private/bin/arb"
@@ -135,10 +164,14 @@ def cases(group):
             for mode in ("native","counterfact","early","pr69923","pr65519","pr70741","pr66511","pr65519default","pr70741default","pr70741mid","budget64","budget1024","adaptive"):
                 yield run,(rep,mode,24,12,[join],int(rep==3))
 if __name__=="__main__":
+    from itertools import chain
     group=sys.argv[1]
     if group=="hardware" and not (root/"raw/model-hashes.json").exists():
         sp.run([sys.executable,str(src/"model_hashes.py")],env=c.env,check=True)
-    for fn,args in cases(group):
+    planned=cases(group)
+    if group=="ablations":
+        planned=chain(disconnected_replays(),planned,disconnected_replays())
+    for fn,args in planned:
         snapshot_between_cases()
         while True:
             try:fn(*args);break

@@ -49,7 +49,8 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         i=args.index("--kv-cache-memory-bytes")
         del args[i:i+2]
     if replay_from:
-        failed=next((root/"raw"/replay_from).glob("*/failure.json")).parent
+        original=root/"raw"/replay_from
+        failed=original if (original/"failure.json").exists() else next(original.glob("*/failure.json")).parent
         prior=json.loads((failed/"config.json").read_text())["args"]
         args[args.index("--max-model-len")+1]=prior[prior.index("--max-model-len")+1]
     if mode in ("budget","budget64","budget1024","canonical","mpdirect","adaptive"):
@@ -167,6 +168,9 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
                 if client.returncode:raise RuntimeError("closed-loop client exit "+str(client.returncode))
             finally:c.stop(client)
             (dest/"after.json").write_text(json.dumps(metrics(c.url)))
+        if mode=="gpumatched" and not observe and any(n==-4 for _,n,_,_ in waves):
+            from admissions import calibrate
+            calibrate(c.url,out,rep,lambda:c.monitor(server))
         (out/"done.json").write_text(json.dumps({"finished":time.time()}))
     except BaseException as e:
         (out/"failure.json").write_text(json.dumps({"error":repr(e)}));raise

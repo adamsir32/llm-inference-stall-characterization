@@ -1,13 +1,15 @@
 {
-  "archives": 101,
-  "waves": 115,
-  "sessions": 6640,
-  "requests": 55028,
+  "archives": 105,
+  "waves": 120,
+  "sessions": 6832,
+  "requests": 57271,
   "figures": 8,
   "arb.csv.gz": 1493,
   "layers.csv": 252,
   "joined_critical_copies": 304,
   "host_tool_intervals": 636,
   "configuration_matched_pairs": 3,
-  "startup_gpu_layout_records": 76
+  "startup_gpu_layout_records": 79,
+  "gpu_recompute_calibration_processes": 1,
+  "positive_page_cost_estimates": 0
 }
