@@ -1,5 +1,5 @@
 """CPU checks for device-stream attribution using an independently timed post-workload marker."""
-from counterfact_trace import match_part,stream_identity
+from counterfact_trace import device_order,match_part,stream_identity
 
 
 def api(corr,start,end):
@@ -23,4 +23,13 @@ if __name__=="__main__":
     assert not match_part(dict(submit,start=121),events,100,102,stream)[2]
     assert stream_identity(marker,events+[copy(10,7,3217,250,256)],100,102) is None
     assert stream_identity(dict(marker,start=320),events,100,102) is None
+    batch=dict(api(20,100,105),thread=3)
+    marker_api=dict(api(21,130,135),kind="runtime",name="cudaMemcpyAsync_v3020",thread=3)
+    payload=copy(20,7,8192,105,125)
+    signature=[batch,payload,marker_api,copy(21,7,3217,150,155)]
+    assert device_order(marker,signature,[8192])==[payload]
+    assert device_order(marker,signature+[copy(40,7,128,127,128)],[8192]) is None
+    assert device_order(marker,[dict(batch,thread=4),*signature[1:]],[8192]) is None
+    assert device_order(marker,[dict(batch,name="cuMemcpyAsync"),*signature[1:]],[8192]) is None
+    assert device_order(marker,signature+[copy(20,9,64,110,115)],[8192]) is None
     print("private stream marker, correlated bytes and clock uncertainty checks passed")

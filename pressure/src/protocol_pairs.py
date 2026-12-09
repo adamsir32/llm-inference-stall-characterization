@@ -58,6 +58,7 @@ def run():
     layout_file=root/"raw/layout-selection.json"
     selected={"v2-"+r["attempt"]:r["gpu_layout"] for r in json.loads(layout_file.read_text())} if layout_file.exists() else {}
     records=[]
+    source_sessions=[]
     intended={"hot2":("service48",["--kv-transfer-config"]),"hot3":("readnative",["--kv-transfer-config"]),
               "hot2solo":("readnative",["--kv-transfer-config"]),"hotcap":("hot2solo",[]),
               "auto":("service48",["--kv-cache-memory-bytes"]),"read420":("readnative",[]),"ttlhigh":("readnative",[]),
@@ -100,6 +101,13 @@ def run():
             if mode in ("blockmajor","canonical","gpumatched"):
                 expected="BLHNC" if mode=="blockmajor" else "LBHNC"
                 if selected.get(x.run)!=expected or selected.get(y.run)!="LBHNC":mismatch.append("observed_gpu_layout")
+            if mode=="gpumatched" and x.N==-4:
+                paths=[raw/run_id/"build.json" for run_id in (x.run,y.run)]
+                manifests=[json.loads(path.read_text()).get("source_files",{}) if path.exists() else {}
+                           for path in paths]
+                for filename in ("clients.py","source_agent.py","source_eval.py"):
+                    if not manifests[0].get(filename) or manifests[0][filename]!=manifests[1].get(filename):
+                        mismatch.append(filename)
             if mode.startswith("cascade") or mode=="taillocal":
                 for row_id,options in ((x,left_options),(y,right_options)):
                     policy=row_id["mode"]
@@ -136,8 +144,21 @@ def run():
                 assert set(ids)<=set(lhs.index)&set(rhs.index)
                 delta=lhs.loc[ids,"TCT_ms"]-rhs.loc[ids,"TCT_ms"]
                 row.update(matched=len(ids),tct_delta_ms=delta.median(),matched_slower=int((delta>0).sum()))
+                if mode=="gpumatched" and x.N==-4 and y["mode"]=="native":
+                    if set(lhs.index)!=set(rhs.index) or len(lhs)!=len(rhs) or len(lhs)!=x.B:
+                        raise ValueError("structured source arms have different session identities")
+                    for sid in lhs.index:
+                        gpu,native=lhs.loc[sid],rhs.loc[sid]
+                        if pd.isna(gpu.success) or pd.isna(native.success):
+                            raise ValueError("structured source session missing semantic result")
+                        source_sessions.append(dict(gpu_run=x.run,native_run=y.run,rep=x.rep,B=x.B,
+                            gap=x.gap,wait=x.wait,observer=x.observer,session=sid,exact=sid in ids,
+                            gpu_requests=gpu.requests,native_requests=native.requests,
+                            gpu_success=gpu.success,native_success=native.success,
+                            gpu_tct_ms=gpu.TCT_ms,native_tct_ms=native.TCT_ms))
             records.append(row)
     save("protocol_pairs.csv",records)
+    save("source_slo_sessions.csv.gz",source_sessions)
     strict=pd.DataFrame([r for r in records if r["protocol_pass"]])
     summaries=[]
     if len(strict):

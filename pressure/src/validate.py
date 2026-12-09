@@ -223,6 +223,22 @@ if (tables/"counterfactual_device_windows.csv").exists():
             assert list(pair.observed_bytes)==[r.L*131072,r.S*131072]
             assert pair.expected_bytes.eq(pair.observed_bytes).all() and pair.activities.ge(1).all()
     checks["private_stream_counterfactual_windows_with_verified_injected_bytes"]=len(injected)
+    marked=windows[windows.device_order_match & windows.expected_bytes.gt(0)]
+    for row in marked.itertuples():
+        capture=pd.read_csv(root/"raw/unpacked"/row.run/("cupti-counterfactual-"+row.tag)/"activities.csv",
+                            usecols=["kind","name","stream","start","end","bytes","corr"])
+        copies=capture[capture.kind.eq("copy")]
+        marker=copies[copies.name.eq("1") & copies.bytes.eq(3217)]
+        assert len(marker)==1
+        stream=copies[copies.stream.eq(marker.iloc[0].stream)].sort_values("start")
+        assert stream.name.eq("1").all() and list(stream.bytes)==[row.L*131072,row.S*131072,3217]
+        assert stream["corr"].is_unique and (stream.end.iloc[:-1].to_numpy()<=stream.start.iloc[1:].to_numpy()).all()
+        assert abs(row.marked_copy_ms-(stream.end-stream.start).iloc[:-1].sum()/1e6)<1e-6
+        assert 0<=row.marked_copy_kernel_ms<=row.marked_copy_ms
+        if row.device_match:
+            assert abs(row.marked_copy_ms-row.copy_union_ms)<1e-6
+            assert abs(row.marked_copy_kernel_ms-row.kernel_intersection_ms)<1e-6
+    checks["counterfactual_injected_windows_verified_on_cupti_clock"]=len(marked)
 if (tables/"issuer_pairs.csv").exists():
     issuer=pd.read_csv(tables/"issuer_pairs.csv")
     totals=pd.read_csv(tables/"issuer_intervals.csv")
@@ -329,6 +345,31 @@ if (tables/"protocol_pairs.csv").exists():
         repaired=ttl[ttl.ref_mode.eq("readnativerepair")]
         assert pd.to_numeric(repaired.keepalive).eq(.75).all()
     checks["configuration_matched_pairs"]=len(strict)
+    if (tables/"source_slo_sessions.csv.gz").exists():
+        source_slo=pd.read_csv(tables/"source_slo_sessions.csv.gz")
+        expected=strict[strict["mode"].eq("gpumatched") & strict.ref_mode.eq("native") & strict.N.eq(-4)]
+        group_keys=["gpu_run","native_run","B","gap","wait"]
+        groups=source_slo.groupby(group_keys)
+        assert set(groups.groups)==set(expected[["run","ref_run","B","gap","wait"]].itertuples(index=False,name=None))
+        for (gpu_run,native_run,b,gap,wait),g in groups:
+            assert len(g)==g.session.nunique()==b
+            source=g.sort_values("session").set_index("session")
+            tokens=[]
+            for label,run_id in (("gpu",gpu_run),("native",native_run)):
+                def select_wave(df):
+                    return df[df.run.eq(run_id)&df.B.eq(b)&df.N.eq(-4)&df.gap.eq(gap)&df.wait.eq(wait)]
+                times=select_wave(sess).set_index("session").loc[source.index]
+                calls=select_wave(req).sort_values("arr").groupby("session")
+                assert source[label+"_requests"].eq(calls.size().reindex(source.index)).all()
+                assert source[label+"_success"].eq(times.success).all()
+                assert (source[label+"_tct_ms"]-times.TCT_ms).abs().lt(1e-6).all()
+                tokens.append({sid:list(zip(v.input_sha,v.output_sha)) for sid,v in calls
+                               if v.final_usage.eq(1).all() and v[["input_sha","output_sha"]].notna().all().all()})
+            assert all(bool(exact)==(sid in tokens[0] and tokens[0][sid]==tokens[1].get(sid))
+                       for sid,exact in source.exact.items())
+        normal=source_slo[source_slo.observer.eq(0)]
+        checks["source_slo_normal_session_pairs"]=len(normal)
+        checks["source_slo_normal_matched_successes"]=int((normal.exact & normal.gpu_success & normal.native_success).sum())
 if (tables/"preset_pairs.csv").exists():
     presets=pd.read_csv(tables/"preset_pairs.csv")
     accepted=presets[presets.fixed_length_audited]

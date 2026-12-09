@@ -53,6 +53,8 @@ triple=read("host_cupti.csv.gz")
 chains=read("controlled_cupti.csv");factorial=read("factorial.csv");revisits=read("revisits.csv.gz")
 interactions=read("join_dma_intervals.csv")
 device_control=read("counterfactual_device_windows.csv")
+if len(device_control):
+    device_control["marked_overlap_pct"]=100*device_control.marked_copy_kernel_ms/device_control.marked_copy_ms.where(device_control.marked_copy_ms.gt(0))
 stages=read("controlled_stages.csv.gz")
 routes=read("controlled_routes.csv")
 forward_pairs=read("physical_forward_pairs.csv")
@@ -282,6 +284,27 @@ structured=aud[(aud.N==-4)&(aud["mode"]=="native")&(aud.gpu==48)&(aud.cpu==24)&(
 structured_complete=structured.dropna(subset=["external_hit_tokens","external_query_tokens","store_GiB","passed"])
 structured_observed=aud[(aud.N==-4)&(aud["mode"]=="native")&(aud.gpu==48)&(aud.cpu==24)&(aud.observer==1)].dropna(subset=["observed_candidates","restored_candidates"])
 source_groups=["protocol","mode","B","observer"]
+source_slo=read("source_slo_sessions.csv.gz")
+source_slo_rows=[]
+if len(source_slo):
+    for (b,rep),paired in source_slo[source_slo.observer.eq(0)].groupby(["B","rep"]):
+        passed=paired[paired.exact & paired.gpu_success & paired.native_success]
+        delta=(passed.gpu_tct_ms-passed.native_tct_ms)/1000
+        summary=dict(B=b,rep=rep,total=len(paired),exact=paired.exact.sum(),passed=len(passed),
+                     faster=(delta<0).sum(),delta_s=delta.median())
+        for seconds in (60,180):
+            gpu_hit=passed.gpu_tct_ms.le(seconds*1000)
+            native_hit=passed.native_tct_ms.le(seconds*1000)
+            summary["gain"+str(seconds)]=(gpu_hit & ~native_hit).sum()
+            summary["loss"+str(seconds)]=(native_hit & ~gpu_hit).sum()
+        source_slo_rows.append(summary)
+source_slo_summary=pd.DataFrame(source_slo_rows)
+source_slo_note=""
+if len(source_slo_summary):
+    for b,points in source_slo_summary.groupby("B"):
+        source_slo_note+=(f"{int(b)} 路的 {len(points)} 个进程对中，{int(points.passed.sum())} 个任务在两组均答对且完整输入输出相同。"
+                          f"关闭 CPU KV 搬运后，60 秒 SLO 新增达标 {int(points.gain60.sum())} 个、失去达标 {int(points.loss60.sum())} 个，"
+                          f"180 秒 SLO 分别为 {int(points.gain180.sum())} 和 {int(points.loss180.sum())} 个。")
 section("3　原始任务与源码工具形成的上下文",
     "新增的源码导航 Agent 在实际 vLLM 模块里寻找指定函数的参数，模型先选阅读或符号查找工具，随后消费真实源码，经语法编译后再给最终答案。上下文长度由所读模块与函数决定。原生历史工作流继续运行冻结检索及 LabelPack 任务。SLO goodput 定义为语义通过且完整 TCT 在 60 或 180 秒内的任务数除以整波秒数。请求级 TTFT 只使用实际流首内容，ITL 只统计有 token 计数且相邻计数增加一个的输出。表中实际输入长度按每波请求取中位。",
     (f"在固定 48 GiB GPU 池、24 GiB CPU 池、原生策略的自由文本正常运行中，{fmt(free.run.nunique())} 个独立服务进程共承载 {fmt(free.sessions.sum())} 个会话和 {fmt(free.calls.sum())} 次请求。{fmt(free.external_query_tokens.sum(min_count=1))} 个外部缓存查询 token 中，命中 {fmt(free.external_hit_tokens.sum(min_count=1))} 个。D2H 整波流量累计 {fmt(free.store_GiB.sum(min_count=1)/1024)} TiB，严格验收通过 {fmt(free.passed.sum())} 个会话。") if len(free) else "",
@@ -291,6 +314,9 @@ section("3　原始任务与源码工具形成的上下文",
     "源码任务预先定义的主指标要求只返回正确标识符。复核原始输出发现部分回答有 Answer 前缀或引号，因此另报事后确定的单行格式归一得分。首行答对但随后继续生成也单列，均不回填严格 goodput。未明确选出单一工具时，客户端默认读取模块。",
     "格式受约束的对照使用同一模型与源码，工具选择限制为两个真实工具，最终输出限制为整个模块的全部形参名。选项集合独立于目标函数及答案。中间分析、检索内容和后续到达继续闭环。",
     md(aud.groupby(source_groups,as_index=False).agg(sessions=("sessions","sum"),strict=("passed","sum"),wrapped=("source_wrapped",lambda v:v.sum(min_count=1)),first=("source_first_correct",lambda v:v.sum(min_count=1)),explicit=("source_explicit_choice",lambda v:v.sum(min_count=1))) if len(aud) else aud,{"protocol":"输出协议","mode":"策略","B":"并发","observer":"引擎观测","sessions":"源码任务","strict":"严格通过","wrapped":"完整单行归一通过","first":"首行归一通过","explicit":"模型明确选工具"}),
+    source_slo_note,
+    md(source_slo_summary,{"B":"并发","rep":"种子","total":"配对会话","exact":"完整输入输出相同","passed":"其中双方答对","faster":"其中 GPU-only 更快","delta_s":"答对者 TCT 差值中位 s","gain60":"新增 60 s 达标","loss60":"失去 60 s 达标","gain180":"新增 180 s 达标","loss180":"失去 180 s 达标"}) if len(source_slo_summary) else "",
+    ("此表只用正常进程，对比同一 LBHNC 布局与 GPU 池中的原生 Offload 和 GPU-only。差值取 GPU-only 减原生，每个会话要求全部中间请求、工具返回后的输入及输出摘要依次相同。个体提前或延后包含同波其他会话引起的批次变化和时序波动。上表的整波 goodput 使用所有任务和实测波长。"+link("source_slo_sessions.csv.gz","逐任务通过状态、配对资格与两组绝对 TCT")) if len(source_slo_summary) else "",
     link("sessions.csv.gz","逐会话 TCT、工具及等待时间"))
 capacity_keys=["rep","B","N","gap","wait","observer"]
 automatic=w[w["mode"]=="auto"]
@@ -421,6 +447,8 @@ section("8　恢复准入、拆批和逐层消费",
     md(interactions[interactions.observer.eq(0)],{"counter_protocol":"计数器协议","cohort":"进程组","B":"前台请求","processes":"独立进程","tct_interaction_ms":"请求完成时间交互 ms","itl95_interaction_ms":"请求 p95 ITL 交互 ms","wave_interaction_ms":"前台整波交互 ms","wave_interaction_ms_low":"整波 95% 下界","wave_interaction_ms_high":"上界"}) if len(interactions) else "",
     ("在同一进程内，先测量加入两个已预热 KV 的请求时注入后台 DMA 的影响，再减去只有前台请求时同量 DMA 的影响。正常进程核对四组输出、原生加载计数、注入字节和目标提交时刻。引擎逐请求的 GPU 命中只能在观测进程核验。每个前台槽位与自身对照，负值表示前一条件下 DMA 对该指标的增量较小。结果包含实际提交相位和闭环批次的变化。各进程内先对槽位取中位，再对独立进程取均值。整波直接按最早前台到达至最后完成计算。同一协议取得至少三个独立种子后给出 95% t 区间。先导组采用种子 1、2、4；记录其结果后固定追加种子 5 至 11，补充组单列。"+link("join_dma_interactions.csv","四组交互项、配对校验与实际提交相位")) if len(interactions) else "",
     md(device_control,{"arm":"观测条件","B":"前台请求","device_match":"注入流字节核验","expected_bytes":"应注入 B","peer_full_gpu_hits":"证实完整 GPU 前缀的前台数","donor_full_gpu_hits":"证实完整 GPU 前缀的加入数","copy_union_ms":"注入 H2D 并集 ms","peer_intersection_ms":"与前台存活交集 ms","peer_kernel_intersection_ms":"同时有前台存活及 kernel 执行 ms"}) if len(device_control) else "",
+    md(device_control[device_control.expected_bytes.gt(0)],{"arm":"注入条件","B":"前台请求","device_match":"主机提交区间与设备同时吻合","anchor_uncert_us":"跨时钟半宽 µs","device_order_match":"私有流活动顺序和字节吻合","marked_copy_ms":"设备 H2D 并集 ms","marked_copy_kernel_ms":"设备 H2D 与 kernel 重叠 ms","marked_overlap_pct":"占搬运活动 %"}) if len(device_control) else "",
+    ("同一份 CUPTI 记录另按设备时钟复核。先定位全捕获中唯一且内容正确的 3,217 B 结束标记，在该流逐笔核对长、短 H2D 和标记的顺序、方向与精确字节。每笔活动须对应同一主机线程的唯一预期 API，整条流也须没有其他搬运。设备拷贝与 kernel 的交集无需映射到客户端时钟。跨时钟列另外要求在所有校准样本形成的保守包络内，API 与软件提交仍唯一匹配。两列分别保留。每个注入条目核对首尾字节。以上均为独立的重型诊断。"+link("counterfactual_device_windows.csv","逐窗口时钟误差、搬运字节和交集")) if len(device_control) else "",
     ("重型诊断在请求全部结束后向同一私有流提交一笔独立的 3,217 B 标记。根据其 CUDA API、关联 ID 和设备活动识别流，再核对两笔注入的提交范围、各笔字节、整流总量及数据内容。表中 H2D 只计注入，原生恢复条件在此列为零。前台存活与 GPU kernel 执行的交集描述同时活动，加入请求后窗口内也可包含其算子。"+link("counterfactual_device_parts.csv","每笔注入的设备相位、相关数和字节覆盖")) if len(device_control) and (t/"counterfactual_device_parts.csv").exists() else "",
     (f"反事实实验共形成 {len(factorial)} 对运行条件，其中 {int(factorial[['connector_h2d','ref_connector_h2d']].isna().any(axis=1).sum())} 对至少一侧缺少连接器加载计数。进入上表需同时核实两侧原生加载量、注入搬运量和输出。注入要求在最后一个前台请求结束前完成 CPU 提交，随后核对每个软件条目的两端。判定设备上实际执行重叠另用 CUPTI。原始表保留缺测及输出不一致的配对。"+link("factorial.csv","逐对搬运验收和请求差值")) if len(factorial) else "",
     md(join[(join.label=="mode_vs_native")&(join.exact==True)&(join.byte_match==True)&(join.observer==0)].groupby(["mode","B"],as_index=False).agg(n=("rep","nunique"),donor=("donor_long_ttft_delta_ms","median"),other=("peer_last_delta_ms","median")) if len(join) else join,{"mode":"策略","B":"前台并发","n":"匹配进程","donor":"长恢复方 TTFT 差 ms","other":"最后在线请求差 ms"}),

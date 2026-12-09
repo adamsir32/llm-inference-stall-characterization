@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 220 个尝试归档。完整工作流波次共 208 个，覆盖 11,728 个会话、97,963 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 227 个尝试归档。完整工作流波次共 217 个，覆盖 12,304 个会话、101,610 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>大额恢复的 CUDA API 与搬运有部分重叠。</strong> 在 64×16K 的 3 个独立诊断进程中，2 个捕获到可唯一归属、仅有一条 API 和一条 H2D 活动的大额恢复，共 18 次。API 内先于 H2D 的时段，进程内中位数为 73.95–81.296 ms。API 与自身 H2D 重叠的中位数为 20.515–32.405 ms。这组窗口支持进一步验证后端提交和依赖处理，还无法给出可消除时长。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
@@ -485,7 +485,7 @@
 <tr>
   <td>32</td>
   <td>32,768</td>
-  <td>3</td>
+  <td>5</td>
   <td>28</td>
   <td>53</td>
   <td>28</td>
@@ -495,9 +495,9 @@
 <tr>
   <td>64</td>
   <td>-4</td>
-  <td>2</td>
+  <td>3</td>
   <td>64</td>
-  <td>60</td>
+  <td>61</td>
   <td>64</td>
   <td>64</td>
   <td>4,096</td>
@@ -505,7 +505,7 @@
 <tr>
   <td>64</td>
   <td>-1</td>
-  <td>4</td>
+  <td>6</td>
   <td>64</td>
   <td>61</td>
   <td>64</td>
@@ -525,7 +525,7 @@
 <tr>
   <td>64</td>
   <td>16,384</td>
-  <td>13</td>
+  <td>16</td>
   <td>57</td>
   <td>92</td>
   <td>57</td>
@@ -535,11 +535,11 @@
 <tr>
   <td>128</td>
   <td>-4</td>
-  <td>1</td>
-  <td>64</td>
-  <td>123</td>
-  <td>64</td>
-  <td>64</td>
+  <td>2</td>
+  <td>91</td>
+  <td>124</td>
+  <td>91</td>
+  <td>91</td>
   <td>4,096</td>
 </tr>
 <tr>
@@ -791,6 +791,18 @@
   <td>10</td>
 </tr>
 <tr>
+  <td>hot2solo</td>
+  <td>3</td>
+  <td>69</td>
+  <td>69</td>
+  <td>69</td>
+  <td>5.603</td>
+  <td>212.812</td>
+  <td>34</td>
+  <td>46.477</td>
+  <td>7</td>
+</tr>
+<tr>
   <td>hot3</td>
   <td>3</td>
   <td>87</td>
@@ -897,6 +909,18 @@
   <td>27</td>
   <td>35.057</td>
   <td>71</td>
+</tr>
+<tr>
+  <td>service48</td>
+  <td>3</td>
+  <td>80</td>
+  <td>80</td>
+  <td>80</td>
+  <td>5.013</td>
+  <td>1.248</td>
+  <td>1</td>
+  <td>0.158</td>
+  <td>8</td>
 </tr>
 <tr>
   <td>ttlhigh</td>
@@ -1567,6 +1591,18 @@
 <tr>
   <td>工具及答案格式受约束</td>
   <td>gpumatched</td>
+  <td>64</td>
+  <td>1</td>
+  <td>1</td>
+  <td>64</td>
+  <td>8,024</td>
+  <td>—</td>
+  <td>—</td>
+  <td>0.111</td>
+</tr>
+<tr>
+  <td>工具及答案格式受约束</td>
+  <td>gpumatched</td>
   <td>128</td>
   <td>0</td>
   <td>3</td>
@@ -1575,6 +1611,18 @@
   <td>—</td>
   <td>—</td>
   <td>0.122</td>
+</tr>
+<tr>
+  <td>工具及答案格式受约束</td>
+  <td>gpumatched</td>
+  <td>128</td>
+  <td>1</td>
+  <td>1</td>
+  <td>128</td>
+  <td>8,019</td>
+  <td>—</td>
+  <td>—</td>
+  <td>0.129</td>
 </tr>
 <tr>
   <td>工具及答案格式受约束</td>
@@ -1679,6 +1727,18 @@
   <td>0</td>
   <td>2</td>
   <td>128</td>
+  <td>8,029.5</td>
+  <td>—</td>
+  <td>—</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>自由文本</td>
+  <td>gpumatched</td>
+  <td>64</td>
+  <td>1</td>
+  <td>1</td>
+  <td>64</td>
   <td>8,029.5</td>
   <td>—</td>
   <td>—</td>
@@ -1794,6 +1854,18 @@
 </tr>
 <tr>
   <td>自由文本</td>
+  <td>service48</td>
+  <td>64</td>
+  <td>1</td>
+  <td>1</td>
+  <td>64</td>
+  <td>8,029.5</td>
+  <td>0</td>
+  <td>229.752</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>自由文本</td>
   <td>service48repair</td>
   <td>64</td>
   <td>0</td>
@@ -1859,6 +1931,17 @@
 <tr>
   <td>工具及答案格式受约束</td>
   <td>gpumatched</td>
+  <td>64</td>
+  <td>1</td>
+  <td>64</td>
+  <td>11</td>
+  <td>11</td>
+  <td>11</td>
+  <td>64</td>
+</tr>
+<tr>
+  <td>工具及答案格式受约束</td>
+  <td>gpumatched</td>
   <td>128</td>
   <td>0</td>
   <td>384</td>
@@ -1866,6 +1949,17 @@
   <td>82</td>
   <td>82</td>
   <td>384</td>
+</tr>
+<tr>
+  <td>工具及答案格式受约束</td>
+  <td>gpumatched</td>
+  <td>128</td>
+  <td>1</td>
+  <td>128</td>
+  <td>28</td>
+  <td>28</td>
+  <td>28</td>
+  <td>128</td>
 </tr>
 <tr>
   <td>工具及答案格式受约束</td>
@@ -1968,6 +2062,17 @@
 </tr>
 <tr>
   <td>自由文本</td>
+  <td>gpumatched</td>
+  <td>64</td>
+  <td>1</td>
+  <td>64</td>
+  <td>0</td>
+  <td>2</td>
+  <td>14</td>
+  <td>64</td>
+</tr>
+<tr>
+  <td>自由文本</td>
   <td>hot2</td>
   <td>64</td>
   <td>0</td>
@@ -2067,6 +2172,17 @@
 </tr>
 <tr>
   <td>自由文本</td>
+  <td>service48</td>
+  <td>64</td>
+  <td>1</td>
+  <td>64</td>
+  <td>0</td>
+  <td>2</td>
+  <td>15</td>
+  <td>64</td>
+</tr>
+<tr>
+  <td>自由文本</td>
   <td>service48repair</td>
   <td>64</td>
   <td>0</td>
@@ -2078,6 +2194,105 @@
 </tr>
 </tbody>
 </table>
+<p>64 路的 3 个进程对中，33 个任务在两组均答对且完整输入输出相同。关闭 CPU KV 搬运后，60 秒 SLO 新增达标 7 个、失去达标 7 个，180 秒 SLO 分别为 0 和 0 个。128 路的 3 个进程对中，80 个任务在两组均答对且完整输入输出相同。关闭 CPU KV 搬运后，60 秒 SLO 新增达标 0 个、失去达标 0 个，180 秒 SLO 分别为 1 和 0 个。</p>
+<table>
+<thead>
+<tr>
+  <th>并发</th>
+  <th>种子</th>
+  <th>配对会话</th>
+  <th>完整输入输出相同</th>
+  <th>其中双方答对</th>
+  <th>其中 GPU-only 更快</th>
+  <th>答对者 TCT 差值中位 s</th>
+  <th>新增 60 s 达标</th>
+  <th>失去 60 s 达标</th>
+  <th>新增 180 s 达标</th>
+  <th>失去 180 s 达标</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>64</td>
+  <td>0</td>
+  <td>64</td>
+  <td>64</td>
+  <td>11</td>
+  <td>7</td>
+  <td>-5.301</td>
+  <td>4</td>
+  <td>1</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>64</td>
+  <td>1</td>
+  <td>64</td>
+  <td>64</td>
+  <td>11</td>
+  <td>5</td>
+  <td>1.287</td>
+  <td>3</td>
+  <td>1</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>64</td>
+  <td>2</td>
+  <td>64</td>
+  <td>64</td>
+  <td>11</td>
+  <td>3</td>
+  <td>6.228</td>
+  <td>0</td>
+  <td>5</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>128</td>
+  <td>0</td>
+  <td>128</td>
+  <td>127</td>
+  <td>27</td>
+  <td>8</td>
+  <td>3.692</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>128</td>
+  <td>1</td>
+  <td>128</td>
+  <td>127</td>
+  <td>27</td>
+  <td>10</td>
+  <td>1.622</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>128</td>
+  <td>2</td>
+  <td>128</td>
+  <td>121</td>
+  <td>26</td>
+  <td>14</td>
+  <td>-1.033</td>
+  <td>0</td>
+  <td>0</td>
+  <td>1</td>
+  <td>0</td>
+</tr>
+</tbody>
+</table>
+<p>此表只用正常进程，对比同一 LBHNC 布局与 GPU 池中的原生 Offload 和 GPU-only。差值取 GPU-only 减原生，每个会话要求全部中间请求、工具返回后的输入及输出摘要依次相同。个体提前或延后包含同波其他会话引起的批次变化和时序波动。上表的整波 goodput 使用所有任务和实测波长。<a href="tables/source_slo_sessions.csv.gz">逐任务通过状态、配对资格与两组绝对 TCT</a></p>
 <p><a href="tables/sessions.csv.gz">逐会话 TCT、工具及等待时间</a></p>
 <h2>4　装机版本、强基线及补丁</h2>
 <p>在同一个移植版 PR #70741 内，将每次提交上限从 8,192 调至 1,024，同时将在途上限从 16,384 调至 4,096，单位均为软件搬运条目。两臂核对实际导入的 worker 模块 SHA、H2D handler 限额、启动参数、输入生成脚本、种子、前序波次和试验顺序。长短恢复字节、整波写回字节与逐槽生成长度也须一致。固定长度组保留逐 token 输出有差异的槽位；相同输出组要求整组所有 token 一致。表中时间为较小限额减默认限额的进程配对均值。两项限额共同改变，单项作用仍待区分。在已通过配对的 6 次中，短恢复从工具返回到首 token 的时间有 6 次增加。12 个恢复请求中有 0 个生成序列发生变化，72 个前台请求中有 3 个序列发生变化。<a href="tables/preset_pairs.csv">每个种子的两臂绝对时间、字节与所有核验项</a></p>
@@ -2229,7 +2444,7 @@
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>5</td>
+  <td>7</td>
 </tr>
 <tr>
   <td>mpdirect</td>
@@ -2243,7 +2458,7 @@
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>40</td>
+  <td>41</td>
 </tr>
 </tbody>
 </table>
@@ -3646,6 +3861,28 @@
   <td>22</td>
 </tr>
 <tr>
+  <td>gpumatched</td>
+  <td>48</td>
+  <td>32</td>
+  <td>32,768</td>
+  <td>1</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>19</td>
+</tr>
+<tr>
+  <td>gpumatched</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>46</td>
+</tr>
+<tr>
   <td>hot2</td>
   <td>48</td>
   <td>32</td>
@@ -3666,6 +3903,17 @@
   <td>1.133</td>
   <td>0</td>
   <td>45</td>
+</tr>
+<tr>
+  <td>hot2solo</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>10</td>
+  <td>4.707</td>
+  <td>0</td>
+  <td>41</td>
 </tr>
 <tr>
   <td>hot3</td>
@@ -3820,6 +4068,28 @@
   <td>4.73</td>
   <td>0</td>
   <td>42</td>
+</tr>
+<tr>
+  <td>service48</td>
+  <td>48</td>
+  <td>32</td>
+  <td>32,768</td>
+  <td>1</td>
+  <td>16</td>
+  <td>2.59</td>
+  <td>0</td>
+  <td>21</td>
+</tr>
+<tr>
+  <td>service48</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>8</td>
+  <td>0.158</td>
+  <td>0</td>
+  <td>49</td>
 </tr>
 <tr>
   <td>ttl</td>
@@ -4903,6 +5173,28 @@
   <td>0.174</td>
 </tr>
 <tr>
+  <td>early</td>
+  <td>24</td>
+  <td>12</td>
+  <td>long</td>
+  <td>6</td>
+  <td>6</td>
+  <td>6</td>
+  <td>10</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>early</td>
+  <td>24</td>
+  <td>12</td>
+  <td>short</td>
+  <td>6</td>
+  <td>6</td>
+  <td>6</td>
+  <td>0.674</td>
+  <td>0</td>
+</tr>
+<tr>
   <td>native</td>
   <td>12</td>
   <td>4</td>
@@ -4924,6 +5216,28 @@
   <td>0.674</td>
   <td>0</td>
 </tr>
+<tr>
+  <td>native</td>
+  <td>24</td>
+  <td>12</td>
+  <td>long</td>
+  <td>7</td>
+  <td>7</td>
+  <td>7</td>
+  <td>18</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>24</td>
+  <td>12</td>
+  <td>short</td>
+  <td>7</td>
+  <td>7</td>
+  <td>7</td>
+  <td>1.174</td>
+  <td>0</td>
+</tr>
 </tbody>
 </table>
 <p>表中只取前台与恢复并行的 restore 试验。长、短由每个请求输入的完整页数定义。按请求 ID 追踪每个 H2D 作业的搬运列表、成功完成状态及完成字节，再与同次试验的服务加载计数核对。同步或异步取自 worker 的实际作业元数据。一次试验可以既有同步短恢复又有异步长恢复。另表记录各请求目标字节、实际提交量及自适应策略的正命中判断次数。<a href="tables/controlled_routes.csv">逐恢复请求的路径、字节与核对分母</a></p>
@@ -4941,26 +5255,53 @@
 </thead>
 <tbody>
 <tr>
+  <td>pure_dma</td>
+  <td>peer_only</td>
+  <td>2</td>
+  <td>1</td>
+  <td>1</td>
+  <td>2</td>
+  <td>1</td>
+</tr>
+<tr>
+  <td>resident_dma</td>
+  <td>resident</td>
+  <td>2</td>
+  <td>1</td>
+  <td>1</td>
+  <td>2</td>
+  <td>1</td>
+</tr>
+<tr>
   <td>restore</td>
   <td>resident</td>
-  <td>36</td>
+  <td>47</td>
   <td>0</td>
   <td>0</td>
-  <td>36</td>
+  <td>47</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>restore</td>
+  <td>resident_dma</td>
+  <td>1</td>
+  <td>0</td>
+  <td>0</td>
+  <td>1</td>
   <td>0</td>
 </tr>
 <tr>
   <td>restore</td>
   <td>split</td>
-  <td>32</td>
+  <td>39</td>
   <td>0</td>
   <td>0</td>
-  <td>32</td>
+  <td>39</td>
   <td>0</td>
 </tr>
 </tbody>
 </table>
-<p>在 9 个独立观测进程的 23 个恢复与驻留配对中，每位恢复方均按目标字节完成 H2D，驻留方每个前缀的完整页均在 GPU 命中，驻留试验的 H2D 计数增量为零，其他请求的前缀命中、所有输出以及 worker 成员覆盖也通过核对。其中 20 对的 forward 总次数相同。逐批比对时，23 对的实际形状序列有差异，23 对的请求槽位序列有差异。只有完整工作量也匹配，才能据此讨论固定批次的端到端差值。</p>
+<p>在 12 个独立观测进程的 32 个恢复与驻留配对中，每位恢复方均按目标字节完成 H2D，驻留方每个前缀的完整页均在 GPU 命中，驻留试验的 H2D 计数增量为零，其他请求的前缀命中、所有输出以及 worker 成员覆盖也通过核对。其中 25 对的 forward 总次数相同。逐批比对时，32 对的实际形状序列有差异，32 对的请求槽位序列有差异。只有完整工作量也匹配，才能据此讨论固定批次的端到端差值。</p>
 <p>另设原生 vLLM 的 1、2、8 请求对照。一次仅恢复一个请求，其他请求的前缀预先驻留。每个进程内随机排列驻留与恢复的运行次序，逐个 forward 核对槽位与工作量。</p>
 <p>按真实 worker 的 forward 顺序比较请求槽位、有效及填充形状、prefill/decode 数和 Graph 模式。新观测还检查每槽本轮 token 数、已计算长度及 prefill 长度。较早记录中，两组只要已观测维度不同，就能排除相同序列；可见维度一致但缺少逐槽数据时标为未知。这里的完整序列匹配只覆盖这些工作量字段，地址映射及执行时刻仍可不同。正常进程的端到端差值保留闭环批次变化，固定单请求 forward 的驻留对照另见逐层试验。<a href="tables/physical_forward_pairs.csv">各进程同批次条件的核对结果</a></p>
 <table>
@@ -5123,46 +5464,55 @@
   <td>native</td>
   <td>decode</td>
   <td>restore</td>
-  <td>6</td>
-  <td>0.305</td>
+  <td>12</td>
+  <td>0.304</td>
   <td>25.792</td>
-  <td>1.571</td>
+  <td>1.259</td>
 </tr>
 <tr>
   <td>native</td>
   <td>decode</td>
   <td>split</td>
-  <td>6</td>
-  <td>0.316</td>
+  <td>12</td>
+  <td>0.307</td>
   <td>1.388</td>
-  <td>1.981</td>
+  <td>1.76</td>
 </tr>
 <tr>
   <td>native</td>
   <td>mixed</td>
   <td>restore</td>
-  <td>6</td>
+  <td>12</td>
   <td>0.305</td>
-  <td>21.542</td>
-  <td>1.428</td>
+  <td>22.011</td>
+  <td>1.371</td>
 </tr>
 <tr>
   <td>native</td>
   <td>mixed</td>
   <td>split</td>
-  <td>6</td>
+  <td>12</td>
   <td>0.304</td>
-  <td>12.84</td>
-  <td>1.509</td>
+  <td>7.978</td>
+  <td>1.448</td>
 </tr>
 <tr>
   <td>native</td>
   <td>prefill</td>
   <td>restore</td>
-  <td>1</td>
+  <td>3</td>
   <td>0.304</td>
-  <td>445.263</td>
-  <td>2.632</td>
+  <td>117.216</td>
+  <td>1.457</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>prefill</td>
+  <td>split</td>
+  <td>2</td>
+  <td>0.304</td>
+  <td>12.973</td>
+  <td>1.455</td>
 </tr>
 </tbody>
 </table>
@@ -5259,6 +5609,86 @@
   <td>6</td>
   <td>5.365</td>
 </tr>
+<tr>
+  <td>1</td>
+  <td>restore</td>
+  <td>1</td>
+  <td>2</td>
+  <td>2</td>
+  <td>8.483</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>restore</td>
+  <td>8</td>
+  <td>2</td>
+  <td>2</td>
+  <td>8.706</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>restore</td>
+  <td>12</td>
+  <td>4</td>
+  <td>4</td>
+  <td>10.167</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>restore</td>
+  <td>16</td>
+  <td>2</td>
+  <td>2</td>
+  <td>9.088</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>restore</td>
+  <td>32</td>
+  <td>2</td>
+  <td>2</td>
+  <td>10.867</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>split</td>
+  <td>1</td>
+  <td>2</td>
+  <td>2</td>
+  <td>1.94</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>split</td>
+  <td>8</td>
+  <td>2</td>
+  <td>2</td>
+  <td>1.677</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>split</td>
+  <td>12</td>
+  <td>4</td>
+  <td>4</td>
+  <td>5.566</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>split</td>
+  <td>16</td>
+  <td>2</td>
+  <td>2</td>
+  <td>6.491</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>split</td>
+  <td>32</td>
+  <td>2</td>
+  <td>2</td>
+  <td>5.64</td>
+</tr>
 </tbody>
 </table>
 <table>
@@ -5274,20 +5704,36 @@
 </thead>
 <tbody>
 <tr>
-  <td>native</td>
+  <td>early</td>
   <td>2,097,152</td>
   <td>1</td>
-  <td>98.944</td>
-  <td>25.921</td>
-  <td>35.188</td>
+  <td>99.046</td>
+  <td>12.489</td>
+  <td>20.165</td>
+</tr>
+<tr>
+  <td>early</td>
+  <td>1,073,741,824</td>
+  <td>1</td>
+  <td>90.068</td>
+  <td>11.699</td>
+  <td>20.216</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>2,097,152</td>
+  <td>2</td>
+  <td>99.472</td>
+  <td>23.66</td>
+  <td>32.955</td>
 </tr>
 <tr>
   <td>native</td>
   <td>1,073,741,824</td>
-  <td>1</td>
-  <td>61.242</td>
-  <td>26.027</td>
-  <td>35.27</td>
+  <td>2</td>
+  <td>72.667</td>
+  <td>23.756</td>
+  <td>33.034</td>
 </tr>
 </tbody>
 </table>
@@ -5483,7 +5929,192 @@
 </tbody>
 </table>
 <p>在同一进程内，先测量加入两个已预热 KV 的请求时注入后台 DMA 的影响，再减去只有前台请求时同量 DMA 的影响。正常进程核对四组输出、原生加载计数、注入字节和目标提交时刻。引擎逐请求的 GPU 命中只能在观测进程核验。每个前台槽位与自身对照，负值表示前一条件下 DMA 对该指标的增量较小。结果包含实际提交相位和闭环批次的变化。各进程内先对槽位取中位，再对独立进程取均值。整波直接按最早前台到达至最后完成计算。同一协议取得至少三个独立种子后给出 95% t 区间。先导组采用种子 1、2、4；记录其结果后固定追加种子 5 至 11，补充组单列。<a href="tables/join_dma_interactions.csv">四组交互项、配对校验与实际提交相位</a></p>
-<p>反事实实验共形成 32 对运行条件，其中 1 对至少一侧缺少连接器加载计数。进入上表需同时核实两侧原生加载量、注入搬运量和输出。注入要求在最后一个前台请求结束前完成 CPU 提交，随后核对每个软件条目的两端。判定设备上实际执行重叠另用 CUPTI。原始表保留缺测及输出不一致的配对。<a href="tables/factorial.csv">逐对搬运验收和请求差值</a></p>
+<table>
+<thead>
+<tr>
+  <th>观测条件</th>
+  <th>前台请求</th>
+  <th>注入流字节核验</th>
+  <th>应注入 B</th>
+  <th>证实完整 GPU 前缀的前台数</th>
+  <th>证实完整 GPU 前缀的加入数</th>
+  <th>注入 H2D 并集 ms</th>
+  <th>与前台存活交集 ms</th>
+  <th>同时有前台存活及 kernel 执行 ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>peer_only</td>
+  <td>1</td>
+  <td>是</td>
+  <td>0</td>
+  <td>1</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>pure_dma</td>
+  <td>1</td>
+  <td>否</td>
+  <td>1,075,838,976</td>
+  <td>1</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>resident</td>
+  <td>1</td>
+  <td>是</td>
+  <td>0</td>
+  <td>1</td>
+  <td>2</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>resident_dma</td>
+  <td>1</td>
+  <td>是</td>
+  <td>1,075,838,976</td>
+  <td>1</td>
+  <td>2</td>
+  <td>18.756</td>
+  <td>18.756</td>
+  <td>18.534</td>
+</tr>
+<tr>
+  <td>restore</td>
+  <td>1</td>
+  <td>是</td>
+  <td>0</td>
+  <td>1</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>peer_only</td>
+  <td>8</td>
+  <td>是</td>
+  <td>0</td>
+  <td>8</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>pure_dma</td>
+  <td>8</td>
+  <td>是</td>
+  <td>2,164,260,864</td>
+  <td>8</td>
+  <td>0</td>
+  <td>37.554</td>
+  <td>37.554</td>
+  <td>32.433</td>
+</tr>
+<tr>
+  <td>resident</td>
+  <td>8</td>
+  <td>是</td>
+  <td>0</td>
+  <td>8</td>
+  <td>2</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>resident_dma</td>
+  <td>8</td>
+  <td>是</td>
+  <td>2,164,260,864</td>
+  <td>8</td>
+  <td>2</td>
+  <td>37.547</td>
+  <td>37.547</td>
+  <td>24.165</td>
+</tr>
+<tr>
+  <td>restore</td>
+  <td>8</td>
+  <td>是</td>
+  <td>0</td>
+  <td>8</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+  <th>注入条件</th>
+  <th>前台请求</th>
+  <th>主机提交区间与设备同时吻合</th>
+  <th>跨时钟半宽 µs</th>
+  <th>私有流活动顺序和字节吻合</th>
+  <th>设备 H2D 并集 ms</th>
+  <th>设备 H2D 与 kernel 重叠 ms</th>
+  <th>占搬运活动 %</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>pure_dma</td>
+  <td>1</td>
+  <td>否</td>
+  <td>781.498</td>
+  <td>是</td>
+  <td>18.95</td>
+  <td>18.704</td>
+  <td>98.705</td>
+</tr>
+<tr>
+  <td>resident_dma</td>
+  <td>1</td>
+  <td>是</td>
+  <td>0.225</td>
+  <td>是</td>
+  <td>18.756</td>
+  <td>18.534</td>
+  <td>98.813</td>
+</tr>
+<tr>
+  <td>pure_dma</td>
+  <td>8</td>
+  <td>是</td>
+  <td>0.295</td>
+  <td>是</td>
+  <td>37.554</td>
+  <td>32.433</td>
+  <td>86.363</td>
+</tr>
+<tr>
+  <td>resident_dma</td>
+  <td>8</td>
+  <td>是</td>
+  <td>0.22</td>
+  <td>是</td>
+  <td>37.547</td>
+  <td>24.165</td>
+  <td>64.36</td>
+</tr>
+</tbody>
+</table>
+<p>同一份 CUPTI 记录另按设备时钟复核。先定位全捕获中唯一且内容正确的 3,217 B 结束标记，在该流逐笔核对长、短 H2D 和标记的顺序、方向与精确字节。每笔活动须对应同一主机线程的唯一预期 API，整条流也须没有其他搬运。设备拷贝与 kernel 的交集无需映射到客户端时钟。跨时钟列另外要求在所有校准样本形成的保守包络内，API 与软件提交仍唯一匹配。两列分别保留。每个注入条目核对首尾字节。以上均为独立的重型诊断。<a href="tables/counterfactual_device_windows.csv">逐窗口时钟误差、搬运字节和交集</a></p>
+<p>重型诊断在请求全部结束后向同一私有流提交一笔独立的 3,217 B 标记。根据其 CUDA API、关联 ID 和设备活动识别流，再核对两笔注入的提交范围、各笔字节、整流总量及数据内容。表中 H2D 只计注入，原生恢复条件在此列为零。前台存活与 GPU kernel 执行的交集描述同时活动，加入请求后窗口内也可包含其算子。<a href="tables/counterfactual_device_parts.csv">每笔注入的设备相位、相关数和字节覆盖</a></p>
+<p>反事实实验共形成 40 对运行条件，其中 1 对至少一侧缺少连接器加载计数。进入上表需同时核实两侧原生加载量、注入搬运量和输出。注入要求在最后一个前台请求结束前完成 CPU 提交，随后核对每个软件条目的两端。判定设备上实际执行重叠另用 CUPTI。原始表保留缺测及输出不一致的配对。<a href="tables/factorial.csv">逐对搬运验收和请求差值</a></p>
 <table>
 <thead>
 <tr>
@@ -7229,7 +7860,7 @@
 </tr>
 <tr>
   <td>原生机制和补丁消融</td>
-  <td>86</td>
+  <td>98</td>
   <td>113</td>
   <td>3</td>
   <td>3</td>
