@@ -63,6 +63,7 @@ def run():
               "auto":("service48",["--kv-cache-memory-bytes"]),"read420":("readnative",[]),"ttlhigh":("readnative",[]),
               "blockmajor":("readnative",[]),"canonical":("mpdirect",["--kv-transfer-config"]),
               "cascadecap":("cascadebase",[]),"cascadeblock":("cascadebase",[]),"cascadeblockcap":("cascadeblock",[]),
+              "taillocal":("cascadebase",[]),
               "gpumatched":("service48",["--kv-offloading-size","--kv-offloading-backend"])}
     for _,x in waves.iterrows():
         mode=x["mode"]
@@ -71,7 +72,7 @@ def run():
         ref,ignored=intended[mode]
         if mode=="gpumatched" and x.N==-4:ref="native"
         config,_=configuration(x.run)
-        if mode=="auto" and config.get("process_options",{}).get("replay_from"):ref="service48repair"
+        if mode in ("auto","gpumatched") and x.N!=-4 and config.get("process_options",{}).get("replay_from"):ref="service48repair"
         if mode=="ttlhigh" and config.get("process_options",{}).get("replay_from"):ref="readnativerepair"
         reference_gpu=48 if mode=="auto" else x.gpu
         reference_cpu=24 if mode=="gpumatched" else x.cpu
@@ -99,12 +100,13 @@ def run():
             if mode in ("blockmajor","canonical","gpumatched"):
                 expected="BLHNC" if mode=="blockmajor" else "LBHNC"
                 if selected.get(x.run)!=expected or selected.get(y.run)!="LBHNC":mismatch.append("observed_gpu_layout")
-            if mode.startswith("cascade"):
+            if mode.startswith("cascade") or mode=="taillocal":
                 for row_id,options in ((x,left_options),(y,right_options)):
                     policy=row_id["mode"]
                     layout="BLHNC" if policy.startswith("cascadeblock") else "LBHNC"
                     cap=policy in ("cascadecap","cascadeblockcap")
                     if selected.get(row_id.run)!=layout:mismatch.append("observed_gpu_layout")
+                    if options.get("PRESSURE_TAIL_PAGE")!=("local" if policy=="taillocal" else "native"):mismatch.append("tail_lookup_policy")
                     if options.get("PRESSURE_RESERVED_LIMIT")!=(str(2**31) if cap else None):mismatch.append("reservation_cap")
                     if options.get("PRESSURE_ONLY_NEW")!=("1" if cap else None):mismatch.append("new_pages_only")
                     if any(options.get(f)!=("1" if row_id.observer else None) for f in ("PRESSURE_CASCADE","PRESSURE_REUSE_EVICTIONS")):mismatch.append("eviction_observer")

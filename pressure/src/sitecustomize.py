@@ -23,7 +23,7 @@ if old:
     bootstrap=(old/"sitecustomize.py").read_text()
     # Preserve all requested lightweight interventions when several share an import hook.
     lightweight=("PRESSURE_ADAPTIVE","PRESSURE_TTL","PRESSURE_RESERVED_LIMIT","PRESSURE_IO","PRESSURE_NOTICE",
-                 "PRESSURE_COUNTERFACT","PRESSURE_SPLIT_READY","PRESSURE_RUNTIME_PROBE","PRESSURE_LAYOUT_LOG")
+                 "PRESSURE_COUNTERFACT","PRESSURE_SPLIT_READY","PRESSURE_RUNTIME_PROBE","PRESSURE_LAYOUT_LOG","PRESSURE_TAIL_PAGE")
     if not os.getenv("KV_EVENT_DIR") and any(os.getenv(flag) for flag in lightweight):
         import kvhooks
         kvhooks.installers={}
@@ -87,5 +87,10 @@ if old:
         import kvhooks
         from layout_geometry import install as capture_layout
         capture_layout(kvhooks.installers)
+        bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
+    if os.getenv("PRESSURE_TAIL_PAGE"):
+        import kvhooks
+        from tail_page import install as select_tail_page
+        select_tail_page(kvhooks.installers,os.environ["PRESSURE_TAIL_PAGE"]=="local",bool(os.getenv("KV_EVENT_DIR")))
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     exec(compile(bootstrap,str(old/"sitecustomize.py"),"exec"))

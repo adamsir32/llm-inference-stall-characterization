@@ -190,6 +190,11 @@
     "sha256": "25e0dd776b8a7ce5f01de09b22de8325d033e1629e6051862aa5b613f8017e89"
   },
   {
+    "file": "v2-blockmajor-g48-c24-r2-o0-64x16384g0w0_1796804992985014970.tar.gz",
+    "bytes": 252341,
+    "sha256": "8d29976c4f5bd091d9e319859c511501f825011308d04d99e7ef83405dea5dbb"
+  },
+  {
     "file": "v2-blockverify-g24-c12-r0-o1-8x-3g0w0_1796795396403771490.tar.gz",
     "bytes": 58866,
     "sha256": "2f88bb86c52c405ee57eb3d940eca425b152c191a18c4614788559ebf3144d52"
@@ -440,6 +445,16 @@
     "sha256": "d2590cc08979dd13051e8e341265d396e95e1e797ddb74abb81f5599dda95c92"
   },
   {
+    "file": "v2-gpumatched-g48-c0-r2-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796806228650012731.tar.gz",
+    "bytes": 380123,
+    "sha256": "78916f077e2e2b65b69c5452f138f5d7cfc3252b32bd55aa6073cfc2fc61c516"
+  },
+  {
+    "file": "v2-gpumatched-g48-c0-r2-o0-64x-4g0w0.128x-4g6w0_1796806808736719653.tar.gz",
+    "bytes": 213432,
+    "sha256": "b81947c9fa76236ebc426b34f69f4cb4edc8ec220577fdd282cc3f683209873e"
+  },
+  {
     "file": "v2-hostprofile-g24-c12-r0-o1-8x-2g0w0_1796771232028675813.tar.gz",
     "bytes": 1829082,
     "sha256": "4280613815c95b2222846a716490c8fd5a87e7e8689d181e2d60b57b4d9628c5"
@@ -553,6 +568,11 @@
     "file": "v2-mpdirect-g12-c4-r1-o0-32x16384g0w100.8x-3g0w0_1796799349764495765.tar.gz",
     "bytes": 276880,
     "sha256": "c8eb5bfef3587be84e9edbefa2281dd5089d99d405ac5216aee7b69ec9daeb36"
+  },
+  {
+    "file": "v2-mpdirect-g12-c4-r2-o0-32x16384g0w100.8x-3g0w0_1796805249681972491.tar.gz",
+    "bytes": 273582,
+    "sha256": "714b7168dc1dc1ded0188b365e0403b86b787f17bf8bc9500c6502b8032240fb"
   },
   {
     "file": "v2-native-g12-c4-r0-o0-32x16384g0w100.64x8192g12w0.8x-3g0w0_1796774761771687286.tar.gz",
@@ -918,6 +938,11 @@
     "file": "v2-service48-g48-c24-r1-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796799676462078084.tar.gz",
     "bytes": 441107,
     "sha256": "dce49a367c3352235709e980b660b0539a20cbb33fbb530f735723c5f0b64e05"
+  },
+  {
+    "file": "v2-service48-g48-c24-r2-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796805578991674667.tar.gz",
+    "bytes": 434984,
+    "sha256": "26eff7b7c53b9992bb1a5a86f921e190073e8d47d30ebc0aa14b892a75a0c10d"
   },
   {
     "file": "v2-splitready-g24-c12-r0-o0-8x-3g0w0_1796798167330489415.tar.gz",

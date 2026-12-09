@@ -46,5 +46,9 @@
   {
     "case": "(0, 'service48', 48, 24, [(32, 32768, 0, 0), (64, 16384, 0, 0), (64, -1, 0, 0)], 0)",
     "error": "RuntimeError: closed-loop client exit 1"
+  },
+  {
+    "case": "(2, 'gpumatched', 48, 0, [(32, 32768, 0, 0), (64, 16384, 0, 0), (64, -1, 0, 0)], 0)",
+    "error": "RuntimeError: closed-loop client exit 1"
   }
 ]

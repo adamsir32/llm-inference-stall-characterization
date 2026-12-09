@@ -315,10 +315,61 @@ if (tables/"layout_runtime.csv").exists():
         assert checks_v.sample_bytes.gt(0).all()
     assert closed.loc[closed["mode"].eq("gpumatched"),"gpu_layout"].eq("LBHNC").all()
     checks["startup_gpu_layout_records"]=int(closed.gpu_layout.notna().sum())
+if (tables/"tail_boundary.csv.gz").exists():
+    tail=pd.read_csv(tables/"tail_boundary.csv.gz")
+    assert not tail.duplicated(["run","rid"]).any()
+    assert tail.prompt.mod(16).eq(0).all() and tail.local.eq(tail.prompt-16).all()
+    proof=tail.external.eq(16)&tail.job_count.eq(1)&tail.worker_checked.eq(1)&tail.submitted_bytes.eq(2**21)
+    assert tail.verified_page.eq(proof).all()
+    cut=tail[tail.local_policy.eq(True)]
+    assert cut["mode"].eq("taillocal").all() and cut.external.eq(0).all() and cut.used_cap.eq(0).all()
+    checks["aligned_final_pages_with_verified_single_job"]=int(proof.sum())
+    checks["aligned_final_page_queries_with_verified_local_policy"]=len(cut)
+if (tables/"oracle_prefix_replay.csv.gz").exists():
+    from cache_prefix import replay
+    prefix=pd.read_csv(tables/"oracle_prefix_replay.csv.gz")
+    assert not prefix.duplicated(["run","rid","publication","lookup_clock"]).any()
+    assert prefix.gpu_prefix.between(0,prefix.combined_prefix).all()
+    assert prefix.combined_prefix.le(prefix.unlimited_prefix).all() and prefix.unlimited_prefix.le(prefix.prompt_pages).all()
+    assert prefix.combined_anywhere.between(prefix.combined_prefix,prefix.prompt_pages).all()
+    assert prefix.cpu_pages_in_prefix.between(0,prefix.combined_prefix-prefix.gpu_prefix).all()
+    assert prefix.loc[prefix.cpu_pages.eq(0),"cpu_pages_in_prefix"].eq(0).all()
+    at_entry=prefix[prefix.lookup_clock.eq("engine_arrival")]
+    cells=at_entry.pivot(index=["run","rid"],columns="publication",values="unlimited_prefix")
+    assert len(cells)==pd.read_csv(tables/"oracle_cache.csv").prompts.sum()
+    assert cells.response_end.le(cells.first_or_end).all() and cells.first_or_end.le(cells.first_or_arrival).all()
+    assert cells.first_or_arrival.le(cells.arrival).all()
+    entry=at_entry[at_entry.publication.eq("response_end")]
+    trace=entry.merge(req[["run","rid","final_usage","ttft","end"]],on=["run","rid"])
+    assert len(trace)==len(entry) and trace.publisher.eq(trace.final_usage.eq(1)).all()
+    assert trace.source_first_ns.notna().eq(trace.publisher & trace.ttft.notna()).all()
+    assert trace.loc[trace.publisher,"source_end_ns"].eq(trace.loc[trace.publisher,"end"]).all()
+    actual=prefix[prefix.lookup_clock.eq("first_gpu_query_end")].merge(entry,on=["run","rid"],suffixes=("","_entry"),validate="one_to_one")
+    assert actual.lookup_ns.ge(actual.lookup_ns_entry).all()
+    assert actual.unlimited_prefix.ge(actual.unlimited_prefix_entry).all()
+    checks["cache_prefix_trace_queries"]=len(cells)
+    checks["cache_prefix_queries_with_gpu_lookup_clock"]=len(actual)
+    checks["cache_prefix_requests_with_publication_time_sensitivity"]=int(cells.arrival.gt(cells.response_end).sum())
+    # Capacity two keeps only pages 2 and 3; neither extends the leading prompt prefix.
+    cases=[(1,"a",[1,2,3]),(2,"b",[1,2,3]),(4,"c",[1,2,3]),(6,"d",[1,2,3])]
+    sample={(r["rid"],r["publication"],r["lookup_clock"]):r for r in replay(cases,{"a":(3,6)},1,1,{"d":7})}
+    assert sample["b","arrival","engine_arrival"]["unlimited_prefix"]==3
+    assert sample["b","first_or_arrival","engine_arrival"]["unlimited_prefix"]==0
+    assert sample["c","first_or_end","engine_arrival"]["combined_anywhere"]==2
+    assert sample["c","first_or_end","engine_arrival"]["combined_prefix"]==0
+    assert sample["d","response_end","engine_arrival"]["unlimited_prefix"]==0
+    assert sample["d","response_end","first_gpu_query_end"]["unlimited_prefix"]==3
 if (tables/"recompute_calibration.csv").exists():
     calibration=pd.read_csv(tables/"recompute_calibration.csv")
     assert not calibration.duplicated(["run","tokens","trial"]).any()
     offsets=pd.read_csv(tables/"oracle_decisions.csv.gz")
+    assert offsets.jobs_with_admission.between(0,offsets.observed_load_jobs).all()
+    complete=offsets.observed_load_jobs.eq(offsets.jobs_with_admission)
+    priced=offsets.modeled_recompute_ms.notna()
+    assert offsets.direct_wait_opportunity_ms.notna().eq(complete & priced).all()
+    assert (offsets.loc[priced,"choice_ms"]-offsets.loc[priced,["ideal_dma_ms","modeled_recompute_ms"]].min(axis=1)).abs().lt(1e-6).all()
+    residual=offsets[complete & priced]
+    assert (residual.direct_wait_opportunity_ms-(residual.own_observed_wait_ms-residual.choice_ms).clip(lower=0)).abs().lt(1e-6).all()
     checked=calibration[calibration.cache_observed]
     if len(checked):
         proof=(checked.cold_queries.eq(checked.tokens+1) & checked.hot_queries.eq(checked.tokens+1) &
@@ -327,6 +378,12 @@ if (tables/"recompute_calibration.csv").exists():
     assert not calibration.loc[~calibration.cache_observed,"cache_verified"].any()
     eligible=calibration[calibration.match & calibration.cache_verified & calibration.observer.eq(0)]
     estimates=offsets[offsets.cpu_only_pages.gt(0) & offsets.modeled_recompute_ms.notna()]
+    assert offsets.extra_load_ms_to_tie.notna().eq(offsets.cpu_only_pages.gt(0) & priced).all()
+    assert (estimates.extra_load_ms_to_tie-(estimates.modeled_recompute_ms-estimates.ideal_dma_ms)).abs().lt(1e-6).all()
+    assert offsets.dma_faster_seeds.between(0,offsets.cost_seed_count).all()
+    cost_range=estimates[estimates.cost_seed_count.gt(0)]
+    assert cost_range.recompute_seed_min_ms.le(cost_range.recompute_seed_max_ms).all()
+    assert cost_range.ideal_dma_ms.lt(cost_range.recompute_seed_min_ms).eq(cost_range.dma_faster_seeds.eq(cost_range.cost_seed_count)).all()
     for layout,group in estimates.groupby("gpu_layout",dropna=False):
         seeds=eligible[eligible.gpu_layout.eq(layout)].groupby("tokens").rep.nunique()
         lengths=seeds[seeds>=3].index

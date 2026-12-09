@@ -117,6 +117,15 @@
     "attention_backend": "FLASH_ATTN"
   },
   {
+    "attempt": "1796804992985014970",
+    "mode": "blockmajor",
+    "rep": 2,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "BLHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
     "attempt": "1796795396403771490",
     "mode": "blockverify",
     "rep": 0,
@@ -567,6 +576,24 @@
     "attention_backend": "FLASH_ATTN"
   },
   {
+    "attempt": "1796806228650012731",
+    "mode": "gpumatched",
+    "rep": 2,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796806808736719653",
+    "mode": "gpumatched",
+    "rep": 2,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
     "attempt": "1796771232028675813",
     "mode": "hostprofile",
     "rep": 0,
@@ -768,6 +795,15 @@
     "attempt": "1796799349764495765",
     "mode": "mpdirect",
     "rep": 1,
+    "observer": 0,
+    "executor_argument": "mp",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796805249681972491",
+    "mode": "mpdirect",
+    "rep": 2,
     "observer": 0,
     "executor_argument": "mp",
     "gpu_layout": "LBHNC",
@@ -1425,6 +1461,15 @@
     "attempt": "1796799676462078084",
     "mode": "service48",
     "rep": 1,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796805578991674667",
+    "mode": "service48",
+    "rep": 2,
     "observer": 0,
     "executor_argument": "automatic",
     "gpu_layout": "LBHNC",

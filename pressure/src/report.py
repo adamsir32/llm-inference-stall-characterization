@@ -102,10 +102,64 @@ modules=read("runtime_modules.csv");slices=read("software_slices.csv.gz")
 calibration_file=root/"raw/calibrations.json"
 calibration=pd.DataFrame(json.loads(calibration_file.read_text())) if calibration_file.exists() else pd.DataFrame()
 decisions=read("oracle_decisions.csv.gz")
-cost_summary=""
+prefix=read("oracle_prefix_replay.csv.gz")
+tail=read("tail_boundary.csv.gz")
+tail_counts=pd.DataFrame()
+if len(tail):
+    last_page=tail[tail.session.str.startswith("lats-") & tail.final_usage.eq(1) & tail.N.eq(tail.prompt) &
+                   tail["mode"].isin(["native","cascadebase","taillocal"]) & tail.cpu.gt(0)].copy()
+    last_page["policy_checked"]=last_page.local_policy.notna()
+    tail_counts=last_page.groupby(["mode","gpu","cpu","prompt"],as_index=False).agg(
+        processes=("run","nunique"),eligible=("rid","size"),external=("external",lambda a:a.eq(16).sum()),
+        loaded=("verified_page","sum"),checked=("policy_checked","sum"))
+prefix_table=pd.DataFrame();prefix_observation=""
+if len(prefix):
+    examples=prefix[prefix["mode"].isin(["native","readnativerepair"]) & prefix.N.eq(16384) &
+                    prefix.publication.isin(["arrival","response_end"])].copy()
+    examples["gpu_gib"]=examples.gpu_pages/512
+    examples["cpu_gib"]=examples.cpu_pages/512
+    prefix_table=examples.groupby(["mode","B","gpu_gib","cpu_gib","publication","lookup_clock"],as_index=False).agg(
+        runs=("run","nunique"),requests=("rid","size"),publishers=("publisher","sum"),
+        pages=("prompt_pages","sum"),unlimited=("unlimited_prefix","sum"),combined=("combined_prefix","sum"),
+        anywhere=("combined_anywhere","sum"),cpu=("cpu_pages_in_prefix","sum"))
+    prefix_table["stranded"]=prefix_table.anywhere-prefix_table.combined
+    prefix_table["publication"]=prefix_table.publication.map({"arrival":"引擎到达","response_end":"响应结束"})
+    prefix_table["lookup_clock"]=prefix_table.lookup_clock.map({"engine_arrival":"引擎到达","first_gpu_query_end":"首次 GPU 查询结束"})
+    ends=prefix[prefix.publication.eq("response_end")].pivot(index=["run","rid"],columns="lookup_clock",values="unlimited_prefix")
+    if "first_gpu_query_end" in ends:
+        paired=ends.dropna()
+        later=paired.first_gpu_query_end-paired.engine_arrival
+        prefix_observation=(f"同一请求具备两个取样时刻的共有 {len(paired):,} 个。即使允许无限保留，在 "
+                            f"{int(later.gt(0).sum()):,} 个请求中，把查询移至实际 GPU 查询结束时仍能取得更长的前缀，"
+                            f"累计多出 {int(later.sum()):,} 页次。这部分差异来自两次取样之间结束的其他请求。")
+cost_summary="";cost_sizes=pd.DataFrame()
 if len(decisions):
     positive=decisions[decisions.cpu_only_pages.gt(0)]
     cost_summary=f"按理想替换模型回放这批轨迹时，有 {len(positive):,} 次请求存在仅在 CPU 命中的页，其中 {positive.modeled_recompute_ms.notna().sum():,} 次具有同布局、长度在量程内的重算估计。"
+    priced=positive.dropna(subset=["modeled_recompute_ms"])
+    if len(priced):
+        priced=priced.copy()
+        priced["payload"]=pd.cut(priced.cpu_only_pages.mul(2),[0,2,16,128,512,float("inf")],
+            labels=["2","(2,16]","(16,128]","(128,512]",">512"])
+        cost_sizes=priced.groupby("payload",as_index=False,observed=True).agg(
+            n=("rid","size"),runs=("run","nunique"),dma=("ideal_dma_ms","median"),
+            compute=("modeled_recompute_ms","median"),extra=("extra_load_ms_to_tie","median"),
+            low=("extra_load_ms_to_tie",lambda a:a.quantile(.05)),high=("extra_load_ms_to_tie",lambda a:a.quantile(.95)))
+        cheaper=priced.ideal_dma_ms.lt(priced.modeled_recompute_ms)
+        recompute=priced.ideal_dma_ms.gt(priced.modeled_recompute_ms)
+        cost_summary+=(f"在这 {len(priced):,} 次中，按隔离带宽加载的预测时间有 {int(cheaper.sum()):,} 次短于重算，"
+                       f"重算较短为 {int(recompute.sum()):,} 次，相同为 {int((~(cheaper|recompute)).sum()):,} 次。"
+                       f"逐请求的理想加载与孤立重算成本中位数分别为 {fmt(priced.ideal_dma_ms.median())} 和 "
+                       f"{fmt(priced.modeled_recompute_ms.median())} ms。实际 PCIe 排队、并发算力竞争和共享前缀长度均会改变选择。")
+        enough=priced[priced.cost_seed_count.ge(3)]
+        if len(enough):
+            cost_summary+=(f"将每个种子的重算曲线单独插值，{int(enough.dma_faster_seeds.eq(enough.cost_seed_count).sum()):,}/"
+                           f"{len(enough):,} 次请求在所有可用种子下均为加载预测较快。")
+        bounded=priced[priced.observed_load_jobs.gt(0) & priced.jobs_with_admission.eq(priced.observed_load_jobs)]
+        if len(bounded):
+            cost_summary+=(f"其中 {len(bounded):,} 次也存在实测 H2D 且每笔均有准入时间。实测提交至准入在本请求内的区间并集中位数为 "
+                           f"{fmt(bounded.own_observed_wait_ms.median())} ms。假设理想服务成本全部占用同一串行窗口，截零差额中位数为 "
+                           f"{fmt(bounded.direct_wait_opportunity_ms.median())} ms，仅描述该交集里的请求。")
 catalog=json.loads((root/"raw/catalog.json").read_text());ports=json.loads((root/"raw/ports.json").read_text())
 sections=[]
 def section(title,*paras):sections.append("## "+title+"\n\n"+"\n\n".join(x for x in paras if x))
@@ -365,6 +419,15 @@ section("10　反事实和固定轨迹收益上界",
     "Oracle-1 固定原始请求、工具依赖与服务顺序，允许删除提交至 worker 获取完成的宽区间及请求自身恢复至后续准入的并集。窗内可并行执行的工作仅受上述计算与访存下界约束。Oracle-2 为完全落在波次内的 H2D、D2H 分别保留带宽约束，其余约束取最大值。每个方向取本机隔离长传输中最高的重复中位带宽；对应方向样本尚未取得时采用同机历史参考 52 GB/s。"+(f"本次重建采用 H2D {fmt(ora.oracle2_h_GBs.max())}、D2H {fmt(ora.oracle2_d_GBs.max())} GB/s。" if len(ora) else "")+"双向完全重叠、整个波次任意仲裁属于模型假设。",
     md(ora[(ora["mode"]=="native")&(ora.gpu==48)].groupby(["B","N"],as_index=False).agg(n=("rep","nunique"),wall=("wall_s","median"),o1=("O1_saving_s","median"),o2=("O2_saving_s","median"),own=("own_exposure_sum_s","median")) if len(ora) else ora,{"B":"并发","N":"目标 token","n":"进程","wall":"实测整波 s","o1":"Oracle-1 最多可省 s","o2":"Oracle-2 最多可省 s","own":"会话自身恢复等待之和 s"}),
     "Oracle-3 对记录了完整页身份的工况使用未来访问信息，模拟单位页最优替换，并报告 GPU 命中、GPU 加 CPU 可命中以及必须重新生成的页。以相同请求顺序的 LRU 为参照。此模型放宽任意页可重用、活跃请求占位和预取约束。它给出消除不必要恢复后仍可选择加载或重算的页数和条件性 PCIe 时间，不把多个差值相加。",
+    "前缀可用性另外按真实请求的引擎到达时刻回放。只有成功且返回最终 token 用量的请求才能向模拟缓存发布完整提示页，失败请求仍计入查询分母。对同一批发布方，分别假设整条提示在请求到达或响应结束时可用。每次请求先查询，再更新缓存；同一时刻先查询。有限缓存按发布顺序刷新最近使用的页，GPU 与 CPU 的合计容量按唯一页计。只要遇到第一个缺页，后续命中都不能继续延长前缀。下表汇总页引用次数，一页被多次请求可重复计数。两种发布时间改变淘汰顺序，有限容量下的结果没有固定大小关系。" if len(prefix) else "",
+    md(prefix_table,{"mode":"采集策略","B":"并发","gpu_gib":"GPU GiB","cpu_gib":"CPU GiB","publication":"模拟发布时间","lookup_clock":"查询取样点","runs":"波次进程","requests":"可见查询","publishers":"其中有最终用量","pages":"提示页次","unlimited":"无限容量前缀页次","combined":"有限容量前缀页次","stranded":"缺口后命中页次","cpu":"可用前缀中须由 CPU 提供的页次"}) if len(prefix_table) else "",
+    prefix_observation,
+    "LATS 的页边界另与真实工作流核对。下表只计扩充参考材料后、收到最终用量、提示长度恰为页大小倍数且首次 GPU 命中止于末页之前的请求。确认一次 2 MiB 加载要求同一请求的连接器命中 16 token、仅有一个 H2D 作业、提交字节与 worker 完成字节一致。"+link("tail_boundary.csv.gz","所有对齐提示的请求、加载作业和完成字节") if len(tail) else "",
+    md(tail_counts,{"mode":"策略","gpu":"GPU GiB","cpu":"CPU GiB","prompt":"实际提示 token","processes":"观测进程","eligible":"满足边界条件","external":"外部命中末页","loaded":"确认加载 2 MiB","checked":"新探针关联到首次查询"}) if len(tail_counts) else "",
+    "定向消融在上述末页条件下把原生外部查询的可加载 token 上限设为零，在 GPU 重算尾部。其余查询沿用原预算。参照与干预使用相同的原生连接器、布局、客户端代理和候选条件探针。调用数、闭环任务通过率、前台时延和输出一致性需分别检验。" if len(tail_counts) else "",
+    "加载模型先只计页字节数除以隔离长传输带宽。假定重算能够立即启动，重算预测成本减去理想加载成本，即为使两条路径追平所需的额外加载开销。按每次请求的反事实 CPU 页数分档，给出请求分布。启动、排队和准入中的哪些时间真正位于关键路径，需用实测轨迹核对。" if len(cost_sizes) else "",
+    md(cost_sizes,{"payload":"模拟恢复量 MiB","n":"有校准的请求","runs":"轨迹进程","dma":"加载中位 ms","compute":"重算中位 ms","extra":"追平开销中位 ms","low":"请求 p5 ms","high":"请求 p95 ms"}) if len(cost_sizes) else "",
+    ("逐请求表另列有首 token 时间时按该时刻发布、缺少时分别采用到达或响应结束的两种回放。到达时查询的四种回放使用相同的发布方和查询顺序。另固定响应结束发布，在引擎首次 GPU 前缀查询结束时重新取样；缺少该观测的请求不进入这一栏，合格发布方仍照常更新缓存。固定实测请求轨迹、一次性发布完整提示页、忽略生成页和运行中请求的显存占用，所得页数用于检验 Oracle 的假设。它们不直接给出线上 H2D 字节或闭环加速。"+link("oracle_prefix_replay.csv.gz","逐请求发布时间、前缀缺口与 CPU 页需求")) if len(prefix) else "",
     md(cache.groupby(["mode","gpu"],as_index=False).agg(waves=("run","size"),pages=("page_references","sum"),unique=("unique","sum"),external=("external_opportunities","sum"),load_s=("pci_seconds_if_all_loaded","sum")) if len(cache) else cache,{"mode":"策略","gpu":"池 GiB","waves":"轨迹","pages":"页引用","unique":"各波唯一页之和","external":"CPU 可补页","load_s":"若全加载，PCIe s"}),
     ("每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。每次只运行一个请求。冷、热两次分别核对 GPU 查询 token 增量，冷请求命中为零、热请求命中全部完整页，且两次输出 token 相同。按布局、长度和独立种子汇总正常进程，先取进程内中位数。每个曲线节点至少包含三个独立种子。早期只有复位与输出记录的样本单列保存。模型放宽前缀连续性，将孤立请求的冷暖 TTFT 差用作增量重算成本的近似；原请求已有前缀长度、批次和计算排队都可能改变该成本。并发请求的毫秒数不能直接相加为整波收益。"+cost_summary+link("oracle_decisions.csv.gz","逐请求缓存与重算参考")+(" · "+link("recompute_calibration.csv","逐试验查询、命中与输出核验") if (t/"recompute_calibration.csv").exists() else "")+(" · "+link("recompute_curve_points.csv","各布局和长度的种子数及计时范围") if (t/"recompute_curve_points.csv").exists() else "")) if len(decisions) else "")
 extra=root/"DISCUSSION.md"

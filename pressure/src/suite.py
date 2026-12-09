@@ -98,7 +98,7 @@ def cases(group):
                 yield run,(rep,mode,24,12,[(8,-2,0,0)],1)
             for observe in ((0,1) if rep%2==0 else (1,0)):
                 yield run,(rep,"fixedbatch",24,12,[join],observe)
-                modes=["cascadebase","cascadecap","cascadeblock","cascadeblockcap"]
+                modes=["cascadebase","cascadecap","cascadeblock","cascadeblockcap","taillocal"]
                 random.Random(719+2*rep+observe).shuffle(modes)
                 for mode in modes:
                     yield run,(rep,mode,48,24,[(64,16384,0,0)],observe)

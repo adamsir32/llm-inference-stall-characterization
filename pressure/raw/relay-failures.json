@@ -26,6 +26,32 @@
     "result_sha256": "208b75dfbe453f3f476580838eb99a818aa9443527b6fec2a3ea089ff99a4ae7"
   },
   {
+    "attempt": "1796806228650012731",
+    "mode": "gpumatched",
+    "rep": 2,
+    "observer": 0,
+    "wave": "wave-64-16384-0-0",
+    "slot": "mini-30",
+    "exit_code": 1,
+    "http_status": 500,
+    "upstream_disconnect_errors": 2,
+    "proxy_sha256": "cd9c4b85d74cb52b8fda75accfa8e53b0fd69b8d645a2d73d8f81252cb99466b",
+    "result_sha256": "33ea2fc4fa9ce1d5207a69a5f012c07b6c7e8ecfa4b7dc5593adba0f7d47ad81"
+  },
+  {
+    "attempt": "1796806228650012731",
+    "mode": "gpumatched",
+    "rep": 2,
+    "observer": 0,
+    "wave": "wave-64-16384-0-0",
+    "slot": "mini-6",
+    "exit_code": 1,
+    "http_status": 500,
+    "upstream_disconnect_errors": 2,
+    "proxy_sha256": "cd9c4b85d74cb52b8fda75accfa8e53b0fd69b8d645a2d73d8f81252cb99466b",
+    "result_sha256": "0e556e81d813e79df6d361a33c62f033f1527c88ad5a99b9759d98078c723639"
+  },
+  {
     "attempt": "1796774761771687286",
     "mode": "native",
     "rep": 0,

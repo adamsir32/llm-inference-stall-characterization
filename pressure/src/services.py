@@ -60,10 +60,11 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
     if mode in ("hot2","hot3","hotcap","hot2solo"):
         args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config={"store_threshold":3 if mode=="hot3" else 2}))]
     ex={"PYTHONPATH":str(src)+":"+str(history/"src")}
-    cascade_modes=("cascadebase","cascadecap","cascadeblock","cascadeblockcap")
+    cascade_modes=("cascadebase","cascadecap","cascadeblock","cascadeblockcap","taillocal")
+    if mode in cascade_modes:ex["PRESSURE_TAIL_PAGE"]="local" if mode=="taillocal" else "native"
     if mode in ("blockmajor","blockverify","cascadeblock","cascadeblockcap"):
         ex["VLLM_KV_CACHE_LAYOUT"]="BLHNC"
-    if mode in ("cascadebase","cascadecap"):ex["VLLM_KV_CACHE_LAYOUT"]="LBHNC"
+    if mode in ("cascadebase","cascadecap","taillocal"):ex["VLLM_KV_CACHE_LAYOUT"]="LBHNC"
     if mode=="gpumatched":ex["VLLM_KV_CACHE_LAYOUT"]="LBHNC"
     if mode=="blockverify":
         if not observe:raise ValueError("content checks require their own instrumented process")

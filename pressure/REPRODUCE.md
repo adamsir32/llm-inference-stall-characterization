@@ -102,4 +102,8 @@ python src/rebuild.py
 
 写回诊断使用 `foreground.py` 产生 8 路闭环 Decode，并由 `iohooks.py` 记录 sampled-token-ID 回传。在打开 CUPTI 的工况中，第 20 步完成后台提交后同步并关闭采样窗。按方向、大小及 stream 汇总大块 D2H 活动，并核对这 20 步提交的写回总字节。分析表 `critical_output.csv.gz` 给出每笔小消息的 correlation ID、API 返回与设备开始时间、两者之间与后台写回及 kernel 的交集。运行 `python src/check_output_ready.py` 可在 CPU 上检查就绪探针对位置参数、关键字参数和张量身份的绑定。额外的 `readynative`、`readypriority` 进程启用三个 CUDA Event，仅用于观测。它们分别记录在 AsyncOutput 入口的主流、原生 wait_stream 后的输出流 token 拷贝前后，从原生 get_output 完成处回读。
 
+Oracle-3 的前缀回放由 `oracle_cache.py` 调用 `cache_prefix.py`。每个波次从空缓存开始，使用调度器观测的完整提示页哈希编号及到达时间。仅对返回最终用量的请求发布页，每次发布按提示顺序更新 GPU 及 GPU 加 CPU 的 LRU 列表；查询不刷新。分别统计无限容量及有限容量的连续前缀长度、缺页后的离散命中、可用前缀中仅在 CPU 的页数。同一响应结束发布序列分别在引擎到达、首个 GPU 查询结束时读取。缺少 GPU 查询时钟的请求只参与其余回放。逐请求表保留发布时间的依据，其中无首 token 时间戳的记录分别用到达和结束作为敏感性对照。
+
+末页重算消融 `taillocal` 与 `cascadebase` 在同一队列中使用相同的 64×16K 闭环任务。仅对装机单组、每页和每块均为 16 token、提示完全对齐且 GPU 本地命中止于 N−16、模型仍需末 token logits 的首次提示路径，将原生连接器 `_lookup` 的 `max_num_new_tokens` 限为零。就绪判定、延期、状态更新和页面分配继续由原生连接器处理。其他消融也安装相同条件探针并保留原预算。三个种子分别运行正常与观测进程。在观测数据中将探针与同一请求的首次完整查询及 worker 搬运字节关联。运行 `python src/check_tail_page.py` 检查预算传递及边界条件，运行 `python src/tail_analysis.py` 重建逐请求表。与 Phase 1 的整服务 GPU-only 对照分开解读。
+
 报告中的百分比以请求、会话或物理批次为分母，图表逐项标注。置信区间以服务进程为独立单位。累计搬运字节表示整个波次的流量，可以多次超过缓存容量。背景搬运和前台执行时间重叠，阶段时长只能按对应关键路径取并集。
