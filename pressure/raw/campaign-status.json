@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796820848.836923,
+  "snapshot_unix": 1796822742.0568786,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -49,66 +49,11 @@
     },
     "cascade": {
       "waves_planned": 56,
-      "waves_accepted": 32,
+      "waves_accepted": 43,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
         [
-          1,
-          "cascadebase",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          1,
-          "cascadeblock",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          1,
-          "cascadeblockcap",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          1,
-          "cascadecap",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          1,
-          "taillocal",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
           2,
           "cascadebase",
           48,
@@ -125,17 +70,6 @@
           48,
           24,
           1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          2,
-          "cascadeblock",
-          48,
-          24,
-          0,
           64,
           16384,
           0,
@@ -201,53 +135,9 @@
           "fixedbatch",
           24,
           12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          2,
-          "fixedbatch",
-          24,
-          12,
           1,
           8,
           -3,
-          0,
-          0
-        ],
-        [
-          2,
-          "native",
-          24,
-          12,
-          1,
-          8,
-          -2,
-          0,
-          0
-        ],
-        [
-          2,
-          "readynative",
-          24,
-          12,
-          1,
-          8,
-          -2,
-          0,
-          0
-        ],
-        [
-          2,
-          "readypriority",
-          24,
-          12,
-          1,
-          8,
-          -2,
           0,
           0
         ],
@@ -270,17 +160,6 @@
           1,
           64,
           16384,
-          0,
-          0
-        ],
-        [
-          7,
-          "counterfact",
-          24,
-          12,
-          0,
-          8,
-          -3,
           0,
           0
         ],

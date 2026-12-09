@@ -450,6 +450,15 @@
     "attention_backend": "FLASH_ATTN"
   },
   {
+    "attempt": "1796821427851265784",
+    "mode": "cascadebase",
+    "rep": 1,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
     "attempt": "1796819798719566577",
     "mode": "cascadebase",
     "rep": 1,
@@ -477,10 +486,28 @@
     "attention_backend": "FLASH_ATTN"
   },
   {
+    "attempt": "1796820848908696859",
+    "mode": "cascadeblock",
+    "rep": 1,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "BLHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
     "attempt": "1796819167622107939",
     "mode": "cascadeblock",
     "rep": 1,
     "observer": 1,
+    "executor_argument": "automatic",
+    "gpu_layout": "BLHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796822484491404185",
+    "mode": "cascadeblock",
+    "rep": 2,
+    "observer": 0,
     "executor_argument": "automatic",
     "gpu_layout": "BLHNC",
     "attention_backend": "FLASH_ATTN"
@@ -499,6 +526,15 @@
     "mode": "cascadeblockcap",
     "rep": 0,
     "observer": 1,
+    "executor_argument": "automatic",
+    "gpu_layout": "BLHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796821743794930687",
+    "mode": "cascadeblockcap",
+    "rep": 1,
+    "observer": 0,
     "executor_argument": "automatic",
     "gpu_layout": "BLHNC",
     "attention_backend": "FLASH_ATTN"
@@ -526,6 +562,15 @@
     "mode": "cascadecap",
     "rep": 0,
     "observer": 1,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796822069998257959",
+    "mode": "cascadecap",
+    "rep": 1,
+    "observer": 0,
     "executor_argument": "automatic",
     "gpu_layout": "LBHNC",
     "attention_backend": "FLASH_ATTN"
@@ -597,6 +642,15 @@
     "attempt": "1796819016583430705",
     "mode": "counterfact",
     "rep": 6,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796822333116962385",
+    "mode": "counterfact",
+    "rep": 7,
     "observer": 0,
     "executor_argument": "automatic",
     "gpu_layout": "LBHNC",
@@ -679,6 +733,15 @@
     "mode": "fixedbatch",
     "rep": 1,
     "observer": 1,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796822449375823551",
+    "mode": "fixedbatch",
+    "rep": 2,
+    "observer": 0,
     "executor_argument": "automatic",
     "gpu_layout": "LBHNC",
     "attention_backend": "FLASH_ATTN"
@@ -1324,6 +1387,15 @@
   },
   {
     "attempt": "1796755235339167212",
+    "mode": "native",
+    "rep": 2,
+    "observer": 1,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796822371435191900",
     "mode": "native",
     "rep": 2,
     "observer": 1,
@@ -1980,6 +2052,15 @@
     "attention_backend": "FLASH_ATTN"
   },
   {
+    "attempt": "1796822423442285635",
+    "mode": "readynative",
+    "rep": 2,
+    "observer": 1,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
     "attempt": "1796815736540698249",
     "mode": "readypriority",
     "rep": 0,
@@ -1992,6 +2073,15 @@
     "attempt": "1796819055838921329",
     "mode": "readypriority",
     "rep": 1,
+    "observer": 1,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796822397417669357",
+    "mode": "readypriority",
+    "rep": 2,
     "observer": 1,
     "executor_argument": "automatic",
     "gpu_layout": "LBHNC",
@@ -2137,6 +2227,15 @@
     "mode": "taillocal",
     "rep": 0,
     "observer": 1,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796821172763016242",
+    "mode": "taillocal",
+    "rep": 1,
+    "observer": 0,
     "executor_argument": "automatic",
     "gpu_layout": "LBHNC",
     "attention_backend": "FLASH_ATTN"

@@ -12,6 +12,30 @@ blue="#166b89";green="#287f62";orange="#bd602c";gray="#656c72";purple="#705098"
 def get(n):return pd.read_csv(tables/n) if (tables/n).exists() else pd.DataFrame()
 def finish(fig,name):
     fig.tight_layout();fig.savefig(dest/(name+".png"),bbox_inches="tight");plt.close(fig)
+reservation=get("reservation_interactions.csv")
+if len(reservation):
+    observed=reservation[reservation.protocol & reservation.observer.eq(1)].sort_values("rep")
+    if len(observed):
+        panels=(("max_new_GiB","Peak waiting allocation"),("cross_session_pages_GiB","Verified cross-session reloads"),
+                ("load_GiB","All host-to-device traffic"))
+        arms=(("cascadebase","cascadecap"),("cascadeblock","cascadeblockcap"))
+        fig,axes=plt.subplots(1,3,figsize=(9.5,3.55))
+        for ax,(metric,title) in zip(axes,panels):
+            for idx,(_,seed) in enumerate(observed.iterrows()):
+                for j,(off,on) in enumerate(arms):
+                    values=seed[[off+"_"+metric,on+"_"+metric]]
+                    if values.isna().any():continue
+                    ax.plot([3*j,3*j+1],values.astype(float),color=(blue,orange,purple)[idx%3],
+                            marker=("o","s","^")[idx%3],markersize=4,
+                            label=f"Seed {int(seed.rep)}" if j==0 else None)
+            ax.set_title(title,fontsize=10);ax.set_ylabel("GiB")
+            ax.set_xticks([0,1,3,4],["Off","On","Off","On"]);ax.set_xlim(-0.4,4.4);ax.set_ylim(bottom=0)
+            for x,label in [(0.5,"Layer-major"),(3.5,"Block-major")]:
+                ax.text(x,-.18,label,ha="center",va="top",transform=ax.get_xaxis_transform(),fontsize=8)
+            ax.grid(axis="y",alpha=.18)
+        handles,labels=axes[0].get_legend_handles_labels()
+        if handles:fig.legend(handles,labels,loc="upper center",ncol=len(handles),frameon=False)
+        fig.tight_layout(rect=(0,.08,1,.87));fig.savefig(dest/"reservation_cascade.png",bbox_inches="tight");plt.close(fig)
 waits=get("software_pending_waits.csv")
 parts=get("software_slices.csv.gz")
 if not waits.empty and not parts.empty:

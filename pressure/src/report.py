@@ -27,6 +27,19 @@ w=read("waves.csv");r=read("requests.csv.gz");jobs=read("transfers.csv.gz");ci=r
 join=read("join_pairs.csv");fg=read("foreground.csv.gz");lay=read("layers.csv");ora=read("oracles.csv");cache=read("oracle_cache.csv");agents=read("agent_pairs.csv")
 critical=read("critical_output.csv.gz");duplex=read("cupti_overlap.csv");hw_ranges=read("nsys_ranges.csv")
 output_pairs=read("output_interactions.csv");output_intervals=read("output_intervals.csv")
+ready_verdict=""
+if len(output_intervals):
+    ready_ci=output_intervals[output_intervals.metric.eq("ready")].set_index("contrast")
+    if "native_delta" in ready_ci.index and ready_ci.at["native_delta","process_pairs"]>=3:
+        x=ready_ci.loc["native_delta"];interaction=ready_ci.loc["interaction"]
+        same=output_pairs[output_pairs.matched]
+        payloads=same.native_write_bytes.unique()
+        size=f"每个写回窗口实测 {fmt(payloads[0]/2**30)} GiB。" if len(payloads)==1 else ""
+        ready_verdict=(f"默认输出流在 {int(x.process_pairs)} 个独立种子中，开启后台 D2H 后，从主流就绪标记至 "
+            f"64 B token 回传后的 p95 平均增加 {fmt(x.mean_us)} µs，进程间 95% t 区间为 "
+            f"[{fmt(x.low_us)}, {fmt(x.high_us)}] µs。{size}高优先级相对默认流的写回效应差为 "
+            f"{fmt(interaction.mean_us)} µs，区间为 [{fmt(interaction.low_us)}, {fmt(interaction.high_us)}] µs。"
+            "这一窗口在主流已记录生产进度后计时，无法解释生产者完成前的等待或高负载 Agent 的整次响应。")
 write_overlap=pd.DataFrame();ready_stats=pd.DataFrame();write_observation=""
 if len(critical):
     token=critical[critical.field.eq("sampled_token_ids") & critical.writeback_match].copy()
@@ -430,6 +443,7 @@ section("6　D2H 写回、Token ID 与前台干扰",
      +link("output_interactions.csv","四个窗口的完整消息数、写回字节、输出匹配及各段计时")) if len(output_pairs) else "",
     md(output_pairs,{"rep":"种子","exact_slots":"四组输出一致槽位／8","matched":"字节及协议也匹配","native_delta_ready":"默认流写回增量 µs",
         "priority_delta_ready":"高优先级流写回增量 µs","interaction_ready":"主流至拷贝后交互 µs","interaction_stream":"输出流拷贝前后交互 µs"}) if len(output_pairs) else "",
+    ready_verdict,
     ("以上是带 CUDA Event 和 CUPTI 的诊断进程。测得的额外时间含设备排队与流等待，仅凭这一差值无法确定复制引擎的硬件优先级。"
      "进程间区间只在同方向、同字节和全部输出均核对的种子达到三次时给出。"
      +link("output_intervals.csv","配对进程的效应范围和 95% t 区间")) if len(output_intervals) else "",
@@ -481,6 +495,7 @@ section("7　等待恢复的显存、淘汰与级联",
     md(pd.DataFrame(attributed),{"rep":"观测种子","mode":"策略","jobs":"分配与加载均核实的作业","total":"整波 H2D GiB",
         "linked":"核实作业合计 GiB","direct":"异步分配淘汰后再加载 GiB","cross":"其中跨会话 GiB","pct":"跨会话字节占整波 H2D %",
         "readers":"跨会话再加载请求／全部请求","sessions":"涉及会话／全部会话"}) if attributed else "",
+    fig("reservation_cascade","64×16K 独立观测进程。每条线连接同一种子、同一布局关闭和开启 2 GiB 限额的结果。左图为等待恢复的新取页峰值，中图只计已核实的跨会话再加载，右图为整波 H2D。各图纵轴范围不同。") if attributed else "",
     ("跨会话列要求两个可识别的不同 Agent 会话。前一会话的异步恢复分配淘汰该页，后一会话查询同一前缀页，"
      "对应 H2D 作业的提交量与完成量逐字节相符。按实际加载次数累计，同一页再次传输会再次计量。"
      "不同策略下，可关联的作业覆盖率和实际请求进度都会改变。该列给出已辨认的搬运量。"
