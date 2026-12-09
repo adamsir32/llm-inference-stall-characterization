@@ -1,0 +1,11 @@
+{
+  "number": 69923,
+  "phase2_base": "0ebd5cebf5a7cf7d7fb8a3413978325850ee7930",
+  "upstream_base": "5825389b3f6322125438f126974bd2264b9067cb",
+  "upstream_head": "3b43165ad6f28c6a7d8a724be0eed5d4c4d7fc15",
+  "upstream_merged": false,
+  "installed": "62d4bc3c7e33b1b6c906e233e6af2d3506c482ca",
+  "runtime_patch": "raw/runtime-69923.patch",
+  "sha256": "1385ac966980f424ee25cdd203467849e17f1c5f6e9c2c8a17779f5549d98141",
+  "reproduction": "python3 src/run_ablation.py --rep 0"
+}
