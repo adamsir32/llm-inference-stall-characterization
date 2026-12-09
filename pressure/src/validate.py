@@ -231,12 +231,21 @@ if (tables/"recompute_calibration.csv").exists():
     calibration=pd.read_csv(tables/"recompute_calibration.csv")
     assert not calibration.duplicated(["run","tokens","trial"]).any()
     offsets=pd.read_csv(tables/"oracle_decisions.csv.gz")
-    eligible=calibration[calibration.match & calibration.observer.eq(0)]
+    checked=calibration[calibration.cache_observed]
+    if len(checked):
+        proof=(checked.cold_queries.eq(checked.tokens+1) & checked.hot_queries.eq(checked.tokens+1) &
+               checked.cold_hits.eq(0) & checked.hot_hits.eq(checked.tokens))
+        assert checked.cache_verified.eq(proof).all()
+    assert not calibration.loc[~calibration.cache_observed,"cache_verified"].any()
+    eligible=calibration[calibration.match & calibration.cache_verified & calibration.observer.eq(0)]
     estimates=offsets[offsets.cpu_only_pages.gt(0) & offsets.modeled_recompute_ms.notna()]
     for layout,group in estimates.groupby("gpu_layout",dropna=False):
-        lengths=eligible.loc[eligible.gpu_layout.eq(layout),"tokens"]
+        seeds=eligible[eligible.gpu_layout.eq(layout)].groupby("tokens").rep.nunique()
+        lengths=seeds[seeds>=3].index
         assert len(lengths) and group.cpu_only_pages.mul(16).le(lengths.max()).all()
-    checks["gpu_recompute_calibration_processes"]=eligible.run.nunique()
+    checks["gpu_recompute_calibration_processes"]=calibration.loc[calibration.match & calibration.observer.eq(0),"run"].nunique()
+    checks["cache_verified_calibration_trials"]=int(eligible.shape[0])
+    checks["cache_verified_calibration_processes"]=eligible.run.nunique()
     checks["positive_page_cost_estimates"]=len(estimates)
 (root/"tables/audit.json").write_text(json.dumps(checks,indent=2)+"\n")
 print(checks)

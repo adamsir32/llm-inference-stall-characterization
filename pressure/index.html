@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 160 个尝试归档。完整工作流波次共 176 个，覆盖 9,808 个会话、84,371 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 164 个尝试归档。完整工作流波次共 183 个，覆盖 10,224 个会话、86,878 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>大额恢复的 CUDA API 与搬运有部分重叠。</strong> 在 64×16K 的 3 个独立诊断进程中，2 个捕获到可唯一归属、仅有一条 API 和一条 H2D 活动的大额恢复，共 18 次。API 内先于 H2D 的时段，进程内中位数为 73.95–81.296 ms。API 与自身 H2D 重叠的中位数为 20.515–32.405 ms。这组窗口支持进一步验证后端提交和依赖处理，还无法给出可消除时长。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
@@ -1542,6 +1542,30 @@
 </tr>
 <tr>
   <td>工具及答案格式受约束</td>
+  <td>gpumatched</td>
+  <td>64</td>
+  <td>0</td>
+  <td>1</td>
+  <td>64</td>
+  <td>8,024</td>
+  <td>—</td>
+  <td>—</td>
+  <td>0.111</td>
+</tr>
+<tr>
+  <td>工具及答案格式受约束</td>
+  <td>gpumatched</td>
+  <td>128</td>
+  <td>0</td>
+  <td>1</td>
+  <td>128</td>
+  <td>8,019</td>
+  <td>—</td>
+  <td>—</td>
+  <td>0.118</td>
+</tr>
+<tr>
+  <td>工具及答案格式受约束</td>
   <td>native</td>
   <td>64</td>
   <td>0</td>
@@ -1629,6 +1653,18 @@
   <td>gpu</td>
   <td>64</td>
   <td>1</td>
+  <td>1</td>
+  <td>64</td>
+  <td>8,029.5</td>
+  <td>—</td>
+  <td>—</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>自由文本</td>
+  <td>gpumatched</td>
+  <td>64</td>
+  <td>0</td>
   <td>1</td>
   <td>64</td>
   <td>8,029.5</td>
@@ -1775,6 +1811,28 @@
 </tr>
 <tr>
   <td>工具及答案格式受约束</td>
+  <td>gpumatched</td>
+  <td>64</td>
+  <td>0</td>
+  <td>64</td>
+  <td>11</td>
+  <td>11</td>
+  <td>11</td>
+  <td>64</td>
+</tr>
+<tr>
+  <td>工具及答案格式受约束</td>
+  <td>gpumatched</td>
+  <td>128</td>
+  <td>0</td>
+  <td>128</td>
+  <td>27</td>
+  <td>27</td>
+  <td>27</td>
+  <td>128</td>
+</tr>
+<tr>
+  <td>工具及答案格式受约束</td>
   <td>native</td>
   <td>64</td>
   <td>0</td>
@@ -1859,6 +1917,17 @@
   <td>0</td>
   <td>2</td>
   <td>14</td>
+  <td>64</td>
+</tr>
+<tr>
+  <td>自由文本</td>
+  <td>gpumatched</td>
+  <td>64</td>
+  <td>0</td>
+  <td>64</td>
+  <td>0</td>
+  <td>2</td>
+  <td>16</td>
   <td>64</td>
 </tr>
 <tr>
@@ -2027,6 +2096,20 @@
   <td>FLASH_ATTN</td>
   <td>automatic</td>
   <td>16</td>
+</tr>
+<tr>
+  <td>gpumatched</td>
+  <td>LBHNC</td>
+  <td>FLASH_ATTN</td>
+  <td>automatic</td>
+  <td>2</td>
+</tr>
+<tr>
+  <td>mpdirect</td>
+  <td>LBHNC</td>
+  <td>FLASH_ATTN</td>
+  <td>mp</td>
+  <td>1</td>
 </tr>
 <tr>
   <td>native</td>
@@ -2233,6 +2316,19 @@
 </thead>
 <tbody>
 <tr>
+  <td>auto</td>
+  <td>service48</td>
+  <td>32</td>
+  <td>32,768</td>
+  <td>1</td>
+  <td>8</td>
+  <td>32</td>
+  <td>-28.898</td>
+  <td>-3.736</td>
+  <td>-5,928.216</td>
+  <td>0</td>
+</tr>
+<tr>
   <td>blockmajor</td>
   <td>readnative</td>
   <td>64</td>
@@ -2244,6 +2340,71 @@
   <td>3.41</td>
   <td>-1,761.467</td>
   <td>0.003</td>
+</tr>
+<tr>
+  <td>canonical</td>
+  <td>mpdirect</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>20</td>
+  <td>32</td>
+  <td>-2.758</td>
+  <td>0.008</td>
+  <td>1,427.527</td>
+  <td>-0</td>
+</tr>
+<tr>
+  <td>gpumatched</td>
+  <td>native</td>
+  <td>64</td>
+  <td>-4</td>
+  <td>1</td>
+  <td>64</td>
+  <td>64</td>
+  <td>-229.74</td>
+  <td>—</td>
+  <td>6.302</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>gpumatched</td>
+  <td>native</td>
+  <td>128</td>
+  <td>-4</td>
+  <td>1</td>
+  <td>127</td>
+  <td>128</td>
+  <td>-460.686</td>
+  <td>—</td>
+  <td>1,021.197</td>
+  <td>-0.001</td>
+</tr>
+<tr>
+  <td>gpumatched</td>
+  <td>service48</td>
+  <td>32</td>
+  <td>32,768</td>
+  <td>1</td>
+  <td>6</td>
+  <td>32</td>
+  <td>-520.588</td>
+  <td>-5.844</td>
+  <td>7,865.951</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>hot2</td>
+  <td>service48</td>
+  <td>32</td>
+  <td>32,768</td>
+  <td>1</td>
+  <td>6</td>
+  <td>32</td>
+  <td>-108.59</td>
+  <td>-2.168</td>
+  <td>594.254</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>hot3</td>
@@ -3960,6 +4121,71 @@
   <td>0</td>
 </tr>
 <tr>
+  <td>gpumatched</td>
+  <td>48</td>
+  <td>0</td>
+  <td>32</td>
+  <td>32,768</td>
+  <td>1</td>
+  <td>4</td>
+  <td>32</td>
+  <td>—</td>
+  <td>9,319.809</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>gpumatched</td>
+  <td>48</td>
+  <td>0</td>
+  <td>64</td>
+  <td>-4</td>
+  <td>1</td>
+  <td>64</td>
+  <td>64</td>
+  <td>—</td>
+  <td>6.302</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>gpumatched</td>
+  <td>48</td>
+  <td>0</td>
+  <td>64</td>
+  <td>-1</td>
+  <td>1</td>
+  <td>53</td>
+  <td>64</td>
+  <td>—</td>
+  <td>655.731</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>gpumatched</td>
+  <td>48</td>
+  <td>0</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>17</td>
+  <td>64</td>
+  <td>—</td>
+  <td>2,002.613</td>
+  <td>-0</td>
+</tr>
+<tr>
+  <td>gpumatched</td>
+  <td>48</td>
+  <td>0</td>
+  <td>128</td>
+  <td>-4</td>
+  <td>1</td>
+  <td>127</td>
+  <td>128</td>
+  <td>—</td>
+  <td>1,021.197</td>
+  <td>-0.001</td>
+</tr>
+<tr>
   <td>hot2</td>
   <td>48</td>
   <td>24</td>
@@ -4038,6 +4264,19 @@
   <td>0</td>
 </tr>
 <tr>
+  <td>mpdirect</td>
+  <td>12</td>
+  <td>4</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>17</td>
+  <td>32</td>
+  <td>1.582</td>
+  <td>365.657</td>
+  <td>0.004</td>
+</tr>
+<tr>
   <td>native</td>
   <td>48</td>
   <td>4</td>
@@ -4075,6 +4314,19 @@
   <td>0.312</td>
   <td>1,359.04</td>
   <td>-0.077</td>
+</tr>
+<tr>
+  <td>service48</td>
+  <td>48</td>
+  <td>24</td>
+  <td>32</td>
+  <td>32,768</td>
+  <td>1</td>
+  <td>3</td>
+  <td>32</td>
+  <td>-11.896</td>
+  <td>-3,074.991</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>ttl</td>
@@ -4597,6 +4849,27 @@
   <td>3</td>
   <td>-14.498</td>
   <td>-11.061</td>
+</tr>
+<tr>
+  <td>mpdirect</td>
+  <td>1</td>
+  <td>1</td>
+  <td>4.654</td>
+  <td>0.832</td>
+</tr>
+<tr>
+  <td>mpdirect</td>
+  <td>8</td>
+  <td>1</td>
+  <td>17.793</td>
+  <td>-14.128</td>
+</tr>
+<tr>
+  <td>mpdirect</td>
+  <td>12</td>
+  <td>1</td>
+  <td>-14.947</td>
+  <td>10.606</td>
 </tr>
 <tr>
   <td>pr65519</td>
@@ -5391,7 +5664,7 @@
 </tr>
 </tbody>
 </table>
-<p>每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。校准要求启动日志中的 GPU 布局相同、正常测量且生成的 token 完全一致。每个进程先取三次试验的中位数，再按进程取中位数。只有满足这些条件且长度在校准范围内，才给出两种路径中较短的耗时。单请求模型放宽前缀连续性，忽略改变决策后对计算排队的影响。逐请求剩余差值以毫秒计，并发请求的差值不能直接求和为整波收益。按理想替换模型回放这批轨迹时，有 718 次请求存在仅在 CPU 命中的页，其中 0 次具有同布局、长度在量程内的重算估计。<a href="tables/oracle_decisions.csv.gz">逐请求缓存与重算参考</a> · <a href="tables/recompute_calibration.csv">按 GPU 布局区分的重算校准</a></p>
+<p>每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。每次只运行一个请求。冷、热两次分别核对 GPU 查询 token 增量，冷请求命中为零、热请求命中全部完整页，且两次输出 token 相同。按布局、长度和独立种子汇总正常进程，先取进程内中位数。每个曲线节点至少包含三个独立种子。早期只有复位与输出记录的样本单列保存。模型放宽前缀连续性，将孤立请求的冷暖 TTFT 差用作增量重算成本的近似；原请求已有前缀长度、批次和计算排队都可能改变该成本。并发请求的毫秒数不能直接相加为整波收益。按理想替换模型回放这批轨迹时，有 718 次请求存在仅在 CPU 命中的页，其中 0 次具有同布局、长度在量程内的重算估计。<a href="tables/oracle_decisions.csv.gz">逐请求缓存与重算参考</a> · <a href="tables/recompute_calibration.csv">逐试验查询、命中与输出核验</a> · <a href="tables/recompute_curve_points.csv">各布局和长度的种子数及计时范围</a></p>
 <h2>11　哪些瓶颈已有证据</h2>
 <p>下表使用 24 GiB CPU 池。GPU 池通常显式设为 48 GiB，自动分配一行列出框架选定的实际容量。正常服务进程与引擎插桩进程各自独立启动。长上下文由真实 HotpotQA 文档扩充，材料量受实验控制。</p>
 <table>
@@ -5535,10 +5808,17 @@
 </tr>
 <tr>
   <td>原生机制和补丁消融</td>
-  <td>11</td>
+  <td>19</td>
   <td>113</td>
   <td>3</td>
   <td>3</td>
+</tr>
+<tr>
+  <td>跨会话淘汰的布局与占位预算对照</td>
+  <td>0</td>
+  <td>24</td>
+  <td>0</td>
+  <td>0</td>
 </tr>
 </tbody>
 </table>
@@ -5590,6 +5870,15 @@
   <td>mini-50</td>
   <td>1</td>
   <td>是</td>
+</tr>
+<tr>
+  <td>service48</td>
+  <td>0</td>
+  <td>0</td>
+  <td>wave-64-16384-0-0</td>
+  <td>mini-17</td>
+  <td>1</td>
+  <td>否</td>
 </tr>
 </tbody>
 </table>

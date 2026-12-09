@@ -1,6 +1,7 @@
 """Offline upper bound on unit-block hit count, with compulsory misses and cold-wave resets. Single KV group."""
 import collections
 import gzip
+import hashlib
 import heapq
 import json
 from pathlib import Path
@@ -44,18 +45,40 @@ def recompute_curves(layouts):
             cfg=get(folder/"config.json")
             layout=layouts.get(folder.name)
             assert cfg["cpu"]==0 and cfg["mode"] in ("gpu","gpumatched")
+            source=path.parent/"calibration-source.py"
+            module_sha=hashlib.sha256(source.read_bytes()).hexdigest() if source.exists() else None
             for row in jsonl(path):
                 cold,hot=row["cold"],row["hot"]
                 exact=len(cold["tokens"])==len(hot["tokens"])==1 and cold["tokens"]==hot["tokens"] and cold["sha"]==hot["sha"]
                 delta=((cold["pub"][0][1]-cold["arr"])-(hot["pub"][0][1]-hot["arr"]))/1e6
+                evidence={}
+                stats=row.get("prefix_stats")
+                if stats is not None:
+                    if not module_sha or row["calibration_module_sha256"]!=module_sha:raise ValueError("calibration source digest")
+                    for arm,a,b in (("cold","before","between"),("hot","between","after")):
+                        for field in ("hits","queries"):
+                            start,end=stats[a][field],stats[b][field]
+                            evidence[arm+"_"+field]=end-start if start is not None and end is not None else None
+                length=row["length"]
+                cache_verified=(evidence.get("cold_queries")==evidence.get("hot_queries")==length+1 and
+                                evidence.get("cold_hits")==0 and evidence.get("hot_hits")==length)
                 trials.append(dict(run=folder.name,rep=row["rep"],mode=cfg["mode"],gpu_layout=layout,
-                                   observer=cfg["observe"],tokens=row["length"],trial=row["trial"],match=exact,cold_minus_hot_ms=delta))
-                if exact and layout and not cfg["observe"]:bins[layout,row["length"],folder.name].append(delta)
+                                   observer=cfg["observe"],tokens=length,trial=row["trial"],match=exact,
+                                   cache_observed=stats is not None,cache_verified=cache_verified,cold_minus_hot_ms=delta,**evidence))
+                if exact and cache_verified and layout and not cfg["observe"]:bins[layout,length,row["rep"],folder.name].append(delta)
     save("recompute_calibration.csv",trials)
     by_length=collections.defaultdict(list)
-    for (layout,length,_),values in bins.items():by_length[layout,length].append(statistics.median(values))
+    by_seed=collections.defaultdict(list)
+    for (layout,length,seed,_),values in bins.items():by_seed[layout,length,seed].append(statistics.median(values))
+    for (layout,length,_),values in by_seed.items():by_length[layout,length].append(statistics.median(values))
     curves=collections.defaultdict(lambda:{0:0.})
-    for (layout,length),values in by_length.items():curves[layout][length]=max(0.,statistics.median(values))
+    points=[]
+    for (layout,length),values in sorted(by_length.items()):
+        midpoint=statistics.median(values)
+        points.append(dict(gpu_layout=layout,tokens=length,independent_seeds=len(values),median_ms=midpoint,
+                           seed_min_ms=min(values),seed_max_ms=max(values),used=len(values)>=3))
+        if len(values)>=3:curves[layout][length]=max(0.,midpoint)
+    save("recompute_curve_points.csv",points)
     return curves
 
 def estimate(curve,length):

@@ -78,6 +78,19 @@
     "result_sha256": "13cb82c85986648e600d58e9bd616c08608c68e10e7acd14e58ebbbbfa91c0c6"
   },
   {
+    "attempt": "1796796251279132853",
+    "mode": "service48",
+    "rep": 0,
+    "observer": 0,
+    "wave": "wave-64-16384-0-0",
+    "slot": "mini-17",
+    "exit_code": 1,
+    "http_status": 500,
+    "upstream_disconnect_errors": 1,
+    "proxy_sha256": "cd2b3773242fede11223b6b2635ca88ae27e0a0c7e9439270229d56900790ca3",
+    "result_sha256": "890fd76ae33e4ab94fe0876dff537fc542e599ddbed66b9018b72131578932a4"
+  },
+  {
     "attempt": "1796791241794026791",
     "mode": "ttlhigh",
     "rep": 3,

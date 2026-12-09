@@ -70,6 +70,21 @@ def disconnected_replays():
             missing.append(tuple(wave))
         yield run,(cfg["rep"],cfg["mode"],cfg["gpu"],cfg["cpu"],missing,cfg["observe"],str(trial.relative_to(raw)))
 
+def reference_history_replays():
+    """Restore the original wave order and relay configuration needed for same-seed policy comparisons."""
+    from relay_failures import confirmed_disconnects
+    seen=set()
+    for marker in sorted((root/"raw").glob("v2-*/*/failure.json")):
+        trial=marker.parent
+        series=trial.parent
+        if series in seen or any(series.glob("*/done.json")):continue
+        cfg=json.loads((trial/"config.json").read_text())
+        if cfg["mode"] not in ("service48","gpumatched") or cfg.get("process_options",{}).get("replay_from"):continue
+        waves=[tuple(wave) for wave in cfg["waves"]]
+        if waves!=[(32,32768,0,0),(64,16384,0,0),(64,-1,0,0)] or not confirmed_disconnects(trial):continue
+        seen.add(series)
+        yield run,(cfg["rep"],cfg["mode"],cfg["gpu"],cfg["cpu"],waves,cfg["observe"])
+
 def cases(group):
     modern=c.modern
     profile=root/"private/bin/arb"
@@ -181,6 +196,8 @@ if __name__=="__main__":
     if group=="hardware" and not (root/"raw/model-hashes.json").exists():
         sp.run([sys.executable,str(src/"model_hashes.py")],env=c.env,check=True)
     planned=cases(group)
+    if group=="cascade":
+        planned=chain(reference_history_replays(),planned)
     if group in ("ablations","cascade"):
         planned=chain(disconnected_replays(),planned,disconnected_replays())
     for fn,args in planned:

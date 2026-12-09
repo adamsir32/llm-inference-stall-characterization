@@ -17,7 +17,7 @@ def clean_text(s):
     return re.sub(r"/home/[^ /,\\\"']+","$HOME",s.replace(str(root),"."))
 def take(path):
     name=path.name
-    direct={"before.json","after.json","data.csv","layers.jsonl","foreground.jsonl","joins.jsonl","done.json","failure.json","command.json","requests.jsonl","exit.json","config.json","events.jsonl","result.json","activities.csv","anchors.csv","tools.json","timeline.csv.gz"}
+    direct={"before.json","after.json","data.csv","layers.jsonl","foreground.jsonl","joins.jsonl","done.json","failure.json","command.json","requests.jsonl","exit.json","config.json","events.jsonl","result.json","activities.csv","anchors.csv","tools.json","timeline.csv.gz","calibration-source.py"}
     return name in direct or name in ("runtime.json","build.json","profile-build.json","backend.jsonl","recompute.jsonl","counterfact.jsonl","counter-prime.json","readiness.jsonl","split-ready.jsonl") or (name.startswith(("engine-","io-","source-","tools-","imports-","layout-")) and name.endswith((".jsonl",".json")))
 def encode(path,data):
     name=path.name

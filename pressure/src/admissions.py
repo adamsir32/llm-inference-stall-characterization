@@ -1,21 +1,51 @@
 """Controlled request joins with different lengths, arrival phase, active batch and software path."""
 import concurrent.futures as cf
+import hashlib
 import json
+from pathlib import Path
 import random
 import threading
 import time
 from controlled import request,reset_cache,counters,clock
 
+loaded_source=Path(__file__).read_bytes()
+
+def local_prefix_stats(url):
+    from services import metrics
+    scraped=metrics(url)
+    out={}
+    for name in ("queries","hits"):
+        metric=f"vllm:prefix_cache_{name}_total"
+        values=[v for key,v in scraped.items() if key.split("{")[0]==metric]
+        out[name]=int(sum(values)) if values else None
+    return out
+
+def after_prefix_query(url,before,prompt_tokens):
+    deadline=time.monotonic()+3
+    while True:
+        current=local_prefix_stats(url)
+        if before["queries"] is None or current["queries"] is None or current["queries"]>=before["queries"]+prompt_tokens:
+            return current
+        if time.monotonic()>=deadline:return current
+        time.sleep(.04)
+
 def calibrate(url,out,rep,monitor=None):
+    module_sha=hashlib.sha256(loaded_source).hexdigest()
+    (out/"calibration-source.py").write_bytes(loaded_source)
     for length in (16,128,512,1024,4096,8192,16384,32768):
         for trial in range(3):
             if monitor:monitor()
             prompt=[8922+trial]+([173,219,301,477]*(length//4))
             reset_cache(url,False)
+            before=local_prefix_stats(url)
             cold=request(url,prompt,1,f"RC-{length}-{trial}-cold")
+            between=after_prefix_query(url,before,len(prompt))
             warm=request(url,prompt,1,f"RC-{length}-{trial}-hot")
+            after=after_prefix_query(url,between,len(prompt))
             with (out/"recompute.jsonl").open("a") as f:
-                f.write(json.dumps(dict(rep=rep,length=length,trial=trial,cold=cold,hot=warm))+"\n")
+                f.write(json.dumps(dict(rep=rep,length=length,trial=trial,cold=cold,hot=warm,
+                    calibration_module_sha256=module_sha,
+                    prefix_stats=dict(before=before,between=between,after=after)))+"\n")
 
 def prime_load_counter(url,out):
     prompt=[7621]+[174,217,319,499]*32
