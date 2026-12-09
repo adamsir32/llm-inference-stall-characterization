@@ -102,8 +102,31 @@ frontier=read("policy_frontier.csv")
 protocols=read("protocol_pairs.csv")
 layouts=read("layout_runtime.csv")
 modules=read("runtime_modules.csv");slices=read("software_slices.csv.gz")
+pending=read("software_pending_waits.csv")
+pending_note=""
+if len(pending):
+    pending["host_wait_pct"]=100*pending.short_host_wait_ms/pending.tool_to_short_token_ms
+    witnessed=pending[pending.verified & pending.other_live_loads.eq(0) & pending.all_long_submitted_first.eq(True)]
+    pending_counts=(f"全部 {len(pending)} 次受控双作业观测中，{int(pending.verified.sum())} 次通过完整作业与字节核验，"
+                    f"{len(witnessed)} 次只有这两个作业可见且长作业的最后提交早于短作业首次提交。")
+    focus=witnessed[witnessed["mode"].isin(["pr70741default","pr70741mid"]) & witnessed.B.isin([8,16]) & witnessed.rep.eq(3)]
+    for b,arms in focus.groupby("B"):
+        settings=arms.set_index("mode")
+        if len(arms)!=2 or set(settings.index)!={"pr70741default","pr70741mid"}:continue
+        default,mid=settings.loc["pr70741default"],settings.loc["pr70741mid"]
+        pending_note+=(f"{int(b)} 路前台下，短作业在 worker 返回成功后到首次调用搬运后端之间等待 "
+                       f"{fmt(default.short_host_wait_ms)} ms（默认）和 {fmt(mid.short_host_wait_ms)} ms（中等限额）。"
+                       f"这两个等待窗内，worker 分别又完整提交了长作业的 {int(default.long_slices_in_wait)} 和 {int(mid.long_slices_in_wait)} 段。")
 preset=read("preset_intervals.csv")
 preset_detail=read("preset_pairs.csv")
+preset_diagnostics=pd.DataFrame()
+if len(preset_detail) and len(pending):
+    obs=preset_detail[preset_detail.observer.eq(1) & preset_detail["mode"].eq("pr70741mid")
+                      & preset_detail.reference.eq("pr70741default")]
+    waits=pending.loc[pending.verified,["run","B","short_host_wait_ms"]]
+    preset_diagnostics=obs.merge(waits,on=["run","B"],validate="one_to_one").merge(
+        waits.rename(columns={"run":"ref_run","short_host_wait_ms":"default_wait"}),on=["ref_run","B"],validate="one_to_one")
+    preset_diagnostics["extra_store_mib"]=(preset_diagnostics.store_bytes-preset_diagnostics.ref_store_bytes)/2**20
 preset_note=""
 if len(preset_detail):
     mid=preset_detail[preset_detail.fixed_length_audited & preset_detail.observer.eq(0) &
@@ -352,6 +375,12 @@ section("4　装机版本、强基线及补丁",
     link("runtime_modules.csv","运行进程实际加载的源码 SHA-256 及运行时参数") if len(modules) else "",
     md(slices.groupby("mode",as_index=False).agg(jobs=("job","size"),largest=("entries","max"),prior=("prior_inflight_entries","max")) if len(slices) else slices,{"mode":"策略","jobs":"已归属的提交片段数","largest":"单次最多软件条目","prior":"提交前已登记在途软件条目峰值"}) if len(slices) else "")
 section("5　长短恢复仲裁、提交与有效带宽",
+    ("**短恢复在软件提交之前就可能排在长恢复之后。** 首次观测使用种子 3。"+pending_note+"这些绝对时间用于定位等待发生的阶段。常规性能分布见第 4 节。") if pending_note else "",
+    md(pending[pending.verified & pending.B.isin([8,16])].sort_values(["B","mode","rep"]),
+       {"mode":"补丁与限额","rep":"观测种子","B":"前台请求","short_host_wait_ms":"短作业提交前等待 ms","long_slices":"长作业总段数","long_slices_in_wait":"窗内完整长提交","long_slices_with_one_follower":"其中队首后尚有一个作业","long_backend_union_in_wait_ms":"窗内完整长提交的后端调用并集 ms","tool_to_short_token_ms":"工具返回至短作业首 token ms","host_wait_pct":"提交前等待占比 %"}) if len(pending) else "",
+    (pending_counts+"按请求追踪长、短异步作业的全部软件片段，核对连续偏移、每次后端调用的条目数和字节数、成功完成回执及整组 H2D 计数。两个移植版均从软件队首取片段，长作业的剩余条目提交完毕才移出队首。每次观测同时记录队首后还有几个作业。该时间窗结束时短作业才进入自己的首个搬运后端调用。窗内还包含其他 worker 工作、轮询及在途预算等待，实际可回收的时间需要仲裁干预验证。Copy Engine 内部的排队顺序仍未知。"+link("software_pending_waits.csv","逐长短对的原始时钟与核验结果")+" · [#70741 装机移植代码](raw/runtime-70741.patch) · [#65519 装机移植代码](raw/runtime-65519.patch)") if len(pending) else "",
+    md(preset_diagnostics.sort_values(["B","rep"]),{"rep":"#70741 观测种子","B":"前台请求","default_wait":"默认提交前等待 ms","short_host_wait_ms":"中等限额提交前等待 ms","extra_store_mib":"中等减默认写回 MiB","differing_slots":"输出有差异的请求","fixed_length_audited":"等长、等搬运与协议核验","audited":"另要求全输出相同"}) if len(preset_diagnostics) else "",
+    ("8 路的首次观测中整波写回量存在差异，16 路的首次观测中存在输出差异。跨设置的耗时差还会受到批次和写回的影响。首次定位后，为这两个设置预定了种子 0 和 1 的独立复核，按相反的设置顺序运行。上表只列已取得双方完整提交轨迹的种子。"+link("preset_pairs.csv","逐种子的搬运字节、输出与服务设置")) if len(preset_diagnostics) else "",
     "传输片段、批量 API 的条目数与已提交组数分别改变。长短请求使用非阻塞 CUDA 流，共用事件时钟；实际发起时刻决定是否落在长传输期间。每种短请求有单独运行的延迟参照。设备 Event 包围的流区间包含前置依赖和空隙，真实 memcpy 活动与 NVTX 窗口另存。吞吐以十进制 GB/s 报告。",
     f"已校验仲裁计时 {len(arb):,} 次。下表取固定 1 GiB 长任务、2 MiB 短任务和 64 KiB 条目。较高带宽、更少生产线程时间及较低短请求 p95 构成三目标 Pareto 前沿。",
     md(pareto[pareto.front==True].sort_values("short_p95_us") if len(pareto) else pareto,{"mode":"接口 0/1/2","group":"条目／组","depth":"在途组上限","n":"实际重叠到达","bw":"长任务 GB/s","cpu_us":"生产线程 µs","short_p95_us":"短任务 p95 µs"}),

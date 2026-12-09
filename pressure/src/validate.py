@@ -370,6 +370,31 @@ if (tables/"protocol_pairs.csv").exists():
         normal=source_slo[source_slo.observer.eq(0)]
         checks["source_slo_normal_session_pairs"]=len(normal)
         checks["source_slo_normal_matched_successes"]=int((normal.exact & normal.gpu_success & normal.native_success).sum())
+if (tables/"software_pending_waits.csv").exists():
+    pending=pd.read_csv(tables/"software_pending_waits.csv")
+    stages=pd.read_csv(tables/"controlled_stages.csv.gz")
+    slices=pd.read_csv(tables/"software_slices.csv.gz")
+    modules=pd.read_csv(tables/"runtime_modules.csv")
+    assert not pending.duplicated(["run","tag"]).any()
+    accepted=pending[pending.verified]
+    assert accepted.observer.eq(1).all() and accepted.loaded_limits.all()
+    assert accepted.measured_bytes.eq(accepted.expected_bytes).all()
+    for row in accepted.itertuples():
+        module=modules[modules.run.eq(row.run) & modules.name.eq("vllm.v1.kv_offload.cpu.gpu_worker")]
+        assert module.sha256.eq(row.worker_sha).any()
+        pair=stages[stages.run.eq(row.run) & stages.job.isin([row.long_job,row.short_job])].set_index("job")
+        assert len(pair)==2 and not pair.sync.any() and pair.poll_ok.all()
+        assert pair.loc[row.short_job,"rid"]==row.short_rid
+        assert pair.loc[row.short_job,"start"]==row.first_short_submit
+        assert pair.loc[row.long_job,"end"]==row.last_long_submit_end
+        assert pair.bytes.sum()==row.expected_bytes and pair.bytes.eq(pair.poll_bytes).all()
+        assert abs(row.short_host_wait_ms-max(0,row.first_short_submit-row.short_handoff_end)/1e6)<1e-6
+        assert 0<=row.long_backend_union_in_wait_ms<=row.short_host_wait_ms
+        assert row.long_slices_with_one_follower<=row.long_slices_in_wait<=row.long_slices
+        long=slices[slices.run.eq(row.run) & slices.job.eq(row.long_job)].sort_values("offset")
+        assert len(long)==row.long_slices and long.entries.sum()==row.long_entries
+        assert long.offset.eq(long.entries.cumsum()-long.entries).all()
+    checks["verified_two_job_software_queue_traces"]=len(accepted)
 if (tables/"preset_pairs.csv").exists():
     presets=pd.read_csv(tables/"preset_pairs.csv")
     accepted=presets[presets.fixed_length_audited]

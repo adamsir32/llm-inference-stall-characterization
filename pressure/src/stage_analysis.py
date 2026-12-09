@@ -2,6 +2,7 @@
 from collections import defaultdict,Counter
 import csv
 from trace_analysis import raw,jsonl,get,save,rid,clip,measure,delta,wave_inventory
+from pending_wait import short_waits
 
 def physical_sequence(arm,group,hits):
     slots={request["id"]:(role,i) for role in ("peers","donors") for i,request in enumerate(arm[role])}
@@ -34,6 +35,7 @@ def physical_sequence(arm,group,hits):
 
 def run():
     stages=[];gpu=[];meta=[];shortcuts=[];origins=[];slices=[];batches=[];separations=[];routes=[];forward_pairs=[]
+    pending=[]
     selected,_=wave_inventory(raw)
     full_load={}
     for folder in raw.glob("v2-*"):
@@ -124,6 +126,10 @@ def run():
                 for r in e["rids"]:exe[rid(r)].append(e)
             if "job" in e:jobs[e["job"]].append(e)
         for n,v in meta_c.items():meta.append(dict(run=folder.name,mode=cfg["mode"],size=n,calls=v))
+        if cfg["observe"] and cfg["mode"].startswith(("pr65519","pr70741")):
+            from preset_pairs import limits,process_info
+            info=process_info(folder,cfg)
+            pending.extend(short_waits(arms,jobs,run_key,info["worker"],info["limit"]==limits[cfg["mode"]]))
         captures=[]
         for path in folder.glob("cupti-[0-9]*/activities.csv"):
             with (path.parent/"anchors.csv").open() as f:anchors=list(csv.DictReader(f))
@@ -210,5 +216,6 @@ def run():
     save("join_model_batches.csv",batches);save("split_ready_steps.csv",separations)
     save("controlled_routes.csv",routes)
     save("physical_forward_pairs.csv",forward_pairs)
+    save("software_pending_waits.csv",pending)
     print("observed admission chains / CUPTI jobs",len(stages),len(gpu))
 if __name__=="__main__":run()

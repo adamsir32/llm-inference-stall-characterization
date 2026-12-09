@@ -31,5 +31,16 @@
     "selected": "Triton from N=128",
     "default": "DMA only",
     "comparison": "Triton/DMA time at N=16/32/64/128/256: 1.41 1.07 0.99 0.92 0.94"
+  },
+  {
+    "attempt": "1796812747300709186",
+    "mode": "pr66511",
+    "rep": 3,
+    "observer": 1,
+    "entry_bytes": 65536,
+    "startup_ms": 27.1,
+    "selected": "Triton from N=128",
+    "default": "DMA only",
+    "comparison": "Triton/DMA time at N=16/32/64/128/256: 1.22 1.04 0.99 0.92 0.94"
   }
 ]

@@ -91,6 +91,11 @@ def cases(group):
     stress=[(32,16384,0,100),(64,8192,12,0)]
     join=(8,-3,0,0)
     if group=="cascade":
+        # Rep 3 located a delay before the short job's first backend call. Replicate
+        # this observed path on two existing normal-run seeds with reversed pair order.
+        for seed,modes in ((0,("pr70741default","pr70741mid")),(1,("pr70741mid","pr70741default"))):
+            for mode in modes:
+                yield run,(seed,mode,24,12,[join],1)
         for rep in range(3):
             output_modes=["native","readynative","readypriority"]
             random.Random(347+rep).shuffle(output_modes)
