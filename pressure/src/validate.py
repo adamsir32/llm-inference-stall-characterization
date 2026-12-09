@@ -127,6 +127,44 @@ if (tables/"critical_output.csv.gz").exists():
     assert marks[["main_to_after_us","before_to_after_us","main_to_before_us"]].ge(0).all().all()
     assert (marks.main_to_before_us+marks.before_to_after_us-marks.main_to_after_us).abs().le(2).all()
     checks["critical_token_copies_with_readiness_events"]=len(marks)
+if (tables/"output_interactions.csv").is_file():
+    pairs=pd.read_csv(tables/"output_interactions.csv")
+    assert pairs.rep.is_unique
+    for row in pairs.itertuples():
+        arms=("native_none","native_write","priority_none","priority_write")
+        slots=[]
+        for arm in arms:
+            trial=getattr(row,arm+"_run");tag=getattr(row,arm+"_tag")
+            cell=marks[marks.run.eq(trial)&marks.tag.eq(tag)&marks.bytes.eq(64)]
+            assert len(cell)==getattr(row,arm+"_count")
+            if row.matched:
+                assert cell.writeback_match.all() and cell.writeback_expected_bytes.eq(getattr(row,arm+"_bytes")).all()
+            for metric,column in (("ready","main_to_after_us"),("main","main_to_before_us"),
+                                  ("stream","before_to_after_us"),("device","device_us")):
+                val=getattr(row,arm+"_"+metric)
+                assert abs(cell[column].quantile(.95)-val)<1e-6 if len(cell) else pd.isna(val)
+            records=[json.loads(line) for path in (root/"raw/unpacked"/trial).glob("wave-*/foreground.jsonl")
+                     for line in path.read_text().splitlines()]
+            found=[q for w in records if w["tag"]==tag for q in w["requests"]]
+            assert len(found)==8
+            slots.append([(q["sha"],tuple(q["tokens"])) for q in found])
+        assert sum(len(set(s))==1 for s in zip(*slots))==row.exact_slots
+        if row.matched:
+            assert row.protocol and row.exact_slots==8 and row.native_write_bytes==row.priority_write_bytes>0
+            assert row.native_none_bytes==row.priority_none_bytes==0
+        for metric in ("ready","main","stream","device"):
+            a,b,c,d=(getattr(row,arm+"_"+metric) for arm in arms)
+            diff=(d-c)-(b-a)
+            actual=getattr(row,"interaction_"+metric)
+            assert abs(diff-actual)<1e-6 if pd.notna(diff) else pd.isna(actual)
+    checks["verified_priority_and_writeback_output_quartets"]=int(pairs.matched.sum())
+    if (tables/"output_intervals.csv").is_file():
+        good=pairs[pairs.matched]
+        intervals=pd.read_csv(tables/"output_intervals.csv",dtype={"seeds":str})
+        for line in intervals.itertuples():
+            vals=good[line.contrast+"_"+line.metric]
+            assert vals.size==line.process_pairs and abs(vals.mean()-line.mean_us)<1e-6
+            assert pd.notna(line.low_us)==pd.notna(line.high_us)==(vals.size>=3)
 if (tables/"host_cupti.csv.gz").exists():
     host=pd.read_csv(tables/"host_cupti.csv.gz")
     assert host.three_way_ms.ge(0).all()

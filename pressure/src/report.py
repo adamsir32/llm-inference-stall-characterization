@@ -26,6 +26,7 @@ def ns(v):return fmt(v)
 w=read("waves.csv");r=read("requests.csv.gz");jobs=read("transfers.csv.gz");ci=read("process_intervals.csv");arb=read("arb.csv.gz");pareto=read("pareto.csv")
 join=read("join_pairs.csv");fg=read("foreground.csv.gz");lay=read("layers.csv");ora=read("oracles.csv");cache=read("oracle_cache.csv");agents=read("agent_pairs.csv")
 critical=read("critical_output.csv.gz");duplex=read("cupti_overlap.csv");hw_ranges=read("nsys_ranges.csv")
+output_pairs=read("output_interactions.csv");output_intervals=read("output_intervals.csv")
 write_overlap=pd.DataFrame();ready_stats=pd.DataFrame();write_observation=""
 if len(critical):
     token=critical[critical.field.eq("sampled_token_ids") & critical.writeback_match].copy()
@@ -422,6 +423,16 @@ section("6　D2H 写回、Token ID 与前台干扰",
     md(write_overlap,{"mode":"策略","host_tools":"运行 CPU 工具","direction":"后台方向","processes":"进程","count":"匹配 token 回传","exposed":"与写回重叠次数","low":"进程内 p95 最小 µs","high":"p95 最大 µs","kernel_low":"同时有 kernel 最小 %","kernel_high":"最大 %"}),
     write_observation+"仅凭同时有 kernel 执行，无法确定该 kernel 是否为此条消息的生产者，也无法把这段时间归因于复制引擎阻塞。",
     "补充诊断进程在 AsyncOutput 入口的主流、输出流原生等待后的 token 拷贝前后各记录一个 CUDA Event，在原生输出完成后回读。输出流两事件间隔涵盖复制执行、设备调度以及主机发出后继操作的空隙。表内每列独立计算 p95。" if len(ready_stats) else "",
+    ("8 路 Decode 的完整 sampled-token 消息为 64 B。按同一种子在默认输出流和优先级设为 −1 的输出流上分别开启后台 D2H，"
+     "每次都减去同一服务关闭写回时的 p95。四个窗口使用相同输入程序，按槽核对 64 个输出 token 和输出摘要。"
+     "还要求两侧后台写回字节相同、内容抽查通过、CUPTI 字节与提交量相符。主流标记至小消息拷贝后计时，保留实际流依赖。"
+     "各进程先算 p95，再作差。负交互值表示在该种子上，开启写回带来的时间增量在高优先级输出流上较小。"
+     +link("output_interactions.csv","四个窗口的完整消息数、写回字节、输出匹配及各段计时")) if len(output_pairs) else "",
+    md(output_pairs,{"rep":"种子","exact_slots":"四组输出一致槽位／8","matched":"字节及协议也匹配","native_delta_ready":"默认流写回增量 µs",
+        "priority_delta_ready":"高优先级流写回增量 µs","interaction_ready":"主流至拷贝后交互 µs","interaction_stream":"输出流拷贝前后交互 µs"}) if len(output_pairs) else "",
+    ("以上是带 CUDA Event 和 CUPTI 的诊断进程。测得的额外时间含设备排队与流等待，仅凭这一差值无法确定复制引擎的硬件优先级。"
+     "进程间区间只在同方向、同字节和全部输出均核对的种子达到三次时给出。"
+     +link("output_intervals.csv","配对进程的效应范围和 95% t 区间")) if len(output_intervals) else "",
     md(ready_stats,{"mode":"输出流策略","rep":"进程编号","direction":"后台方向","count":"关联回传","main":"主流至拷贝前 p95 µs","copy":"拷贝前至拷贝后 p95 µs","total":"主流至拷贝后 p95 µs","device":"CUPTI 拷贝 p95 µs"}) if len(ready_stats) else "",
     md(fg[(fg.B==16)&(fg.tools==0)&(fg.observer==0)&(fg.exact==True)].groupby(["mode","direction","frag","depth"],as_index=False).agg(procs=("rep","nunique"),pairs=("slot","size"),tct=("dtct","median"),itl=("ditl95","median")) if len(fg) else fg,{"mode":"输出策略","direction":"后台","frag":"片段 MiB","depth":"深度","procs":"进程","pairs":"匹配请求","tct":"请求完成差 ms","itl":"请求 p95 ITL 差 ms"}),
     fig("foreground","三次独立前台进程的匹配请求 ITL 变化。"),

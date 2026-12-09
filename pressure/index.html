@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 262 个尝试归档。完整工作流波次共 235 个，覆盖 13,456 个会话、111,717 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 273 个尝试归档。完整工作流波次共 240 个，覆盖 13,776 个会话、115,132 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>大额恢复的 CUDA API 与搬运有部分重叠。</strong> 在 64×16K 的 3 个独立诊断进程中，2 个捕获到可唯一归属、仅有一条 API 和一条 H2D 活动的大额恢复，共 18 次。API 内先于 H2D 的时段，进程内中位数为 73.95–81.296 ms。API 与自身 H2D 重叠的中位数为 20.515–32.405 ms。这组窗口支持进一步验证后端提交和依赖处理，还无法给出可消除时长。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
@@ -525,7 +525,7 @@
 <tr>
   <td>64</td>
   <td>16,384</td>
-  <td>21</td>
+  <td>26</td>
   <td>57</td>
   <td>92</td>
   <td>57</td>
@@ -791,6 +791,18 @@
   <td>65</td>
 </tr>
 <tr>
+  <td>cascadebase</td>
+  <td>1</td>
+  <td>74</td>
+  <td>74</td>
+  <td>74</td>
+  <td>5.446</td>
+  <td>1,066.667</td>
+  <td>40</td>
+  <td>66.152</td>
+  <td>74</td>
+</tr>
+<tr>
   <td>cascadeblock</td>
   <td>0</td>
   <td>77</td>
@@ -801,6 +813,18 @@
   <td>34</td>
   <td>52.174</td>
   <td>77</td>
+</tr>
+<tr>
+  <td>cascadeblock</td>
+  <td>1</td>
+  <td>74</td>
+  <td>74</td>
+  <td>74</td>
+  <td>5.905</td>
+  <td>795.325</td>
+  <td>47</td>
+  <td>78.668</td>
+  <td>74</td>
 </tr>
 <tr>
   <td>cascadeblockcap</td>
@@ -815,6 +839,18 @@
   <td>75</td>
 </tr>
 <tr>
+  <td>cascadeblockcap</td>
+  <td>1</td>
+  <td>69</td>
+  <td>69</td>
+  <td>69</td>
+  <td>6.159</td>
+  <td>1.984</td>
+  <td>30</td>
+  <td>45.248</td>
+  <td>69</td>
+</tr>
+<tr>
   <td>cascadecap</td>
   <td>0</td>
   <td>70</td>
@@ -825,6 +861,18 @@
   <td>37</td>
   <td>64.537</td>
   <td>70</td>
+</tr>
+<tr>
+  <td>cascadecap</td>
+  <td>1</td>
+  <td>78</td>
+  <td>78</td>
+  <td>78</td>
+  <td>4.982</td>
+  <td>410.558</td>
+  <td>39</td>
+  <td>63.66</td>
+  <td>78</td>
 </tr>
 <tr>
   <td>hot2</td>
@@ -981,6 +1029,18 @@
   <td>40</td>
   <td>62.986</td>
   <td>42</td>
+</tr>
+<tr>
+  <td>taillocal</td>
+  <td>1</td>
+  <td>35</td>
+  <td>35</td>
+  <td>35</td>
+  <td>4.812</td>
+  <td>2,994.182</td>
+  <td>34</td>
+  <td>57.438</td>
+  <td>35</td>
 </tr>
 <tr>
   <td>ttlhigh</td>
@@ -2518,7 +2578,7 @@
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>41</td>
+  <td>42</td>
 </tr>
 </tbody>
 </table>
@@ -3932,11 +3992,32 @@
   <td>1.824</td>
 </tr>
 <tr>
+  <td>F-both-16-4-2</td>
+  <td>19</td>
+  <td>6.64</td>
+  <td>18,538.654</td>
+  <td>1.857</td>
+</tr>
+<tr>
   <td>F-d2h-16-4-2</td>
   <td>19</td>
   <td>6.45</td>
   <td>18,270.219</td>
   <td>2.048</td>
+</tr>
+<tr>
+  <td>F-d2h-16-4-3</td>
+  <td>19</td>
+  <td>6.76</td>
+  <td>18,208.079</td>
+  <td>1.728</td>
+</tr>
+<tr>
+  <td>F-h2d-16-4-1</td>
+  <td>19</td>
+  <td>6.29</td>
+  <td>18,777.529</td>
+  <td>1.631</td>
 </tr>
 <tr>
   <td>F-h2d-16-4-3</td>
@@ -3947,9 +4028,9 @@
 </tr>
 <tr>
   <td>F-none-4-1-0</td>
-  <td>19</td>
-  <td>5.34</td>
-  <td>18,698.125</td>
+  <td>38</td>
+  <td>5.35</td>
+  <td>19,011.857</td>
   <td>1.6</td>
 </tr>
 </tbody>
@@ -3987,6 +4068,30 @@
   <td>0.042</td>
   <td>0.068</td>
   <td>0.002</td>
+</tr>
+<tr>
+  <td>F-both-16-4-2</td>
+  <td>41.837</td>
+  <td>42.961</td>
+  <td>35.611</td>
+</tr>
+<tr>
+  <td>F-d2h-16-4-3</td>
+  <td>0.041</td>
+  <td>30.355</td>
+  <td>0.01</td>
+</tr>
+<tr>
+  <td>F-h2d-16-4-1</td>
+  <td>24.02</td>
+  <td>0.068</td>
+  <td>0.008</td>
+</tr>
+<tr>
+  <td>F-none-4-1-0</td>
+  <td>0.04</td>
+  <td>0.068</td>
+  <td>0.006</td>
 </tr>
 </tbody>
 </table>
@@ -4059,32 +4164,32 @@
   <td>native</td>
   <td>0</td>
   <td>both</td>
-  <td>1</td>
-  <td>19</td>
-  <td>19</td>
+  <td>2</td>
+  <td>38</td>
+  <td>38</td>
+  <td>3,276.269</td>
   <td>3,470.713</td>
-  <td>3,470.713</td>
-  <td>99.162</td>
+  <td>97.41</td>
   <td>99.162</td>
 </tr>
 <tr>
   <td>native</td>
   <td>0</td>
   <td>d2h</td>
-  <td>1</td>
-  <td>19</td>
-  <td>19</td>
-  <td>2,025.631</td>
+  <td>2</td>
+  <td>38</td>
+  <td>38</td>
+  <td>1,950.023</td>
   <td>2,025.631</td>
   <td>99.313</td>
-  <td>99.313</td>
+  <td>99.333</td>
 </tr>
 <tr>
   <td>native</td>
   <td>0</td>
   <td>h2d</td>
-  <td>1</td>
-  <td>19</td>
+  <td>2</td>
+  <td>38</td>
   <td>0</td>
   <td>0</td>
   <td>0</td>
@@ -4095,8 +4200,8 @@
   <td>native</td>
   <td>0</td>
   <td>none</td>
-  <td>1</td>
-  <td>19</td>
+  <td>2</td>
+  <td>38</td>
   <td>0</td>
   <td>0</td>
   <td>0</td>
@@ -4107,32 +4212,32 @@
   <td>readynative</td>
   <td>0</td>
   <td>both</td>
-  <td>1</td>
-  <td>19</td>
-  <td>19</td>
-  <td>3,359.256</td>
+  <td>2</td>
+  <td>38</td>
+  <td>38</td>
+  <td>3,298.018</td>
   <td>3,359.256</td>
   <td>97.314</td>
-  <td>97.314</td>
+  <td>99.024</td>
 </tr>
 <tr>
   <td>readynative</td>
   <td>0</td>
   <td>d2h</td>
-  <td>1</td>
-  <td>19</td>
-  <td>19</td>
+  <td>2</td>
+  <td>38</td>
+  <td>38</td>
   <td>1,973.298</td>
-  <td>1,973.298</td>
+  <td>2,008.073</td>
   <td>97.721</td>
-  <td>97.721</td>
+  <td>99.347</td>
 </tr>
 <tr>
   <td>readynative</td>
   <td>0</td>
   <td>h2d</td>
-  <td>1</td>
-  <td>19</td>
+  <td>2</td>
+  <td>38</td>
   <td>0</td>
   <td>0</td>
   <td>0</td>
@@ -4143,8 +4248,8 @@
   <td>readynative</td>
   <td>0</td>
   <td>none</td>
-  <td>1</td>
-  <td>19</td>
+  <td>2</td>
+  <td>38</td>
   <td>0</td>
   <td>0</td>
   <td>0</td>
@@ -4155,32 +4260,32 @@
   <td>readypriority</td>
   <td>0</td>
   <td>both</td>
-  <td>1</td>
-  <td>19</td>
-  <td>19</td>
-  <td>3,456.191</td>
+  <td>2</td>
+  <td>38</td>
+  <td>38</td>
+  <td>3,410.302</td>
   <td>3,456.191</td>
   <td>99.112</td>
-  <td>99.112</td>
+  <td>99.115</td>
 </tr>
 <tr>
   <td>readypriority</td>
   <td>0</td>
   <td>d2h</td>
-  <td>1</td>
-  <td>19</td>
-  <td>19</td>
+  <td>2</td>
+  <td>38</td>
+  <td>38</td>
+  <td>1,960.123</td>
   <td>1,997.063</td>
-  <td>1,997.063</td>
-  <td>99.305</td>
+  <td>99.232</td>
   <td>99.305</td>
 </tr>
 <tr>
   <td>readypriority</td>
   <td>0</td>
   <td>h2d</td>
-  <td>1</td>
-  <td>19</td>
+  <td>2</td>
+  <td>38</td>
   <td>0</td>
   <td>0</td>
   <td>0</td>
@@ -4191,8 +4296,8 @@
   <td>readypriority</td>
   <td>0</td>
   <td>none</td>
-  <td>1</td>
-  <td>19</td>
+  <td>2</td>
+  <td>38</td>
   <td>0</td>
   <td>0</td>
   <td>0</td>
@@ -4203,6 +4308,41 @@
 </table>
 <p>仅注入后台 D2H 并同时执行 CPU 工具时，3 个诊断进程中 57/57 次 token 回传在 API 返回后、设备开始拷贝前经历了后台写回。各进程的写回重叠时长中，99.084% 至 99.312% 同时有 GPU kernel 执行。仅凭同时有 kernel 执行，无法确定该 kernel 是否为此条消息的生产者，也无法把这段时间归因于复制引擎阻塞。</p>
 <p>补充诊断进程在 AsyncOutput 入口的主流、输出流原生等待后的 token 拷贝前后各记录一个 CUDA Event，在原生输出完成后回读。输出流两事件间隔涵盖复制执行、设备调度以及主机发出后继操作的空隙。表内每列独立计算 p95。</p>
+<p>8 路 Decode 的完整 sampled-token 消息为 64 B。按同一种子在默认输出流和优先级设为 −1 的输出流上分别开启后台 D2H，每次都减去同一服务关闭写回时的 p95。四个窗口使用相同输入程序，按槽核对 64 个输出 token 和输出摘要。还要求两侧后台写回字节相同、内容抽查通过、CUPTI 字节与提交量相符。主流标记至小消息拷贝后计时，保留实际流依赖。各进程先算 p95，再作差。负交互值表示在该种子上，开启写回带来的时间增量在高优先级输出流上较小。<a href="tables/output_interactions.csv">四个窗口的完整消息数、写回字节、输出匹配及各段计时</a></p>
+<table>
+<thead>
+<tr>
+  <th>种子</th>
+  <th>四组输出一致槽位／8</th>
+  <th>字节及协议也匹配</th>
+  <th>默认流写回增量 µs</th>
+  <th>高优先级流写回增量 µs</th>
+  <th>主流至拷贝后交互 µs</th>
+  <th>输出流拷贝前后交互 µs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>0</td>
+  <td>8</td>
+  <td>是</td>
+  <td>1.654</td>
+  <td>0.046</td>
+  <td>-1.608</td>
+  <td>-0.555</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>8</td>
+  <td>是</td>
+  <td>0.718</td>
+  <td>0.707</td>
+  <td>-0.011</td>
+  <td>-0.411</td>
+</tr>
+</tbody>
+</table>
+<p>以上是带 CUDA Event 和 CUPTI 的诊断进程。测得的额外时间含设备排队与流等待，仅凭这一差值无法确定复制引擎的硬件优先级。进程间区间只在同方向、同字节和全部输出均核对的种子达到三次时给出。<a href="tables/output_intervals.csv">配对进程的效应范围和 95% t 区间</a></p>
 <table>
 <thead>
 <tr>
@@ -4229,6 +4369,16 @@
 </tr>
 <tr>
   <td>readynative</td>
+  <td>1</td>
+  <td>both</td>
+  <td>19</td>
+  <td>9.491</td>
+  <td>6.102</td>
+  <td>15.046</td>
+  <td>2.487</td>
+</tr>
+<tr>
+  <td>readynative</td>
   <td>0</td>
   <td>d2h</td>
   <td>19</td>
@@ -4236,6 +4386,16 @@
   <td>6.144</td>
   <td>16.192</td>
   <td>2.339</td>
+</tr>
+<tr>
+  <td>readynative</td>
+  <td>1</td>
+  <td>d2h</td>
+  <td>19</td>
+  <td>10.147</td>
+  <td>5.99</td>
+  <td>15.414</td>
+  <td>2.31</td>
 </tr>
 <tr>
   <td>readynative</td>
@@ -4249,6 +4409,16 @@
 </tr>
 <tr>
   <td>readynative</td>
+  <td>1</td>
+  <td>h2d</td>
+  <td>19</td>
+  <td>9.05</td>
+  <td>6.083</td>
+  <td>14.461</td>
+  <td>2.349</td>
+</tr>
+<tr>
+  <td>readynative</td>
   <td>0</td>
   <td>none</td>
   <td>19</td>
@@ -4256,6 +4426,16 @@
   <td>6.029</td>
   <td>14.918</td>
   <td>2.305</td>
+</tr>
+<tr>
+  <td>readynative</td>
+  <td>1</td>
+  <td>none</td>
+  <td>19</td>
+  <td>9.242</td>
+  <td>6.08</td>
+  <td>14.701</td>
+  <td>2.461</td>
 </tr>
 <tr>
   <td>readypriority</td>
@@ -4269,6 +4449,16 @@
 </tr>
 <tr>
   <td>readypriority</td>
+  <td>1</td>
+  <td>both</td>
+  <td>19</td>
+  <td>9.629</td>
+  <td>6.198</td>
+  <td>15.034</td>
+  <td>2.573</td>
+</tr>
+<tr>
+  <td>readypriority</td>
   <td>0</td>
   <td>d2h</td>
   <td>19</td>
@@ -4276,6 +4466,16 @@
   <td>5.824</td>
   <td>14.624</td>
   <td>2.253</td>
+</tr>
+<tr>
+  <td>readypriority</td>
+  <td>1</td>
+  <td>d2h</td>
+  <td>19</td>
+  <td>9.699</td>
+  <td>6.282</td>
+  <td>15.184</td>
+  <td>2.547</td>
 </tr>
 <tr>
   <td>readypriority</td>
@@ -4289,6 +4489,16 @@
 </tr>
 <tr>
   <td>readypriority</td>
+  <td>1</td>
+  <td>h2d</td>
+  <td>19</td>
+  <td>8.832</td>
+  <td>6.09</td>
+  <td>14.122</td>
+  <td>2.286</td>
+</tr>
+<tr>
+  <td>readypriority</td>
   <td>0</td>
   <td>none</td>
   <td>19</td>
@@ -4296,6 +4506,16 @@
   <td>6.637</td>
   <td>14.973</td>
   <td>2.49</td>
+</tr>
+<tr>
+  <td>readypriority</td>
+  <td>1</td>
+  <td>none</td>
+  <td>19</td>
+  <td>8.477</td>
+  <td>6.253</td>
+  <td>14.403</td>
+  <td>2.342</td>
 </tr>
 </tbody>
 </table>
@@ -4502,6 +4722,19 @@
   <td>-23.886</td>
   <td>-4,105.745</td>
 </tr>
+<tr>
+  <td>1</td>
+  <td>1</td>
+  <td>21</td>
+  <td>64</td>
+  <td>0</td>
+  <td>-2.457</td>
+  <td>-47.797</td>
+  <td>-45.34</td>
+  <td>-2.111</td>
+  <td>4.723</td>
+  <td>-9,841.894</td>
+</tr>
 </tbody>
 </table>
 <table>
@@ -4567,6 +4800,54 @@
   <td>0.214</td>
   <td>65/656</td>
   <td>16/64</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>cascadebase</td>
+  <td>135</td>
+  <td>66.363</td>
+  <td>44.83</td>
+  <td>17.002</td>
+  <td>16.994</td>
+  <td>25.608</td>
+  <td>46/682</td>
+  <td>13/64</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>cascadecap</td>
+  <td>140</td>
+  <td>63.906</td>
+  <td>20.672</td>
+  <td>5.084</td>
+  <td>5.084</td>
+  <td>7.955</td>
+  <td>52/685</td>
+  <td>14/64</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>cascadeblock</td>
+  <td>131</td>
+  <td>93.277</td>
+  <td>51.885</td>
+  <td>17.908</td>
+  <td>17.908</td>
+  <td>19.199</td>
+  <td>64/684</td>
+  <td>22/64</td>
+</tr>
+<tr>
+  <td>1</td>
+  <td>cascadeblockcap</td>
+  <td>134</td>
+  <td>45.48</td>
+  <td>20.447</td>
+  <td>0.371</td>
+  <td>0.371</td>
+  <td>0.816</td>
+  <td>32/680</td>
+  <td>12/64</td>
 </tr>
 </tbody>
 </table>
@@ -4727,9 +5008,9 @@
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>6</td>
-  <td>5.447</td>
+  <td>2</td>
+  <td>8</td>
+  <td>5.932</td>
   <td>0</td>
   <td>46</td>
 </tr>
@@ -4738,20 +5019,20 @@
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>8</td>
-  <td>3.795</td>
+  <td>2</td>
+  <td>12</td>
+  <td>7.586</td>
   <td>0</td>
-  <td>38</td>
+  <td>45</td>
 </tr>
 <tr>
   <td>cascadeblockcap</td>
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>6</td>
-  <td>1.643</td>
+  <td>2</td>
+  <td>8</td>
+  <td>1.902</td>
   <td>0</td>
   <td>49</td>
 </tr>
@@ -4760,11 +5041,11 @@
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>6</td>
-  <td>1.898</td>
+  <td>2</td>
+  <td>10</td>
+  <td>1.994</td>
   <td>0</td>
-  <td>46</td>
+  <td>50</td>
 </tr>
 <tr>
   <td>gpu</td>
@@ -5024,11 +5305,11 @@
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
+  <td>2</td>
+  <td>6</td>
+  <td>5.689</td>
   <td>1</td>
-  <td>4</td>
-  <td>3.793</td>
-  <td>1</td>
-  <td>46</td>
+  <td>50</td>
 </tr>
 <tr>
   <td>ttl</td>
@@ -5135,56 +5416,56 @@
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>208</td>
-  <td>81,495</td>
-  <td>81,494</td>
-  <td>43,439</td>
-  <td>81,495</td>
-  <td>41,042</td>
-  <td>9,411</td>
+  <td>2</td>
+  <td>423</td>
+  <td>162,426</td>
+  <td>162,425</td>
+  <td>65,957</td>
+  <td>162,426</td>
+  <td>62,951</td>
+  <td>35,418</td>
 </tr>
 <tr>
   <td>cascadeblock</td>
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>240</td>
-  <td>76,869</td>
-  <td>76,866</td>
-  <td>30,947</td>
-  <td>76,869</td>
-  <td>23,866</td>
-  <td>60,556</td>
+  <td>2</td>
+  <td>494</td>
+  <td>215,058</td>
+  <td>215,054</td>
+  <td>134,013</td>
+  <td>215,058</td>
+  <td>115,589</td>
+  <td>143,828</td>
 </tr>
 <tr>
   <td>cascadeblockcap</td>
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>306</td>
-  <td>137,619</td>
-  <td>137,618</td>
-  <td>92,029</td>
-  <td>137,619</td>
-  <td>90,139</td>
-  <td>91,307</td>
+  <td>2</td>
+  <td>525</td>
+  <td>224,919</td>
+  <td>224,916</td>
+  <td>137,720</td>
+  <td>224,919</td>
+  <td>123,533</td>
+  <td>127,881</td>
 </tr>
 <tr>
   <td>cascadecap</td>
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>251</td>
-  <td>124,248</td>
-  <td>124,248</td>
-  <td>31,350</td>
-  <td>124,248</td>
-  <td>27,288</td>
-  <td>68,921</td>
+  <td>2</td>
+  <td>523</td>
+  <td>251,467</td>
+  <td>251,464</td>
+  <td>86,780</td>
+  <td>251,467</td>
+  <td>70,282</td>
+  <td>133,805</td>
 </tr>
 <tr>
   <td>limit2</td>
@@ -5331,14 +5612,14 @@
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>120</td>
-  <td>89,676</td>
-  <td>89,676</td>
-  <td>54,783</td>
-  <td>89,676</td>
-  <td>35,190</td>
-  <td>42,989</td>
+  <td>2</td>
+  <td>229</td>
+  <td>183,454</td>
+  <td>183,454</td>
+  <td>69,783</td>
+  <td>183,454</td>
+  <td>47,763</td>
+  <td>73,029</td>
 </tr>
 <tr>
   <td>ttl</td>
@@ -5445,52 +5726,52 @@
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>139</td>
-  <td>17,294</td>
-  <td>17,294</td>
-  <td>139</td>
-  <td>58</td>
-  <td>4,028</td>
-  <td>4,028</td>
+  <td>274</td>
+  <td>40,247</td>
+  <td>40,247</td>
+  <td>274</td>
+  <td>108</td>
+  <td>12,733</td>
+  <td>12,729</td>
 </tr>
 <tr>
   <td>cascadeblock</td>
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>149</td>
-  <td>16,544</td>
-  <td>16,544</td>
-  <td>149</td>
-  <td>55</td>
-  <td>1,610</td>
-  <td>1,610</td>
+  <td>280</td>
+  <td>43,109</td>
+  <td>43,109</td>
+  <td>280</td>
+  <td>119</td>
+  <td>10,779</td>
+  <td>10,779</td>
 </tr>
 <tr>
   <td>cascadeblockcap</td>
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>136</td>
-  <td>8,104</td>
-  <td>8,104</td>
-  <td>136</td>
-  <td>65</td>
-  <td>65</td>
-  <td>65</td>
+  <td>270</td>
+  <td>18,573</td>
+  <td>18,573</td>
+  <td>270</td>
+  <td>97</td>
+  <td>255</td>
+  <td>255</td>
 </tr>
 <tr>
   <td>cascadecap</td>
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>124</td>
-  <td>12,298</td>
-  <td>12,298</td>
-  <td>124</td>
-  <td>58</td>
-  <td>2,756</td>
-  <td>2,756</td>
+  <td>264</td>
+  <td>22,882</td>
+  <td>22,882</td>
+  <td>264</td>
+  <td>110</td>
+  <td>5,359</td>
+  <td>5,359</td>
 </tr>
 <tr>
   <td>limit2</td>
@@ -5627,13 +5908,13 @@
   <td>48</td>
   <td>64</td>
   <td>16,384</td>
-  <td>23</td>
-  <td>19,334</td>
-  <td>19,334</td>
-  <td>23</td>
-  <td>15</td>
-  <td>7,633</td>
-  <td>7,633</td>
+  <td>47</td>
+  <td>40,176</td>
+  <td>40,176</td>
+  <td>47</td>
+  <td>29</td>
+  <td>15,980</td>
+  <td>15,980</td>
 </tr>
 <tr>
   <td>ttl</td>
@@ -5727,6 +6008,30 @@
   <td>0</td>
   <td>64.752</td>
   <td>661.604</td>
+</tr>
+<tr>
+  <td>cascadeblockcap</td>
+  <td>1</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>219</td>
+  <td>48</td>
+  <td>1.902</td>
+  <td>0</td>
+  <td>45.48</td>
+  <td>662.66</td>
+</tr>
+<tr>
+  <td>cascadecap</td>
+  <td>1</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>272</td>
+  <td>90</td>
+  <td>1.994</td>
+  <td>0</td>
+  <td>63.906</td>
+  <td>651.799</td>
 </tr>
 </tbody>
 </table>
@@ -6570,72 +6875,72 @@
   <td>1</td>
   <td>1,024</td>
   <td>0</td>
-  <td>1</td>
-  <td>3</td>
-  <td>3</td>
+  <td>2</td>
+  <td>6</td>
+  <td>6</td>
   <td>0</td>
 </tr>
 <tr>
   <td>1</td>
   <td>1,024</td>
   <td>1</td>
-  <td>1</td>
-  <td>3</td>
-  <td>3</td>
-  <td>3</td>
+  <td>2</td>
+  <td>6</td>
+  <td>6</td>
+  <td>6</td>
 </tr>
 <tr>
   <td>1</td>
   <td>8,192</td>
   <td>0</td>
-  <td>1</td>
-  <td>3</td>
-  <td>3</td>
+  <td>2</td>
+  <td>6</td>
+  <td>6</td>
   <td>0</td>
 </tr>
 <tr>
   <td>1</td>
   <td>8,192</td>
   <td>1</td>
-  <td>1</td>
-  <td>3</td>
-  <td>3</td>
-  <td>3</td>
+  <td>2</td>
+  <td>6</td>
+  <td>6</td>
+  <td>6</td>
 </tr>
 <tr>
   <td>2</td>
   <td>1,024</td>
   <td>0</td>
-  <td>1</td>
-  <td>3</td>
-  <td>3</td>
+  <td>2</td>
+  <td>6</td>
+  <td>6</td>
   <td>0</td>
 </tr>
 <tr>
   <td>2</td>
   <td>1,024</td>
   <td>1</td>
-  <td>1</td>
-  <td>3</td>
-  <td>3</td>
+  <td>2</td>
+  <td>6</td>
+  <td>6</td>
   <td>0</td>
 </tr>
 <tr>
   <td>8</td>
   <td>8,192</td>
   <td>0</td>
-  <td>1</td>
-  <td>3</td>
-  <td>3</td>
+  <td>2</td>
+  <td>6</td>
+  <td>6</td>
   <td>0</td>
 </tr>
 <tr>
   <td>8</td>
   <td>8,192</td>
   <td>1</td>
-  <td>1</td>
-  <td>3</td>
-  <td>3</td>
+  <td>2</td>
+  <td>6</td>
+  <td>6</td>
   <td>0</td>
 </tr>
 </tbody>
@@ -7205,63 +7510,63 @@
   <td>pure_dma</td>
   <td>peer_only</td>
   <td>1</td>
-  <td>5</td>
-  <td>3.411</td>
-  <td>0.312</td>
+  <td>6</td>
+  <td>2.394</td>
+  <td>0.279</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>pure_dma</td>
   <td>peer_only</td>
   <td>8</td>
-  <td>5</td>
-  <td>30.982</td>
-  <td>0.303</td>
+  <td>6</td>
+  <td>29.786</td>
+  <td>0.278</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>resident</td>
   <td>peer_only</td>
   <td>1</td>
-  <td>5</td>
-  <td>8.392</td>
-  <td>6.682</td>
+  <td>6</td>
+  <td>8.166</td>
+  <td>9.521</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>resident</td>
   <td>peer_only</td>
   <td>8</td>
-  <td>4</td>
-  <td>32.13</td>
-  <td>28.604</td>
+  <td>5</td>
+  <td>31.754</td>
+  <td>28.112</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>resident_dma</td>
   <td>resident</td>
   <td>1</td>
-  <td>5</td>
-  <td>1.086</td>
-  <td>0.877</td>
+  <td>6</td>
+  <td>1.43</td>
+  <td>-1.748</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>resident_dma</td>
   <td>resident</td>
   <td>8</td>
-  <td>4</td>
-  <td>20.544</td>
-  <td>1.294</td>
+  <td>5</td>
+  <td>24.255</td>
+  <td>1.945</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>restore</td>
   <td>resident_dma</td>
   <td>1</td>
-  <td>5</td>
-  <td>0.132</td>
-  <td>1.424</td>
+  <td>6</td>
+  <td>0.103</td>
+  <td>0.393</td>
 </tr>
 <tr>
   <td>primed</td>
@@ -7304,12 +7609,12 @@
   <td>primed</td>
   <td>all</td>
   <td>1</td>
-  <td>5</td>
-  <td>-2.38</td>
-  <td>-1.656</td>
-  <td>-2.38</td>
-  <td>-6.553</td>
-  <td>1.794</td>
+  <td>6</td>
+  <td>-1.561</td>
+  <td>-2.144</td>
+  <td>-1.561</td>
+  <td>-5.353</td>
+  <td>2.231</td>
 </tr>
 <tr>
   <td>primed</td>
@@ -7326,23 +7631,23 @@
   <td>primed</td>
   <td>followup</td>
   <td>1</td>
-  <td>2</td>
-  <td>-2.095</td>
-  <td>-4.827</td>
-  <td>-2.095</td>
-  <td>—</td>
-  <td>—</td>
+  <td>3</td>
+  <td>-0.552</td>
+  <td>-4.746</td>
+  <td>-0.552</td>
+  <td>-7.384</td>
+  <td>6.28</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>all</td>
   <td>8</td>
-  <td>4</td>
-  <td>-2.417</td>
-  <td>1.086</td>
-  <td>-7.521</td>
-  <td>-33.491</td>
-  <td>18.45</td>
+  <td>5</td>
+  <td>1.242</td>
+  <td>1.212</td>
+  <td>-0.71</td>
+  <td>-26.508</td>
+  <td>25.088</td>
 </tr>
 <tr>
   <td>primed</td>
@@ -7359,10 +7664,10 @@
   <td>primed</td>
   <td>followup</td>
   <td>8</td>
-  <td>1</td>
-  <td>-21.506</td>
-  <td>-3.622</td>
-  <td>-31.323</td>
+  <td>2</td>
+  <td>-2.814</td>
+  <td>-0.953</td>
+  <td>-2.396</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -7554,7 +7859,7 @@
 </table>
 <p>同一份 CUPTI 记录另按设备时钟复核。先定位全捕获中唯一且内容正确的 3,217 B 结束标记，在该流逐笔核对长、短 H2D 和标记的顺序、方向与精确字节。每笔活动须对应同一主机线程的唯一预期 API，整条流也须没有其他搬运。设备拷贝与 kernel 的交集无需映射到客户端时钟。跨时钟列另外要求在所有校准样本形成的保守包络内，API 与软件提交仍唯一匹配。两列分别保留。每个注入条目核对首尾字节。以上均为独立的重型诊断。<a href="tables/counterfactual_device_windows.csv">逐窗口时钟误差、搬运字节和交集</a></p>
 <p>重型诊断在请求全部结束后向同一私有流提交一笔独立的 3,217 B 标记。根据其 CUDA API、关联 ID 和设备活动识别流，再核对两笔注入的提交范围、各笔字节、整流总量及数据内容。表中 H2D 只计注入，原生恢复条件在此列为零。前台存活与 GPU kernel 执行的交集描述同时活动，加入请求后窗口内也可包含其算子。<a href="tables/counterfactual_device_parts.csv">每笔注入的设备相位、相关数和字节覆盖</a></p>
-<p>反事实实验共形成 56 对运行条件，其中 1 对至少一侧缺少连接器加载计数。进入上表需同时核实两侧原生加载量、注入搬运量和输出。注入要求在最后一个前台请求结束前完成 CPU 提交，随后核对每个软件条目的两端。判定设备上实际执行重叠另用 CUPTI。原始表保留缺测及输出不一致的配对。<a href="tables/factorial.csv">逐对搬运验收和请求差值</a></p>
+<p>反事实实验共形成 64 对运行条件，其中 1 对至少一侧缺少连接器加载计数。进入上表需同时核实两侧原生加载量、注入搬运量和输出。注入要求在最后一个前台请求结束前完成 CPU 提交，随后核对每个软件条目的两端。判定设备上实际执行重叠另用 CUPTI。原始表保留缺测及输出不一致的配对。<a href="tables/factorial.csv">逐对搬运验收和请求差值</a></p>
 <table>
 <thead>
 <tr>
@@ -8828,7 +9133,7 @@
 </tr>
 </tbody>
 </table>
-<p>同一请求具备两个取样时刻的共有 12,370 个。即使允许无限保留，在 1,095 个请求中，把查询移至实际 GPU 查询结束时仍能取得更长的前缀，累计多出 57,907 页次。这部分差异来自两次取样之间结束的其他请求。</p>
+<p>同一请求具备两个取样时刻的共有 15,785 个。即使允许无限保留，在 1,430 个请求中，把查询移至实际 GPU 查询结束时仍能取得更长的前缀，累计多出 74,988 页次。这部分差异来自两次取样之间结束的其他请求。</p>
 <p>LATS 的页边界另与真实工作流核对。下表只计扩充参考材料后、收到最终用量、提示长度恰为页大小倍数且首次 GPU 命中止于末页之前的请求。确认一次 2 MiB 加载要求同一请求的连接器命中 16 token、仅有一个 H2D 作业、提交字节与 worker 完成字节一致。<a href="tables/tail_boundary.csv.gz">所有对齐提示的请求、加载作业和完成字节</a></p>
 <table>
 <thead>
@@ -8850,11 +9155,11 @@
   <td>48</td>
   <td>24</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>241</td>
-  <td>114</td>
-  <td>114</td>
-  <td>241</td>
+  <td>2</td>
+  <td>479</td>
+  <td>222</td>
+  <td>222</td>
+  <td>479</td>
 </tr>
 <tr>
   <td>native</td>
@@ -8960,11 +9265,11 @@
   <td>48</td>
   <td>24</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>251</td>
+  <td>2</td>
+  <td>498</td>
   <td>0</td>
   <td>0</td>
-  <td>251</td>
+  <td>498</td>
 </tr>
 </tbody>
 </table>
@@ -8996,43 +9301,43 @@
 </tr>
 <tr>
   <td>(2,16]</td>
-  <td>42</td>
-  <td>12</td>
-  <td>0.11</td>
-  <td>1.384</td>
-  <td>1.274</td>
+  <td>58</td>
+  <td>15</td>
+  <td>0.129</td>
+  <td>1.47</td>
+  <td>1.341</td>
   <td>1.139</td>
   <td>1.945</td>
 </tr>
 <tr>
   <td>(16,128]</td>
-  <td>60</td>
-  <td>9</td>
+  <td>62</td>
+  <td>11</td>
   <td>1.362</td>
   <td>13.119</td>
   <td>11.757</td>
-  <td>2.591</td>
+  <td>2.623</td>
   <td>20.826</td>
 </tr>
 <tr>
   <td>(128,512]</td>
-  <td>85</td>
-  <td>16</td>
+  <td>91</td>
+  <td>19</td>
   <td>4.38</td>
   <td>62.796</td>
   <td>58.417</td>
   <td>29.347</td>
-  <td>127.279</td>
+  <td>127.538</td>
 </tr>
 <tr>
   <td>&gt;512</td>
-  <td>726</td>
-  <td>16</td>
-  <td>34.595</td>
-  <td>703.752</td>
-  <td>669.157</td>
-  <td>225.906</td>
-  <td>739.74</td>
+  <td>874</td>
+  <td>19</td>
+  <td>34.706</td>
+  <td>706.304</td>
+  <td>671.598</td>
+  <td>226.415</td>
+  <td>738.293</td>
 </tr>
 </tbody>
 </table>
@@ -9089,38 +9394,38 @@
 <tr>
   <td>cascadebase</td>
   <td>48</td>
-  <td>1</td>
-  <td>677,190</td>
-  <td>64,074</td>
-  <td>41,752</td>
-  <td>1.537</td>
+  <td>2</td>
+  <td>1,376,872</td>
+  <td>127,121</td>
+  <td>89,315</td>
+  <td>3.287</td>
 </tr>
 <tr>
   <td>cascadeblock</td>
   <td>48</td>
-  <td>1</td>
-  <td>676,199</td>
-  <td>63,041</td>
-  <td>42,830</td>
-  <td>1.576</td>
+  <td>2</td>
+  <td>1,377,870</td>
+  <td>126,099</td>
+  <td>83,659</td>
+  <td>3.079</td>
 </tr>
 <tr>
   <td>cascadeblockcap</td>
   <td>48</td>
-  <td>1</td>
-  <td>673,067</td>
-  <td>63,024</td>
-  <td>38,995</td>
-  <td>1.435</td>
+  <td>2</td>
+  <td>1,370,614</td>
+  <td>126,061</td>
+  <td>81,709</td>
+  <td>3.007</td>
 </tr>
 <tr>
   <td>cascadecap</td>
   <td>48</td>
-  <td>1</td>
-  <td>687,432</td>
-  <td>63,037</td>
-  <td>48,341</td>
-  <td>1.779</td>
+  <td>2</td>
+  <td>1,390,127</td>
+  <td>126,085</td>
+  <td>92,939</td>
+  <td>3.42</td>
 </tr>
 <tr>
   <td>gpu</td>
@@ -9197,11 +9502,11 @@
 <tr>
   <td>taillocal</td>
   <td>48</td>
-  <td>1</td>
-  <td>679,252</td>
-  <td>63,037</td>
-  <td>40,896</td>
-  <td>1.505</td>
+  <td>2</td>
+  <td>1,380,917</td>
+  <td>126,081</td>
+  <td>85,493</td>
+  <td>3.146</td>
 </tr>
 <tr>
   <td>ttl</td>
@@ -9223,7 +9528,7 @@
 </tr>
 </tbody>
 </table>
-<p>每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。每次只运行一个请求。冷、热两次分别核对 GPU 查询 token 增量，冷请求命中为零、热请求命中全部完整页，且两次输出 token 相同。按布局、长度和独立种子汇总正常进程，先取进程内中位数。每个曲线节点至少包含三个独立种子。早期只有复位与输出记录的样本单列保存。模型放宽前缀连续性，将孤立请求的冷暖 TTFT 差用作增量重算成本的近似；原请求已有前缀长度、批次和计算排队都可能改变该成本。并发请求的毫秒数不能直接相加为整波收益。按理想替换模型回放这批轨迹时，有 1,027 次请求存在仅在 CPU 命中的页，其中 927 次具有同布局、长度在量程内的重算估计。在这 927 次中，按隔离带宽加载的预测时间有 927 次短于重算，重算较短为 0 次，相同为 0 次。逐请求的理想加载与孤立重算成本中位数分别为 33.271 和 673.132 ms。实际 PCIe 排队、并发算力竞争和共享前缀长度均会改变选择。将每个种子的重算曲线单独插值，927/927 次请求在所有可用种子下均为加载预测较快。其中 11 次也存在实测 H2D 且每笔均有准入时间。实测提交至准入在本请求内的区间并集中位数为 309.968 ms。假设理想服务成本全部占用同一串行窗口，截零差额中位数为 309.784 ms，仅描述该交集里的请求。<a href="tables/oracle_decisions.csv.gz">逐请求缓存与重算参考</a> · <a href="tables/recompute_calibration.csv">逐试验查询、命中与输出核验</a> · <a href="tables/recompute_curve_points.csv">各布局和长度的种子数及计时范围</a></p>
+<p>每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。每次只运行一个请求。冷、热两次分别核对 GPU 查询 token 增量，冷请求命中为零、热请求命中全部完整页，且两次输出 token 相同。按布局、长度和独立种子汇总正常进程，先取进程内中位数。每个曲线节点至少包含三个独立种子。早期只有复位与输出记录的样本单列保存。模型放宽前缀连续性，将孤立请求的冷暖 TTFT 差用作增量重算成本的近似；原请求已有前缀长度、批次和计算排队都可能改变该成本。并发请求的毫秒数不能直接相加为整波收益。按理想替换模型回放这批轨迹时，有 1,306 次请求存在仅在 CPU 命中的页，其中 1,099 次具有同布局、长度在量程内的重算估计。在这 1,099 次中，按隔离带宽加载的预测时间有 1,099 次短于重算，重算较短为 0 次，相同为 0 次。逐请求的理想加载与孤立重算成本中位数分别为 34.375 和 698.649 ms。实际 PCIe 排队、并发算力竞争和共享前缀长度均会改变选择。将每个种子的重算曲线单独插值，1,099/1,099 次请求在所有可用种子下均为加载预测较快。其中 11 次也存在实测 H2D 且每笔均有准入时间。实测提交至准入在本请求内的区间并集中位数为 309.968 ms。假设理想服务成本全部占用同一串行窗口，截零差额中位数为 309.784 ms，仅描述该交集里的请求。<a href="tables/oracle_decisions.csv.gz">逐请求缓存与重算参考</a> · <a href="tables/recompute_calibration.csv">逐试验查询、命中与输出核验</a> · <a href="tables/recompute_curve_points.csv">各布局和长度的种子数及计时范围</a></p>
 <h2>11　哪些瓶颈已有证据</h2>
 <p>下表的原生 CPU Offload 使用 24 GiB CPU 池，GPU-only 对照关闭该池。GPU 池通常显式设为 48 GiB，自动分配一行列出框架选定的实际容量。正常服务进程与引擎插桩进程各自独立启动。长上下文由真实 HotpotQA 文档扩充，材料量受实验控制。</p>
 <table>
@@ -9379,7 +9684,7 @@
 </tr>
 <tr>
   <td>淘汰与末页重算、固定批次、关键回传和反事实复核</td>
-  <td>21</td>
+  <td>32</td>
   <td>56</td>
   <td>0</td>
   <td>0</td>
