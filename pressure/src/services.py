@@ -76,6 +76,7 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         channel.mkdir(mode=0o700)
         ex.update(PRESSURE_NOTICE=str(channel),PRESSURE_NOTICE_LOG=str(out/"readiness.jsonl"))
     if mode=="counterfact":ex["PRESSURE_COUNTERFACT"]=str(out)
+    if mode=="splitready":ex["PRESSURE_SPLIT_READY"]=str(out/"split-ready.jsonl")
     if mode in ("bytecap","bytecapnew"):ex["PRESSURE_RESERVED_LIMIT"]=str(2*2**30)
     if mode=="bytecapnew":ex["PRESSURE_ONLY_NEW"]="1"
     if mode.startswith("pr") or mode=="hotcap":
@@ -108,6 +109,7 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
     if mode=="blockverify":options["KV_VERIFY_BYTES"]=True
     if mode=="burstprofile":options["natural_restore_profile"]=True
     if mode=="early":options["successful_native_notice_shortcut"]=True
+    if mode=="splitready":options["PRESSURE_SPLIT_READY"]=True
     if mode in ("readnative","read420"):
         options["model_client_read_timeout"]="workflow_default" if mode=="readnative" else 420
     if replay_from:

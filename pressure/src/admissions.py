@@ -20,7 +20,7 @@ def calibrate(url,out,rep,monitor=None):
 def run(url,out,rep,mode):
     if mode=="gpu":calibrate(url,out,rep)
     shapes=[(1,8192,16,"decode"),(8,16384,128,"decode"),(16,32768,1024,"mixed"),(32,8192,4096,"prefill"),(12,8192,128,"mixed")]
-    if mode in ("native","pr65519","pr70741","adaptive","budget1024","blockmajor"):shapes.append((4,65536,4096,"decode"))
+    if mode in ("native","pr65519","pr70741","adaptive","budget1024","blockmajor","splitready"):shapes.append((4,65536,4096,"decode"))
     if mode.endswith(("default","mid")):shapes=[(8,16384,128,"decode"),(16,32768,1024,"mixed")]
     arms=["resident","restore","split","peer_only"]
     if mode=="blockverify":

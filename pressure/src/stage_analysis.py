@@ -3,7 +3,7 @@ from collections import defaultdict,Counter
 import csv
 from trace_analysis import raw,jsonl,get,save,rid,clip,measure,pct
 def run():
-    stages=[];gpu=[];meta=[];shortcuts=[];origins=[];slices=[]
+    stages=[];gpu=[];meta=[];shortcuts=[];origins=[];slices=[];batches=[];separations=[]
     for folder in raw.glob("v2-*"):
         if not (folder/".verified").exists() or not (folder/"config.json").exists():continue
         cfg=get(folder/"config.json")
@@ -12,7 +12,8 @@ def run():
                 origins.append(dict(run=folder.name,mode=cfg["mode"],rep=cfg["rep"],observer=int(cfg["observe"]),**row))
         configs=list(folder.rglob("joins.jsonl"))
         if not configs:continue
-        labels={r["id"]:(w,r) for p in configs for w in jsonl(p) for r in w["donors"]+w["peers"]}
+        arms=[w for p in configs for w in jsonl(p)]
+        labels={r["id"]:(w,r) for w in arms for r in w["donors"]+w["peers"]}
         notices=defaultdict(dict)
         for event in jsonl(folder/"readiness.jsonl"):
             key=(event["job"],event["rid"])
@@ -31,6 +32,30 @@ def run():
                     early_to_native_ms=(timestamps["native_request_ack"]-applied)/1e6 if applied and "native_request_ack" in timestamps else None))
         events=[]
         for p in folder.glob("engine-*.jsonl"):events.extend(jsonl(p))
+        physical=defaultdict(list);first_batch={}
+        for e in sorted((e for e in events if e["kind"]=="model_batch"),key=lambda e:e["t"]):
+            members={rid(r) for r in e["rids"]}
+            tags={labels[r][0]["tag"] for r in members if r in labels}
+            for tag in tags:physical[tag].append((e,members))
+            for r in members.intersection(labels):first_batch.setdefault(r,(e["t"],members))
+        run_key=dict(run=folder.name,mode=cfg["mode"],rep=cfg["rep"],gpu=cfg["gpu"],cpu=cfg["cpu"],observer=int(cfg["observe"]))
+        for w in arms:
+            group=physical[w["tag"]]
+            if not group:continue
+            donors={r["id"] for r in w["donors"]};peers={r["id"] for r in w["peers"]}
+            coverage=set.union(*(ids for e,ids in group))
+            batches.append(dict(**run_key,B=w["B"],L=w["L"],S=w["S"],background=w["background"],arm=w["arm"],
+                batches=len(group),mixed=sum(bool(m & donors and m & peers) for e,m in group),
+                donors_only=sum(bool(m) and m<=donors for e,m in group),peers_only=sum(bool(m) and m<=peers for e,m in group),
+                expected=len(donors|peers),seen=len(coverage & (donors|peers)),extra=len(coverage-(donors|peers)),
+                live_tokens=sum(e["real_tokens"] for e,m in group),padded_tokens=sum(e["padded_tokens"] for e,m in group)))
+        for d in jsonl(folder/"split-ready.jsonl"):
+            target={rid(r) for r in d["ready"]};sent={rid(r) for r in d["issued"]}
+            if not target.intersection(labels):continue
+            observed=[first_batch[r] for r in sent if r in first_batch]
+            separations.append(dict(**run_key,step=d["step"],t=d["t"],ready=len(target),delayed=len(d["delayed"]),
+                sent=len(sent),unexpected=len(sent-target),worker_seen=len(observed),
+                worker_isolated=(len(observed)==len(sent) and all(t>=d["t"] and members<=target for t,members in observed) if observed else None)))
         if not events:continue
         events.sort(key=lambda e:e["t"])
         by=defaultdict(list);sched=defaultdict(list);exe=defaultdict(list);jobs=defaultdict(list);meta_c=Counter()
@@ -90,5 +115,6 @@ def run():
                                dma_to_notice_ms=(notice-last)/1e6 if notice else None,dma_to_attention_ms=(attention-last)/1e6 if attention else None))
     save("controlled_stages.csv.gz",stages);save("controlled_cupti.csv",gpu);save("metadata_calls.csv",meta);save("notification_pairs.csv",shortcuts)
     save("runtime_modules.csv",origins);save("software_slices.csv.gz",slices)
+    save("join_model_batches.csv",batches);save("split_ready_steps.csv",separations)
     print("observed admission chains / CUPTI jobs",len(stages),len(gpu))
 if __name__=="__main__":run()

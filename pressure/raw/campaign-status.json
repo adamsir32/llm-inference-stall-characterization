@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796778244.6605175,
+  "snapshot_unix": 1796779847.1027079,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -98,7 +98,7 @@
     },
     "controls": {
       "waves_planned": 110,
-      "waves_accepted": 43,
+      "waves_accepted": 52,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
@@ -192,28 +192,6 @@
         ],
         [
           1,
-          "canonical",
-          12,
-          4,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          1,
-          "canonical",
-          12,
-          4,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          1,
           "gpu",
           12,
           0,
@@ -239,83 +217,6 @@
           "gpu",
           12,
           0,
-          0,
-          64,
-          8192,
-          12,
-          0
-        ],
-        [
-          1,
-          "limit2",
-          12,
-          4,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          1,
-          "limit2",
-          12,
-          4,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          1,
-          "native",
-          12,
-          4,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          1,
-          "native",
-          12,
-          4,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          1,
-          "native",
-          12,
-          4,
-          0,
-          64,
-          8192,
-          12,
-          0
-        ],
-        [
-          1,
-          "native",
-          24,
-          24,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          1,
-          "native",
-          24,
-          24,
           0,
           64,
           8192,
@@ -846,7 +747,7 @@
     "ablations": {
       "waves_planned": 107,
       "waves_accepted": 7,
-      "standalone_planned": 0,
+      "standalone_planned": 3,
       "standalone_accepted": 0,
       "missing_waves": [
         [
@@ -1950,7 +1851,11 @@
           0
         ]
       ],
-      "missing_standalone": [],
+      "missing_standalone": [
+        "backend-r0",
+        "backend-r1",
+        "backend-r2"
+      ],
       "iteration_finished": false
     }
   },

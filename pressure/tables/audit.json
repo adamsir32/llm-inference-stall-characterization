@@ -1,16 +1,17 @@
 {
-  "archives": 113,
-  "waves": 128,
-  "sessions": 7376,
-  "requests": 61225,
+  "archives": 117,
+  "waves": 134,
+  "sessions": 7632,
+  "requests": 64225,
   "figures": 9,
   "arb.csv.gz": 1493,
   "layers.csv": 252,
   "joined_critical_copies": 456,
   "host_tool_intervals": 1272,
   "natural_cupti_byte_matched_jobs": 16,
+  "controlled_arms_with_complete_batch_membership": 44,
   "configuration_matched_pairs": 6,
-  "startup_gpu_layout_records": 87,
+  "startup_gpu_layout_records": 91,
   "gpu_recompute_calibration_processes": 1,
   "positive_page_cost_estimates": 0
 }

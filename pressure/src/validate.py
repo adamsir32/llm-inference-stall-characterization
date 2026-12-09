@@ -57,6 +57,18 @@ if (tables/"natural_cupti_jobs.csv.gz").exists():
     for event in ("arrival","first_submit"):
         assert windows[event+"_short_in_long"].between(0,windows[event+"_short_stamps"]).all()
     checks["natural_cupti_byte_matched_jobs"]=len(burst)
+if (tables/"join_model_batches.csv").exists():
+    batches=pd.read_csv(tables/"join_model_batches.csv")
+    assert batches.observer.eq(1).all() and (batches.seen<=batches.expected).all()
+    exclusive=batches[batches.extra.eq(0)]
+    assert (exclusive.batches==exclusive.mixed+exclusive.donors_only+exclusive.peers_only).all()
+    checks["controlled_arms_with_complete_batch_membership"]=int((exclusive.expected==exclusive.seen).sum())
+if (tables/"split_ready_steps.csv").exists():
+    steps=pd.read_csv(tables/"split_ready_steps.csv")
+    assert not steps.duplicated(["run","step"]).any()
+    assert (steps.worker_seen<=steps.sent).all()
+    assert steps.loc[steps.observer.eq(0),"worker_seen"].eq(0).all()
+    checks["engine_split_steps"]=len(steps)
 if (tables/"protocol_pairs.csv").exists():
     pairs=pd.read_csv(tables/"protocol_pairs.csv")
     strict=pairs[pairs.protocol_pass]

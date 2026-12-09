@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 113 个尝试归档。完整工作流波次共 128 个，覆盖 7,376 个会话、61,225 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 117 个尝试归档。完整工作流波次共 134 个，覆盖 7,632 个会话、64,225 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
 <h2>1　扩大并发后真实发生了多少搬运</h2>
@@ -1688,7 +1688,7 @@
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>mp</td>
-  <td>1</td>
+  <td>2</td>
 </tr>
 <tr>
   <td>gpu</td>
@@ -1702,7 +1702,7 @@
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>30</td>
+  <td>32</td>
 </tr>
 </tbody>
 </table>
@@ -2635,12 +2635,12 @@
   <td>4</td>
   <td>32</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>18</td>
-  <td>32</td>
-  <td>-1.176</td>
-  <td>430.515</td>
-  <td>0.004</td>
+  <td>2</td>
+  <td>37</td>
+  <td>64</td>
+  <td>0.594</td>
+  <td>-144.446</td>
+  <td>0.002</td>
 </tr>
 <tr>
   <td>gpu</td>
@@ -2778,12 +2778,12 @@
   <td>4</td>
   <td>32</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>20</td>
-  <td>32</td>
-  <td>1.275</td>
-  <td>2,434.026</td>
-  <td>-0</td>
+  <td>2</td>
+  <td>37</td>
+  <td>64</td>
+  <td>2.117</td>
+  <td>1,136.365</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>native</td>
@@ -2830,12 +2830,12 @@
   <td>4</td>
   <td>32</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>20</td>
-  <td>32</td>
-  <td>-2.912</td>
-  <td>178.887</td>
-  <td>-0</td>
+  <td>2</td>
+  <td>39</td>
+  <td>64</td>
+  <td>-0.77</td>
+  <td>-588.86</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>ttlhigh</td>
@@ -2854,7 +2854,78 @@
 </table>
 <p>闭环策略对照按任务编号、负载和观测状态配对。TCT 差只取每个请求的输入输出摘要均相同的会话，再逐进程取中位。整波流量和 goodput 保留所有会话。自动容量使用 48 GiB 显式池作为参照。<a href="tables/agent_pairs.csv">逐进程策略配对及分母</a></p>
 <h2>8　恢复准入、拆批和逐层消费</h2>
-<p>每个软件条件分别保留长短恢复方和在线请求，比较相同输入、全部输出以及 H2D 字节一致的波次。拆批延迟从工具返回时刻起另计。后台类型由受控到达定义；引擎组成观测可区分实际 prefill 与 decode 调度。</p>
+<p>恢复请求有两个起点。HTTP TTFT 从请求发出计时，工具返回至首 token 还包含客户端或策略等待。客户端串行对照 split 等待全部前台请求结束才发出恢复请求。单独的 splitready 对照让已收成功回执的恢复请求在引擎中独占一个调度步，其他请求保留 KV，下一步恢复原生调度。对照保持前台输入、全部输出和 H2D 字节一致。前台类型由受控到达定义，实际混合情况由 model runner 的请求身份确认。</p>
+<table>
+<thead>
+<tr>
+  <th>GPU GiB</th>
+  <th>CPU GiB</th>
+  <th>前台</th>
+  <th>进程</th>
+  <th>并行相对客户端串行，长恢复工具返回至首 token 差 ms</th>
+  <th>短恢复同口径差 ms</th>
+  <th>前台最后完成差 ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>12</td>
+  <td>4</td>
+  <td>1</td>
+  <td>1</td>
+  <td>-359.143</td>
+  <td>-364.29</td>
+  <td>10.544</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td>4</td>
+  <td>8</td>
+  <td>1</td>
+  <td>-307.342</td>
+  <td>-373.068</td>
+  <td>55.407</td>
+</tr>
+<tr>
+  <td>12</td>
+  <td>4</td>
+  <td>12</td>
+  <td>1</td>
+  <td>-373.074</td>
+  <td>-405.874</td>
+  <td>26.364</td>
+</tr>
+<tr>
+  <td>24</td>
+  <td>12</td>
+  <td>1</td>
+  <td>1</td>
+  <td>-358.763</td>
+  <td>-366.026</td>
+  <td>8.847</td>
+</tr>
+<tr>
+  <td>24</td>
+  <td>12</td>
+  <td>4</td>
+  <td>1</td>
+  <td>-338.506</td>
+  <td>-368.495</td>
+  <td>232.113</td>
+</tr>
+<tr>
+  <td>24</td>
+  <td>12</td>
+  <td>32</td>
+  <td>1</td>
+  <td>-385.028</td>
+  <td>-492.462</td>
+  <td>8.77</td>
+</tr>
+</tbody>
+</table>
+<p>引擎独占对照已通过 CPU 调度合约检查，GPU 验证仍在队列中。</p>
+<p>物理执行批按 model runner 准备的输入计数。全体请求均覆盖、无额外请求且输出和恢复字节一致时，逐组报告执行批数、混批数、有效 token 和填充 token 的差值。若每批完整读取一次 32 层的 Q/K/V、输出投影与 MLP 的 BF16 权重，可按相差的批次数估算权重读取需求。实际 HBM 读取量受缓存和内核实现影响。<a href="tables/join_model_batches.csv">各工况实际执行批</a> · <a href="tables/join_pairs.csv">吞吐、时延与权重读取模型</a></p>
 <table>
 <thead>
 <tr>
@@ -3122,6 +3193,27 @@
 </thead>
 <tbody>
 <tr>
+  <td>canonical</td>
+  <td>1</td>
+  <td>1</td>
+  <td>10.149</td>
+  <td>-2.483</td>
+</tr>
+<tr>
+  <td>canonical</td>
+  <td>8</td>
+  <td>1</td>
+  <td>21.054</td>
+  <td>44.796</td>
+</tr>
+<tr>
+  <td>canonical</td>
+  <td>12</td>
+  <td>1</td>
+  <td>48.676</td>
+  <td>8.925</td>
+</tr>
+<tr>
   <td>counterfact</td>
   <td>1</td>
   <td>1</td>
@@ -3157,6 +3249,20 @@
   <td>23.26</td>
 </tr>
 <tr>
+  <td>limit2</td>
+  <td>1</td>
+  <td>1</td>
+  <td>-1.71</td>
+  <td>0.15</td>
+</tr>
+<tr>
+  <td>limit2</td>
+  <td>12</td>
+  <td>1</td>
+  <td>12.125</td>
+  <td>-12.897</td>
+</tr>
+<tr>
   <td>pr65519</td>
   <td>1</td>
   <td>1</td>
@@ -3167,7 +3273,7 @@
   <td>pr65519</td>
   <td>12</td>
   <td>1</td>
-  <td>250.834</td>
+  <td>408.787</td>
   <td>-11.423</td>
 </tr>
 <tr>
@@ -3975,7 +4081,7 @@
 </tr>
 <tr>
   <td>缓存及恢复策略</td>
-  <td>43</td>
+  <td>52</td>
   <td>110</td>
   <td>0</td>
   <td>0</td>
@@ -3985,7 +4091,7 @@
   <td>7</td>
   <td>107</td>
   <td>0</td>
-  <td>0</td>
+  <td>3</td>
 </tr>
 </tbody>
 </table>

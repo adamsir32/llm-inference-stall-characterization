@@ -69,6 +69,12 @@ if old:
         if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         install_control_copy(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
+    if os.getenv("PRESSURE_SPLIT_READY"):
+        import kvhooks
+        from split_ready import install as isolate_ready
+        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
+        isolate_ready(kvhooks.installers)
+        bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("PRESSURE_RUNTIME_PROBE"):
         import kvhooks
         from runtime_probe import install as record_runtime

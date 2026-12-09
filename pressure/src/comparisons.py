@@ -2,7 +2,7 @@
 import numpy as np
 import pandas as pd
 from pathlib import Path
-from trace_analysis import tables,save
+from trace_analysis import tables,save,DENSE_LAYER_PARAMS
 def get(name):
     p=tables/name
     return pd.read_csv(p) if p.exists() else pd.DataFrame()
@@ -68,6 +68,11 @@ def paired():
     joins=get("joins.csv.gz");rows=[];process_stats=[]
     if len(joins):
         keys=["rep","gpu","cpu","observer","B","L","S","background"]
+        model_counts=get("join_model_batches.csv")
+        physical={}
+        if len(model_counts):
+            complete=model_counts[(model_counts.expected==model_counts.seen)&model_counts.extra.eq(0)]
+            physical=complete.set_index(["run","B","L","S","arm"]).to_dict("index")
         for _,block in joins.groupby(keys):
             for m,g in block.groupby("mode"):
                 arms={a:d for a,d in g.groupby("arm")}
@@ -86,14 +91,28 @@ def paired():
                         return pd.notna(v) and v==needed
                     match=bytesok(a,expected) and (bytesok(b,expected) if arm in (None,"split") else (pd.isna(b.h2d.iloc[0]) or bytesok(b,0)))
                     ds=pairs[pairs.role=="donors"];peers=pairs[pairs.role=="peers"]
+                    longs=ds.id.mod(2).eq(0);shorts=~longs
+                    tool_to_first=(ds.start-ds.returned)/1e6+ds.ttft
+                    ref_tool_to_first=(ds.start_b-ds.returned_b)/1e6+ds.ttft_b
+                    after_tool=tool_to_first-ref_tool_to_first
                     donor=float((ds.end-ds.returned).min()-(ds.end_b-ds.returned_b).min())/1e6 if len(ds) else None
                     last=(float((peers.end-peers.start.min()).max())-float((peers.end_b-peers.start_b.min()).max()))/1e6 if len(peers) else None
                     item={k:a.iloc[0][k] for k in keys}
+                    def model_arm(d):
+                        first=d.iloc[0]
+                        return physical.get((first.run,first.B,first.L,first.S,first.arm))
+                    lhs,rhs=model_arm(a),model_arm(b)
+                    batch_delta={}
+                    if lhs and rhs and exact and match:
+                        for field in ("batches","mixed","live_tokens","padded_tokens"):
+                            batch_delta[field+"_delta"]=lhs[field]-rhs[field]
+                        batch_delta["modeled_dense_weight_read_delta_GiB"]=batch_delta["batches_delta"]*2*DENSE_LAYER_PARAMS/2**30
                     rows.append(dict(**item,mode=m,label=label,n=len(pairs),exact=bool(exact),byte_match=bool(match),
-                            expected=expected,actual=a.h2d.iloc[0],donor_long_ttft_delta_ms=ds[ds.id==0].ttft.sub(ds[ds.id==0].ttft_b).mean(),
-                            donor_short_ttft_delta_ms=ds[ds.id==1].ttft.sub(ds[ds.id==1].ttft_b).mean(),
+                            expected=expected,actual=a.h2d.iloc[0],donor_long_ttft_delta_ms=(ds.ttft-ds.ttft_b)[longs].mean(),
+                            donor_short_ttft_delta_ms=(ds.ttft-ds.ttft_b)[shorts].mean(),
+                            long_tool_to_first_delta_ms=after_tool[longs].mean(),short_tool_to_first_delta_ms=after_tool[shorts].mean(),
                             earliest_donor_after_tool_delta_ms=donor,peer_last_delta_ms=last,peer_p95_itl_delta_ms=(peers.itl95-peers.itl95_b).median(),
-                            slower_peers=int((peers.tct>peers.tct_b).sum()),peers=len(peers)))
+                            slower_peers=int((peers.tct>peers.tct_b).sum()),peers=len(peers),**batch_delta))
     save("join_pairs.csv",rows)
     save("policy_frontier.csv",compare_policies(rows))
     factorial=[]

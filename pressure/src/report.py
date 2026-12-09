@@ -30,6 +30,7 @@ triple=read("host_cupti.csv.gz")
 chains=read("controlled_cupti.csv");factorial=read("factorial.csv");revisits=read("revisits.csv.gz")
 stages=read("controlled_stages.csv.gz")
 shortcuts=read("notification_pairs.csv")
+separations=read("split_ready_steps.csv")
 ordering=read("restore_order.csv.gz");entry_sizes=read("restore_fragments.csv")
 reuse=read("reuse_lifetime.csv.gz")
 burst_windows=read("natural_cupti_windows.csv");burst_devices=read("natural_cupti_jobs.csv.gz")
@@ -220,7 +221,10 @@ if len(early):
     early["probe_width"]=(early.early_hi-early.early_lo)/1e6
     early["notice_to_admit"]=(early.admission-early.notice)/1e6
 section("8　恢复准入、拆批和逐层消费",
-    "每个软件条件分别保留长短恢复方和在线请求，比较相同输入、全部输出以及 H2D 字节一致的波次。拆批延迟从工具返回时刻起另计。后台类型由受控到达定义；引擎组成观测可区分实际 prefill 与 decode 调度。",
+    "恢复请求有两个起点。HTTP TTFT 从请求发出计时，工具返回至首 token 还包含客户端或策略等待。客户端串行对照 split 等待全部前台请求结束才发出恢复请求。单独的 splitready 对照让已收成功回执的恢复请求在引擎中独占一个调度步，其他请求保留 KV，下一步恢复原生调度。对照保持前台输入、全部输出和 H2D 字节一致。前台类型由受控到达定义，实际混合情况由 model runner 的请求身份确认。",
+    md(join[(join.label=="restore_vs_split") & join["mode"].eq("native") & join.exact & join.byte_match & join.observer.eq(0)].groupby(["gpu","cpu","B"],as_index=False).agg(n=("rep","nunique"),long=("long_tool_to_first_delta_ms","median"),short=("short_tool_to_first_delta_ms","median"),peers=("peer_last_delta_ms","median")),{"gpu":"GPU GiB","cpu":"CPU GiB","B":"前台","n":"进程","long":"并行相对客户端串行，长恢复工具返回至首 token 差 ms","short":"短恢复同口径差 ms","peers":"前台最后完成差 ms"}) if len(join) else "",
+    md(separations.groupby(["rep","observer"],as_index=False).agg(steps=("step","size"),empty=("sent",lambda x:x.eq(0).sum()),admitted=("sent","sum"),other=("unexpected","sum"),seen=("worker_seen","sum"),isolated=("worker_isolated",lambda x:x.eq(True).sum())),{"rep":"重复","observer":"引擎观测","steps":"请求独占的调度步","empty":"该步无请求发出","admitted":"已调度恢复请求","other":"同批其他请求","seen":"worker 见到的首批成员数","isolated":"worker 证实独占的步数"}) if len(separations) else ("已归档的引擎独占对照没有记录到目标恢复请求的独占调度步。" if len(join) and join["mode"].eq("splitready").any() else "引擎独占对照已通过 CPU 调度合约检查，GPU 验证仍在队列中。"),
+    ("物理执行批按 model runner 准备的输入计数。全体请求均覆盖、无额外请求且输出和恢复字节一致时，逐组报告执行批数、混批数、有效 token 和填充 token 的差值。若每批完整读取一次 32 层的 Q/K/V、输出投影与 MLP 的 BF16 权重，可按相差的批次数估算权重读取需求。实际 HBM 读取量受缓存和内核实现影响。"+link("join_model_batches.csv","各工况实际执行批")+ " · "+link("join_pairs.csv","吞吐、时延与权重读取模型")) if (t/"join_model_batches.csv").exists() else "",
     md(early.groupby(["mode","bg","arm"],as_index=False).agg(n=("job","size"),width=("probe_width","median"),notice=("probe_to_notice","median"),admit=("notice_to_admit","median")) if len(early) else early,{"mode":"策略","bg":"前台状态","arm":"请求组合","n":"独立探测 job","width":"完成时间探测区间宽度中位 ms","notice":"首次探测成功至通知中位 ms","admit":"通知至准入中位 ms"}) if len(early) else "",
     "独立线程轮询原生完成事件，额外记录前一次查询起点和首次成功查询终点。探测成功与原生通知可能交错，差值保留符号。通知提前的时间机会还受 GPU 批次边界及模型依赖约束。",
     md(shortcuts.groupby(["observer","arm","B"],as_index=False).agg(n=("job","size"),used=("applied","sum"),gain=("early_to_native_ms","median")) if len(shortcuts) else shortcuts,{"observer":"重型观测","arm":"请求组合","B":"前台并发","n":"已发出通知","used":"提前采用","gain":"早于原生回调的中位 ms"}) if len(shortcuts) else "",

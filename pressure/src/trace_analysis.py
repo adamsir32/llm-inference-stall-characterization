@@ -9,6 +9,7 @@ import re
 import statistics as st
 
 root=Path(__file__).resolve().parents[1];raw=root/"raw/unpacked";tables=root/"tables";tables.mkdir(exist_ok=True)
+DENSE_LAYER_PARAMS=32*(2*4096**2+2*4096*1024+3*4096*14336)
 def jsonl(p):
     if p.exists():
         with p.open(encoding="utf8") as f:
@@ -292,7 +293,7 @@ def analyze(folder):
             long_tool=max((measure(clip(tools[s],[(t0,t1)]))/1e9 for s in sessions),default=0)
             # Fixed real-model path. Give the device generous service ceilings. Ignore attention,
             # LM head and decoding FLOPs, and allow 256 MiB of weights to survive every batch.
-            params=32*(2*4096**2+2*4096*1024+3*4096*14336)
+            params=DENSE_LAYER_PARAMS
             fresh=sum(q["fresh"] for q in queried if q["status"]==200)
             done_rids={q["rid"] for q in real_requests if q["status"]==200}
             forwards=sum(1 for e in events if e["kind"]=="execute" and t0<=e["start"]<=e["end"]<=t1 and
