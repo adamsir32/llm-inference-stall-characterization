@@ -21,6 +21,8 @@ def cases(group):
             random.Random(823+rep).shuffle(items)
             for mode,g,cpu in items:yield rep,mode,g,cpu,rep==0,stress
 if __name__=="__main__":
+    from provenance import begin_controller
+    begin_controller()
     group=sys.argv[1]
     for case in cases(group):
         case=(*case[:4],case[5],int(case[4]))

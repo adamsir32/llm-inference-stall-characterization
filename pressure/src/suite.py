@@ -168,6 +168,8 @@ def cases(group):
                 yield run,(rep,mode,24,12,[join],int(rep==3))
 if __name__=="__main__":
     from itertools import chain
+    from provenance import begin_controller
+    begin_controller()
     group=sys.argv[1]
     if group=="hardware" and not (root/"raw/model-hashes.json").exists():
         sp.run([sys.executable,str(src/"model_hashes.py")],env=c.env,check=True)

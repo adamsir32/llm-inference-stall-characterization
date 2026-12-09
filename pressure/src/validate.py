@@ -4,6 +4,7 @@ import base64
 import hashlib
 import json
 import re
+import tarfile
 import pandas as pd
 from trace_analysis import root,tables
 
@@ -32,6 +33,23 @@ for row in json.loads((root/"raw/catalog.json").read_text()):
     path=root/"raw/archives"/row["file"]
     if hashlib.file_digest(path.open("rb"),"sha256").hexdigest()!=row["sha256"]:raise ValueError(path)
 checks=dict(archives=len(json.loads((root/"raw/catalog.json").read_text())),waves=len(waves),sessions=len(sess),requests=len(req),figures=len(figs))
+packages={}
+for bundle in (root/"raw/sources").glob("*.tar.gz"):
+    files={}
+    with tarfile.open(bundle) as archive:
+        for member in archive.getmembers():
+            name=Path(member.name).name
+            assert member.isfile() and member.name=="src/"+name and name not in files
+            files[name]=hashlib.sha256(archive.extractfile(member).read()).hexdigest()
+    key=hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
+    assert bundle.name==key+".tar.gz",bundle
+    packages[key]=files
+builds=[json.loads(p.read_text()) for p in (root/"raw/unpacked").glob("*/build.json") if (p.parent/".verified").is_file()]
+for build in builds:
+    assert packages[build["source_id"]]==build["source_files"]
+    if build.get("controller_source_id"):assert build["controller_source_id"] in packages
+checks.update(verified_source_bundles=len(packages),attempts_with_source_manifest=len(builds),
+              attempts_with_controller_start_manifest=sum(bool(b.get("controller_source_id")) for b in builds))
 for w in waves.itertuples():
     directory=root/"raw/unpacked"/w.run/f"wave-{w.B}-{w.N}-{w.gap}-{w.wait}"
     assert all((directory/name).is_file() for name in ("before.json","after.json")),directory

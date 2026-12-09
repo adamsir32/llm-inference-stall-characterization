@@ -99,6 +99,15 @@
     "attention_backend": "FLASH_ATTN"
   },
   {
+    "attempt": "1796784831251787063",
+    "mode": "bytecap",
+    "rep": 1,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
     "attempt": "1796775547979976290",
     "mode": "bytecapnew",
     "rep": 0,
