@@ -1,5 +1,6 @@
 """Build the Chinese Markdown and self-contained HTML from the same analyzed tables."""
 import base64
+from datetime import datetime, timedelta, timezone
 import html
 import json
 from pathlib import Path
@@ -9,7 +10,7 @@ import pandas as pd
 import mistune
 
 root=Path(__file__).resolve().parents[1];t=root/"tables"
-def read(name):return pd.read_csv(t/name) if (t/name).exists() else pd.DataFrame()
+def read(name):return pd.read_csv(t/name,low_memory=False) if (t/name).exists() else pd.DataFrame()
 def fmt(v):
     if pd.isna(v):return "—"
     if isinstance(v,(bool,np.bool_)):return "是" if v else "否"
@@ -252,8 +253,27 @@ if extra.exists():sections.append(extra.read_text(encoding="utf8").strip())
 if coverage.get("groups"):
     names={"core":"原始工作流扩容","hardware":"搬运、模型算子与前台对照","source":"源码 Agent 和交叉验证","controls":"缓存及恢复策略","ablations":"原生机制和补丁消融"}
     progress=pd.DataFrame([{"family":names.get(k,k),**v} for k,v in coverage["groups"].items()])
+    gate_path=root/"raw/gate.jsonl"
+    gates=[json.loads(line) for line in gate_path.read_text().splitlines()] if gate_path.is_file() else []
+    stops=sorted(e["unix"] for e in gates if e.get("phase")=="interrupted" and e["foreign_count"]>0)
+    gated=[]
+    for failure in sorted((root/"raw/unpacked").glob("*/failure.json")):
+        if "foreign gpu process" not in failure.read_text().lower():continue
+        archive=json.loads((failure.parent/".condition.json").read_text())
+        start=int(archive["stamp"])/1e9
+        stop=next((stamp for stamp in stops if stamp>=start),None)
+        next_check=next((e for e in gates if stop is not None and e["unix"]>stop and e["phase"]=="before"),None)
+        attempted=list(failure.parent.glob("wave-*"))
+        completed=sum((w/"before.json").is_file() and (w/"after.json").is_file() for w in attempted)
+        stamp=datetime.fromtimestamp(stop,timezone(timedelta(hours=8))).strftime("%m-%d %H:%M:%S") if stop else None
+        file=archive["label"]+"_"+archive["stamp"]+".tar.gz"
+        gated.append(dict(trial="["+archive["label"].split("-o")[0]+"](raw/archives/"+file+")",stop=stamp,
+                    accepted=completed,partial=len(attempted)-completed,
+                    recheck=(next_check["unix"]-stop)/60 if next_check else None))
     section("实验覆盖与失败记录",
         md(progress,{"family":"运行组","waves_accepted":"已完成服务波次","waves_planned":"计划服务波次","standalone_accepted":"已完成独立微基准","standalone_planned":"计划独立微基准"}),
+        md(pd.DataFrame(gated),{"trial":"因共享卡占用中断的工况","stop":"检测时间（上海）","accepted":"此前完整波次","partial":"未完成波次","recheck":"至下次已记录门禁检查 min"}) if gated else "",
+        "遇到其他计算进程时，队列停止自己的服务，保留中断尝试，并在半小时后重新检查。未完成波次保留原始记录。复查间隔为空表示截至该快照尚无下一条检查记录。" if gated else "",
         "同一配置和种子可供多个组复用，各行不可相加作为独立实验总数。服务波次要求同时有前后计数快照，独立程序要求通过自身正确性检查并退出。初期端口配置、派发参数错误以及客户端超时均保留原始尝试。[逐次失败摘要](raw/failures.json)")
 section("复查与数据入口","[复现步骤](REPRODUCE.md) · [逐档校验清单](raw/catalog.json) · [共享卡门禁](raw/gate.jsonl) · [失败运行](raw/failures.json) · [历史固定报告](https://github.com/adamsir32/llm-inference-stall-characterization/blob/6c06d1b4c35b18f77509528a91233b362cfd02f5/lifecycle/REPORT.md)")
 doc="\n\n".join(intro+sections).strip()+"\n"

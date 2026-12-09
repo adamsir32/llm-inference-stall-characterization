@@ -1,7 +1,9 @@
 gpu,cpu,B,L,S,background,mode,reps,n,complete,donor_long_ttft_delta_ms,donor_long_ttft_delta_ms_mean_lo,donor_long_ttft_delta_ms_mean_hi,donor_short_ttft_delta_ms,donor_short_ttft_delta_ms_mean_lo,donor_short_ttft_delta_ms_mean_hi,peer_last_delta_ms,peer_last_delta_ms_mean_lo,peer_last_delta_ms_mean_hi,peer_p95_itl_delta_ms,peer_p95_itl_delta_ms_mean_lo,peer_p95_itl_delta_ms_mean_hi
+12,4,1,8192,16,decode,bytecapnew,1,1,False,-2.594994999999983,,,20.266510999999994,,,-1.916274,,,1.2346292000000076,,
 12,4,1,8192,16,decode,canonical,1,1,False,10.148841000000004,,,12.983868000000001,,,-2.483379,,,2.4271963999999926,,
 12,4,1,8192,16,decode,limit2,1,1,False,-1.7104970000000037,,,3.3818669999999997,,,0.150064,,,4.301444699999973,,
 12,4,8,16384,128,decode,canonical,1,1,False,21.053945,,,60.17638500000001,,,44.796087,,,5.764910099999966,,
+12,4,12,8192,128,mixed,bytecapnew,1,1,False,46.6967545,,,-4.920193500000003,,,-11.350681,,,3.0835958500000054,,
 12,4,12,8192,128,mixed,canonical,1,1,False,48.676286000000005,,,-22.958794499999996,,,8.925423,,,12.378342349999983,,
 12,4,12,8192,128,mixed,limit2,1,1,False,12.12484999999998,,,22.483152500000003,,,-12.896664,,,3.023355999999964,,
 24,12,1,8192,16,decode,counterfact,0,1,False,2.7026839999999765,,,-3.141857999999999,,,0.490728,,,-1.1231942999999731,,

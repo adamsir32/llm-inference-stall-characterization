@@ -4,7 +4,7 @@ from trace_analysis import tables,save
 
 def run():
     jobs=pd.read_csv(tables/"transfers.csv.gz")
-    req=pd.read_csv(tables/"requests.csv.gz")
+    req=pd.read_csv(tables/"requests.csv.gz",low_memory=False)
     wave=["run","B","N","gap","wait"]
     key=wave+["rid"]
     cfg=["rep","mode","gpu","cpu","observer"]

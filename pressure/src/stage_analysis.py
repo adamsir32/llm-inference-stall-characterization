@@ -10,7 +10,8 @@ def run():
         for file in folder.glob("imports-*.jsonl"):
             for row in jsonl(file):
                 origins.append(dict(run=folder.name,mode=cfg["mode"],rep=cfg["rep"],observer=int(cfg["observe"]),**row))
-        configs=list(folder.rglob("joins.jsonl"))
+        configs=[p for p in folder.rglob("joins.jsonl")
+                 if (p.parent/"before.json").is_file() and (p.parent/"after.json").is_file()]
         if not configs:continue
         arms=[w for p in configs for w in jsonl(p)]
         labels={r["id"]:(w,r) for w in arms for r in w["donors"]+w["peers"]}

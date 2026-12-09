@@ -14,7 +14,7 @@ figs=re.findall(r"!\[[^\]]*\]\(([^)]+)\)",report)
 if len(figs)!=html.count("data:image/png;base64,"):raise ValueError("image count")
 for path,b64 in zip(figs,re.findall(r'data:image/png;base64,([^"]+)',html)):
     if base64.b64decode(b64)!=(root/path).read_bytes():raise ValueError(path)
-waves=pd.read_csv(tables/"waves.csv");req=pd.read_csv(tables/"requests.csv.gz");sess=pd.read_csv(tables/"sessions.csv.gz")
+waves=pd.read_csv(tables/"waves.csv");req=pd.read_csv(tables/"requests.csv.gz",low_memory=False);sess=pd.read_csv(tables/"sessions.csv.gz")
 assert waves.sessions.sum()==len(sess) and waves.calls.sum()==len(req)
 assert (waves.final_usage_calls<=waves.valid_calls).all() and waves.final_usage_calls.sum()==req.final_usage.sum()
 assert (waves.sessions<=waves.B).all() and (req.end>=req.arr).all()
@@ -32,6 +32,9 @@ for row in json.loads((root/"raw/catalog.json").read_text()):
     path=root/"raw/archives"/row["file"]
     if hashlib.file_digest(path.open("rb"),"sha256").hexdigest()!=row["sha256"]:raise ValueError(path)
 checks=dict(archives=len(json.loads((root/"raw/catalog.json").read_text())),waves=len(waves),sessions=len(sess),requests=len(req),figures=len(figs))
+for w in waves.itertuples():
+    directory=root/"raw/unpacked"/w.run/f"wave-{w.B}-{w.N}-{w.gap}-{w.wait}"
+    assert all((directory/name).is_file() for name in ("before.json","after.json")),directory
 for table,field in (("arb.csv.gz","verified"),("layers.csv","all_logits_equal")):
     if (tables/table).exists():
         ds=pd.read_csv(tables/table);assert ds[field].all();checks[table]=len(ds)

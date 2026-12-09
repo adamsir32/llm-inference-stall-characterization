@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796779847.1027079,
+  "snapshot_unix": 1796781284.9223237,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -98,7 +98,7 @@
     },
     "controls": {
       "waves_planned": 110,
-      "waves_accepted": 52,
+      "waves_accepted": 57,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
@@ -167,61 +167,6 @@
           16384,
           0,
           100
-        ],
-        [
-          1,
-          "bytecapnew",
-          12,
-          4,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          1,
-          "bytecapnew",
-          12,
-          4,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          1,
-          "gpu",
-          12,
-          0,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          1,
-          "gpu",
-          12,
-          0,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          1,
-          "gpu",
-          12,
-          0,
-          0,
-          64,
-          8192,
-          12,
-          0
         ],
         [
           2,
@@ -745,7 +690,7 @@
       "iteration_finished": false
     },
     "ablations": {
-      "waves_planned": 107,
+      "waves_planned": 111,
       "waves_accepted": 7,
       "standalone_planned": 3,
       "standalone_accepted": 0,
@@ -971,6 +916,17 @@
           0
         ],
         [
+          0,
+          "splitready",
+          24,
+          12,
+          0,
+          8,
+          -3,
+          0,
+          0
+        ],
+        [
           1,
           "adaptive",
           24,
@@ -1253,6 +1209,17 @@
           0,
           64,
           16384,
+          0,
+          0
+        ],
+        [
+          1,
+          "splitready",
+          24,
+          12,
+          0,
+          8,
+          -3,
           0,
           0
         ],
@@ -1565,6 +1532,17 @@
           0
         ],
         [
+          2,
+          "splitready",
+          24,
+          12,
+          0,
+          8,
+          -3,
+          0,
+          0
+        ],
+        [
           3,
           "adaptive",
           24,
@@ -1847,6 +1825,17 @@
           1,
           64,
           16384,
+          0,
+          0
+        ],
+        [
+          3,
+          "splitready",
+          24,
+          12,
+          1,
+          8,
+          -3,
           0,
           0
         ]
@@ -1861,6 +1850,7 @@
   },
   "failed_series_without_completed_attempt": [
     "v2-auto-g56-c24-r2-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0",
+    "v2-bytecap-g12-c4-r1-o0-32x16384g0w100.8x-3g0w0",
     "v2-native-g12-c4-r0-o0-32x16384g0w100.64x8192g12w0.8x-3g0w0",
     "v2-native-g48-c24-r0-o1-16x0g0w0.16x8192g8w0.32x32768g0w0.64x16384g0w0.128x8192g4w0.16x65536g0w0",
     "v2-native-g48-c24-r3-o1-32x32768g0w0.64x16384g0w0"

@@ -5,7 +5,7 @@ from pathlib import Path
 from trace_analysis import tables,save,DENSE_LAYER_PARAMS
 def get(name):
     p=tables/name
-    return pd.read_csv(p) if p.exists() else pd.DataFrame()
+    return pd.read_csv(p,low_memory=False) if p.exists() else pd.DataFrame()
 
 def verified_sequences(requests):
     signatures={}
