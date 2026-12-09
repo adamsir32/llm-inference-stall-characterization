@@ -50,10 +50,25 @@ if len(issuer):
                         "这些差值来自独立传输对照。真实 Agent 的收益还取决于同类长短搬运同时出现的频率。")
 restore_cpu=read("native_restore_cpu.csv")
 backend=read("backend_dependency.csv")
+backend_deltas=read("backend_contrasts.csv")
+backend_interpretation=""
 if len(backend):
-    per_process=backend.groupby(["fragment","access_order","dependency","rep"],as_index=False)[["thread_ms","wall_ms","gate_ms"]].median()
+    query_counts=backend.groupby(["fragment","access_order","dependency"]).gate_complete_at_query.agg(["sum","size"])
+    per_process=backend.groupby(["fragment","access_order","dependency","rep"],as_index=False)[["thread_ms","wall_ms","gate_ms","copy_after_ms"]].median()
     backend=per_process.groupby(["fragment","access_order","dependency"],as_index=False).agg(
-        n=("rep","nunique"),cpu_ms=("thread_ms","median"),wall_ms=("wall_ms","median"),gate_ms=("gate_ms","median"))
+        n=("rep","nunique"),cpu_ms=("thread_ms","median"),wall_ms=("wall_ms","median"),gate_ms=("gate_ms","median"),finish_ms=("copy_after_ms","median"))
+    backend=backend.join((query_counts["sum"].astype(str)+"/"+query_counts["size"].astype(str)).rename("gate_counts"),on=["fragment","access_order","dependency"])
+if len(backend_deltas):
+    native_deltas=backend_deltas[backend_deltas.access_order.eq("ANY")].set_index("condition")
+    interaction=native_deltas.loc["dependent_minus_independent"]
+    if interaction.processes>=3:
+        backend_interpretation=(
+            f"在原生 H2D 所用的 ANY 条件下，保持辅助 kernel 相同，仅增加拷贝流对它的事件依赖，"
+            f"64 KiB 相比 2 MiB 条目的额外后端线程时间又增加 {fmt(interaction.thread_ms)} ms"
+            f"（进程配对交互项，95% t 区间 {fmt(interaction.thread_ms_low)} 至 {fmt(interaction.thread_ms_high)} ms）。"
+            f"对应的设备完成时间交互项为 {fmt(interaction.copy_after_ms)} ms"
+            f"（{fmt(interaction.copy_after_ms_low)} 至 {fmt(interaction.copy_after_ms_high)} ms）。"
+            "线程计时与设备事件描述不同代价。该对照使用预建的地址数组，线上是否具备连续的物理布局、相同的流依赖，以及节省的 CPU 时间是否处在任务关键路径上，需要分别核对。")
 frontier=read("policy_frontier.csv")
 protocols=read("protocol_pairs.csv")
 layouts=read("layout_runtime.csv")
@@ -222,8 +237,10 @@ section("5　长短恢复仲裁、提交与有效带宽",
     md(issuer.assign(direction=issuer.dir.map({0:"H2D / H2D",1:"D2H / D2H",2:"H2D / D2H",3:"D2H / H2D"}),KiB=issuer.frag/1024) if len(issuer) else issuer,{"direction":"长／短方向","KiB":"条目 KiB","depth_MiB":"在途预算 MiB","processes":"进程","dispatch_delta_us":"发起时刻变化 µs","after_call_delta_us":"调用入口至完成变化 µs","finish_delta_us":"预定到达至完成变化 µs","finish_ci_low_us":"进程均值 95% 下界","finish_ci_high_us":"上界"}) if len(issuer) else "",
     ("上表比较独立短请求提交线程相对共用长请求提交线程的变化，负值表示提前。固定长搬运 1 GiB、短搬运 16 MiB、每组 32 个条目、最多四组在途。两个方案均从各次主机时间锚点按相同延迟释放短请求。每个进程先对两种方案各自三次测量取中位数并配对，再跨进程取均值。各列分别取中位数，分项不必相加等于总差。区间反映进程间波动，各进程的跨时钟误差范围另列。改变条目大小也改变了字节预算。"+link("issuer_pairs.csv","逐进程差值及计时界限")) if len(issuer) else "",
     "接口 0/1/2 依次为逐条 DMA、批量 API 和预实例化 Graph。深度 0 表示生产线程可持续向流提交。小请求发起晚、提交函数阻塞和已入流后的等待分别计时，不能据此单独识别 Copy Engine 内部优先级或 FIFO。[复现入口](src/arbitration.cu)",
-    "真实长恢复对应 971 个 2 MiB 页。针对相同的 2,036,334,592 字节，独立对照调用装机 vLLM 搬运算子，保持物理页映射和输入内容相同，分别使用 31,072 个 64 KiB 条目或 971 个 2 MiB 条目。原生 H2D 允许 ANY 源访问顺序，另测 STREAM。两组延时条件执行同一辅助 kernel，其中一组让拷贝流等待完成事件，另一组让两条流独立运行。每次 GPU 输出均逐字节核对。延时 kernel 模拟显式流依赖，不能代表真实驱动队列的内部状态。",
-    md(backend,{"fragment":"条目字节","access_order":"源访问顺序","dependency":"流依赖","n":"独立进程","cpu_ms":"后端线程 ms","wall_ms":"后端墙钟 ms","gate_ms":"辅助 kernel 事件区间 ms"}) if len(backend) else "该对照已排入串行队列。",
+    "以真实长恢复中观察到的 971 个 2 MiB 页为例。针对相同的 2,036,334,592 字节，独立对照调用装机 vLLM 搬运算子，保持主机页到 GPU 目标页的对应关系和输入内容相同，分别使用 31,072 个 64 KiB 条目或 971 个 2 MiB 条目。原生 H2D 允许 ANY 源访问顺序，另测 STREAM。两组延时条件执行同一辅助 kernel，其中一组让拷贝流等待完成事件，另一组让两条流独立运行。每次 GPU 输出均逐字节核对。延时 kernel 模拟显式流依赖，驱动内部状态未知。",
+    md(backend,{"fragment":"条目字节","access_order":"源访问顺序","dependency":"流依赖","n":"独立进程","cpu_ms":"后端线程 ms","wall_ms":"后端墙钟 ms","gate_ms":"辅助流事件区间 ms","gate_counts":"算子返回后首次查询时辅助事件已完成／试验","finish_ms":"共同设备起点至拷贝后事件 ms"}) if len(backend) else "该对照已排入串行队列。",
+    backend_interpretation,
+    ("每个条件取同一进程三次随机顺序试验的中位数。下表文件报告 64 KiB 减 2 MiB 的进程内差值，以及依赖条件减独立流条件的差中差。设备完成时间从计时参考事件起算，包含前序依赖、提交影响和实际传输。"+link("backend_contrasts.csv","按源访问顺序和依赖条件配对的均值与区间")) if len(backend_deltas) else "",
     link("backend_dependency.csv","每次试验的主机 CPU、墙钟、设备事件和内容校验") if len(backend) else "",
     ("以逐方向字节数对照已校验的真实搬运量。只有两个方向均匹配时才计算内部空隙与可见活动占比。系统内置 Nsight Systems 2024.6 对初次批量 API 的六个范围仅登记了普通短拷贝，无法据此估计整个长传输的空闲时间。"+link("nsys_ranges.csv","活动覆盖与字节核对")) if len(hw_ranges) else "")
 section("6　D2H 写回、Token ID 与前台干扰",
@@ -237,6 +254,7 @@ pressure=w[w.observer==1].groupby(["mode","gpu","B","N"],as_index=False).agg(r=(
 lease_rows=w.dropna(subset=["ttl_peak_pages"]).copy() if "ttl_peak_pages" in w else pd.DataFrame()
 if len(revisits):
     revisits["call_checked_pages"]=revisits.tested.where(revisits.async_alloc_evictions.notna(),0)
+    revisits["affected_job"]=revisits.async_alloc_evictions.gt(0).astype(float).where(revisits.async_alloc_evictions.notna())
 if len(lease_rows):
     lease_rows["peak_MiB"]=2*lease_rows.ttl_peak_pages
     lease_rows["mean_MiB"]=2*lease_rows.ttl_page_seconds/lease_rows.wall_s
@@ -249,7 +267,7 @@ section("7　等待恢复的显存、淘汰与级联",
     fig("workingset","64×16K 波次的 GPU 引用量、CPU 已占空间和其中可淘汰部分，按 100 ms 取样。"),link("pressure.csv.gz","逐批状态和分配计数")+" · "+link("pools.csv.gz","各波工作集时序"),
     md(revisits.groupby(["mode","gpu","B","N"],as_index=False).agg(trials=("run","nunique"),lookups=("rid","size"),pages=("tested","sum"),known=("eviction_owner_known","sum"),flag=("evicted_after_async_lookup","sum"),covered=("call_checked_pages","sum"),direct=("async_alloc_evictions",lambda s:s.sum(min_count=1)),held=("evicted_with_remote","sum")) if len(revisits) else revisits,{"mode":"策略","gpu":"池 GiB","B":"并发","N":"材料 token","trials":"观测进程","lookups":"查询次数","pages":"查验页次数","known":"已知淘汰方","flag":"分配方上次查询标记为异步","covered":"新钩子查验页次","direct":"本次异步恢复分配淘汰","held":"上个调度边界有等待页"}),
     "同一页可被重试多次。早期钩子记录了淘汰方请求上一次外部查询的异步标记。该请求恢复后的普通 Decode 分配也可能保留此标记，因此无法用它确认本次分配的用途。新钩子检查淘汰发生的 allocate_slots 调用是否同时设置 delay_cache_blocks 和正的 num_external_computed_tokens；缺少该证据的行留空。等待页数量取上个调度边界。",
-    md(revisits[revisits.confirmed_job.notna()].groupby(["mode","gpu","B","N"],as_index=False).agg(jobs=("confirmed_job","size"),pages=("tested","sum"),covered=("call_checked_pages","sum"),direct=("async_alloc_evictions",lambda s:s.sum(min_count=1)),cross=("other_session_async_alloc_evictions",lambda s:s.sum(min_count=1))) if "confirmed_job" in revisits else pd.DataFrame(),{"mode":"策略","gpu":"池 GiB","B":"并发","N":"材料 token","jobs":"一对一匹配的实际恢复作业","pages":"对应加载页次","covered":"新钩子查验页次","direct":"有异步分配淘汰证据的页次","cross":"其中可确认来自其他会话"}),
+    md(revisits[revisits.confirmed_job.notna()].groupby(["mode","gpu","B","N"],as_index=False).agg(jobs=("confirmed_job","size"),pages=("tested","sum"),covered=("call_checked_pages","sum"),checked_jobs=("affected_job","count"),affected=("affected_job",lambda s:s.sum(min_count=1)),direct=("async_alloc_evictions",lambda s:s.sum(min_count=1)),cross=("other_session_async_alloc_evictions",lambda s:s.sum(min_count=1))) if "confirmed_job" in revisits else pd.DataFrame(),{"mode":"策略","gpu":"池 GiB","B":"并发","N":"材料 token","jobs":"一对一匹配的实际恢复作业","pages":"对应加载页次","covered":"新钩子查验页次","checked_jobs":"新钩子覆盖作业","affected":"含异步分配淘汰页的作业","direct":"有异步分配淘汰证据的页次","cross":"其中可确认来自其他会话"}),
     ("一对一关联要求同一 Agent 请求只有一次正外部查询和一个 H2D 作业，查询覆盖完整 token 页，提交和完成查询的字节均与页数一致。此处只核实观测到的先后关系，能否通过减少提前占位来消除搬运，仍需匹配的干预对照。"+link("revisits.csv.gz","查询、淘汰来源与恢复作业")) if len(revisits) else "",
     md(w[w.byte_gate_checks.notna()],{"mode":"策略","rep":"进程编号","B":"并发","N":"材料 token","byte_gate_checks":"判断次数","byte_gate_deferrals":"推迟次数","max_new_GiB":"新页峰值 GiB","preemptions":"抢占","load_GiB":"H2D GiB","store_GiB":"D2H GiB"}) if w.byte_gate_checks.notna().any() else "",
     md(agents[agents.observer==0].groupby(["mode","gpu","cpu","B","N"],as_index=False).agg(n=("rep","nunique"),pairs=("exact_sessions","sum"),all=("total","sum"),d2h=("store_delta_GiB","median"),tct=("matched_tct_delta_ms","median"),slo=("goodput_delta","median")) if len(agents) else agents,{"mode":"干预","gpu":"标称 GPU GiB","cpu":"CPU GiB","B":"并发","N":"材料 token","n":"进程","pairs":"相同完整会话","all":"会话","d2h":"写回变化 GiB","tct":"匹配 TCT 变化 ms","slo":"整波 SLO goodput 变化／秒"}) if len(agents) else "",

@@ -62,6 +62,7 @@ def run():
               "hot2solo":("readnative",["--kv-transfer-config"]),"hotcap":("hot2solo",[]),
               "auto":("service48",["--kv-cache-memory-bytes"]),"read420":("readnative",[]),"ttlhigh":("readnative",[]),
               "blockmajor":("readnative",[]),"canonical":("mpdirect",["--kv-transfer-config"]),
+              "cascadecap":("cascadebase",[]),"cascadeblock":("cascadebase",[]),"cascadeblockcap":("cascadeblock",[]),
               "gpumatched":("service48",["--kv-offloading-size","--kv-offloading-backend"])}
     for _,x in waves.iterrows():
         mode=x["mode"]
@@ -98,6 +99,15 @@ def run():
             if mode in ("blockmajor","canonical","gpumatched"):
                 expected="BLHNC" if mode=="blockmajor" else "LBHNC"
                 if selected.get(x.run)!=expected or selected.get(y.run)!="LBHNC":mismatch.append("observed_gpu_layout")
+            if mode.startswith("cascade"):
+                for row_id,options in ((x,left_options),(y,right_options)):
+                    policy=row_id["mode"]
+                    layout="BLHNC" if policy.startswith("cascadeblock") else "LBHNC"
+                    cap=policy in ("cascadecap","cascadeblockcap")
+                    if selected.get(row_id.run)!=layout:mismatch.append("observed_gpu_layout")
+                    if options.get("PRESSURE_RESERVED_LIMIT")!=(str(2**31) if cap else None):mismatch.append("reservation_cap")
+                    if options.get("PRESSURE_ONLY_NEW")!=("1" if cap else None):mismatch.append("new_pages_only")
+                    if any(options.get(f)!=("1" if row_id.observer else None) for f in ("PRESSURE_CASCADE","PRESSURE_REUSE_EVICTIONS")):mismatch.append("eviction_observer")
             valid=(y["mode"]==ref and not mismatch)
             row=dict(run=x.run,ref_run=y.run,mode=mode,ref_mode=y["mode"],rep=x.rep,B=x.B,N=x.N,gap=x.gap,
                      wait=x.wait,observer=x.observer,planned_reference=ref,protocol_pass=valid,

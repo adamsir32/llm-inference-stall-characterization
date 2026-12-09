@@ -182,6 +182,25 @@ if (tables/"split_ready_steps.csv").exists():
     assert (steps.worker_seen<=steps.sent).all()
     assert steps.loc[steps.observer.eq(0),"worker_seen"].eq(0).all()
     checks["engine_split_steps"]=len(steps)
+if (tables/"backend_dependency.csv").exists():
+    backend=pd.read_csv(tables/"backend_dependency.csv")
+    axes=["access_order","dependency","fragment","trial"]
+    assert not backend.duplicated(["run",*axes]).any()
+    assert backend.groupby("run").size().eq(36).all()
+    assert backend.source_sha256.nunique()==1 and backend.verified.all()
+    assert backend["bytes"].eq(971*2**21).all()
+    assert (backend.entries*backend.fragment==backend["bytes"]).all()
+    assert (backend.copy_after_ms>=backend.copy_before_ms).all()
+    paired=pd.read_csv(tables/"backend_contrasts.csv")
+    assert len(paired)==8 and paired.processes.eq(backend.run.nunique()).all()
+    for order,data in backend.groupby("access_order"):
+        targets=paired[paired.access_order.eq(order)].set_index("condition")
+        for metric in ("thread_ms","wall_ms","copy_after_ms"):
+            medians=data.groupby(["run","dependency","fragment"])[metric].median().unstack("fragment")
+            per_run=(medians[2**16]-medians[2**21]).unstack("dependency")
+            per_run["dependent_minus_independent"]=per_run.dependent-per_run.independent
+            assert all(abs(targets.loc[c,metric]-per_run[c].mean())<1e-6 for c in per_run.columns)
+    checks["byte_verified_backend_trials"]=len(backend)
 if (tables/"protocol_pairs.csv").exists():
     pairs=pd.read_csv(tables/"protocol_pairs.csv")
     strict=pairs[pairs.protocol_pass]

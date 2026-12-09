@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 151 个尝试归档。完整工作流波次共 172 个，覆盖 9,552 个会话、81,693 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 160 个尝试归档。完整工作流波次共 176 个，覆盖 9,808 个会话、84,371 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>大额恢复的 CUDA API 与搬运有部分重叠。</strong> 在 64×16K 的 3 个独立诊断进程中，2 个捕获到可唯一归属、仅有一条 API 和一条 H2D 活动的大额恢复，共 18 次。API 内先于 H2D 的时段，进程内中位数为 73.95–81.296 ms。API 与自身 H2D 重叠的中位数为 20.515–32.405 ms。这组窗口支持进一步验证后端提交和依赖处理，还无法给出可消除时长。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
@@ -398,6 +398,34 @@
   <td>—</td>
   <td>—</td>
 </tr>
+<tr>
+  <td>readnativerepair</td>
+  <td>3</td>
+  <td>1</td>
+  <td>0.75</td>
+  <td>655</td>
+  <td>515</td>
+  <td>2</td>
+  <td>276.539</td>
+  <td>51.076</td>
+  <td>623.914</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>ttlhigh</td>
+  <td>3</td>
+  <td>1</td>
+  <td>0.75</td>
+  <td>656</td>
+  <td>525</td>
+  <td>2</td>
+  <td>270.136</td>
+  <td>44.332</td>
+  <td>608.268</td>
+  <td>218,070</td>
+  <td>5,960</td>
+</tr>
 </tbody>
 </table>
 <table>
@@ -497,7 +525,7 @@
 <tr>
   <td>64</td>
   <td>16,384</td>
-  <td>10</td>
+  <td>12</td>
   <td>57</td>
   <td>92</td>
   <td>57</td>
@@ -845,6 +873,30 @@
   <td>0</td>
   <td>0</td>
   <td>92</td>
+</tr>
+<tr>
+  <td>readnativerepair</td>
+  <td>3</td>
+  <td>71</td>
+  <td>71</td>
+  <td>71</td>
+  <td>5.558</td>
+  <td>5.41</td>
+  <td>27</td>
+  <td>35.057</td>
+  <td>71</td>
+</tr>
+<tr>
+  <td>ttlhigh</td>
+  <td>3</td>
+  <td>79</td>
+  <td>79</td>
+  <td>79</td>
+  <td>5.519</td>
+  <td>2.136</td>
+  <td>24</td>
+  <td>28.656</td>
+  <td>79</td>
 </tr>
 </tbody>
 </table>
@@ -1949,6 +2001,20 @@
 </thead>
 <tbody>
 <tr>
+  <td>blockmajor</td>
+  <td>BLHNC</td>
+  <td>FLASH_ATTN</td>
+  <td>automatic</td>
+  <td>2</td>
+</tr>
+<tr>
+  <td>blockverify</td>
+  <td>BLHNC</td>
+  <td>FLASH_ATTN</td>
+  <td>automatic</td>
+  <td>1</td>
+</tr>
+<tr>
   <td>canonical</td>
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
@@ -1967,7 +2033,7 @@
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>37</td>
+  <td>38</td>
 </tr>
 </tbody>
 </table>
@@ -2166,6 +2232,19 @@
 </tr>
 </thead>
 <tbody>
+<tr>
+  <td>blockmajor</td>
+  <td>readnative</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>28</td>
+  <td>64</td>
+  <td>3.043</td>
+  <td>3.41</td>
+  <td>-1,761.467</td>
+  <td>0.003</td>
+</tr>
 <tr>
   <td>hot3</td>
   <td>readnative</td>
@@ -2449,8 +2528,159 @@
 </table>
 <p>上表比较独立短请求提交线程相对共用长请求提交线程的变化，负值表示提前。固定长搬运 1 GiB、短搬运 16 MiB、每组 32 个条目、最多四组在途。两个方案均从各次主机时间锚点按相同延迟释放短请求。每个进程先对两种方案各自三次测量取中位数并配对，再跨进程取均值。各列分别取中位数，分项不必相加等于总差。区间反映进程间波动，各进程的跨时钟误差范围另列。改变条目大小也改变了字节预算。<a href="tables/issuer_pairs.csv">逐进程差值及计时界限</a></p>
 <p>接口 0/1/2 依次为逐条 DMA、批量 API 和预实例化 Graph。深度 0 表示生产线程可持续向流提交。小请求发起晚、提交函数阻塞和已入流后的等待分别计时，不能据此单独识别 Copy Engine 内部优先级或 FIFO。<a href="src/arbitration.cu">复现入口</a></p>
-<p>真实长恢复对应 971 个 2 MiB 页。针对相同的 2,036,334,592 字节，独立对照调用装机 vLLM 搬运算子，保持物理页映射和输入内容相同，分别使用 31,072 个 64 KiB 条目或 971 个 2 MiB 条目。原生 H2D 允许 ANY 源访问顺序，另测 STREAM。两组延时条件执行同一辅助 kernel，其中一组让拷贝流等待完成事件，另一组让两条流独立运行。每次 GPU 输出均逐字节核对。延时 kernel 模拟显式流依赖，不能代表真实驱动队列的内部状态。</p>
-<p>该对照已排入串行队列。</p>
+<p>以真实长恢复中观察到的 971 个 2 MiB 页为例。针对相同的 2,036,334,592 字节，独立对照调用装机 vLLM 搬运算子，保持主机页到 GPU 目标页的对应关系和输入内容相同，分别使用 31,072 个 64 KiB 条目或 971 个 2 MiB 条目。原生 H2D 允许 ANY 源访问顺序，另测 STREAM。两组延时条件执行同一辅助 kernel，其中一组让拷贝流等待完成事件，另一组让两条流独立运行。每次 GPU 输出均逐字节核对。延时 kernel 模拟显式流依赖，驱动内部状态未知。</p>
+<table>
+<thead>
+<tr>
+  <th>条目字节</th>
+  <th>源访问顺序</th>
+  <th>流依赖</th>
+  <th>独立进程</th>
+  <th>后端线程 ms</th>
+  <th>后端墙钟 ms</th>
+  <th>辅助流事件区间 ms</th>
+  <th>算子返回后首次查询时辅助事件已完成／试验</th>
+  <th>共同设备起点至拷贝后事件 ms</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>65,536</td>
+  <td>ANY</td>
+  <td>dependent</td>
+  <td>3</td>
+  <td>80.291</td>
+  <td>80.307</td>
+  <td>57.029</td>
+  <td>9/9</td>
+  <td>92.394</td>
+</tr>
+<tr>
+  <td>65,536</td>
+  <td>ANY</td>
+  <td>independent</td>
+  <td>3</td>
+  <td>19.813</td>
+  <td>19.816</td>
+  <td>57.041</td>
+  <td>0/9</td>
+  <td>38.391</td>
+</tr>
+<tr>
+  <td>65,536</td>
+  <td>ANY</td>
+  <td>ready</td>
+  <td>3</td>
+  <td>14.008</td>
+  <td>14.011</td>
+  <td>0.001</td>
+  <td>9/9</td>
+  <td>37.832</td>
+</tr>
+<tr>
+  <td>65,536</td>
+  <td>STREAM</td>
+  <td>dependent</td>
+  <td>3</td>
+  <td>73.066</td>
+  <td>73.082</td>
+  <td>57.036</td>
+  <td>9/9</td>
+  <td>92.413</td>
+</tr>
+<tr>
+  <td>65,536</td>
+  <td>STREAM</td>
+  <td>independent</td>
+  <td>3</td>
+  <td>22.531</td>
+  <td>22.534</td>
+  <td>57.016</td>
+  <td>0/9</td>
+  <td>38.787</td>
+</tr>
+<tr>
+  <td>65,536</td>
+  <td>STREAM</td>
+  <td>ready</td>
+  <td>3</td>
+  <td>13.855</td>
+  <td>13.858</td>
+  <td>0.001</td>
+  <td>9/9</td>
+  <td>38.316</td>
+</tr>
+<tr>
+  <td>2,097,152</td>
+  <td>ANY</td>
+  <td>dependent</td>
+  <td>3</td>
+  <td>0.249</td>
+  <td>0.252</td>
+  <td>57.139</td>
+  <td>0/9</td>
+  <td>92.452</td>
+</tr>
+<tr>
+  <td>2,097,152</td>
+  <td>ANY</td>
+  <td>independent</td>
+  <td>3</td>
+  <td>0.248</td>
+  <td>0.251</td>
+  <td>57.176</td>
+  <td>0/9</td>
+  <td>35.567</td>
+</tr>
+<tr>
+  <td>2,097,152</td>
+  <td>ANY</td>
+  <td>ready</td>
+  <td>3</td>
+  <td>0.247</td>
+  <td>0.25</td>
+  <td>0.001</td>
+  <td>9/9</td>
+  <td>35.561</td>
+</tr>
+<tr>
+  <td>2,097,152</td>
+  <td>STREAM</td>
+  <td>dependent</td>
+  <td>3</td>
+  <td>0.248</td>
+  <td>0.252</td>
+  <td>57.079</td>
+  <td>0/9</td>
+  <td>92.448</td>
+</tr>
+<tr>
+  <td>2,097,152</td>
+  <td>STREAM</td>
+  <td>independent</td>
+  <td>3</td>
+  <td>0.248</td>
+  <td>0.251</td>
+  <td>57.16</td>
+  <td>0/9</td>
+  <td>35.567</td>
+</tr>
+<tr>
+  <td>2,097,152</td>
+  <td>STREAM</td>
+  <td>ready</td>
+  <td>3</td>
+  <td>0.25</td>
+  <td>0.253</td>
+  <td>0.001</td>
+  <td>9/9</td>
+  <td>35.587</td>
+</tr>
+</tbody>
+</table>
+<p>在原生 H2D 所用的 ANY 条件下，保持辅助 kernel 相同，仅增加拷贝流对它的事件依赖，64 KiB 相比 2 MiB 条目的额外后端线程时间又增加 56.161 ms（进程配对交互项，95% t 区间 25.573 至 86.749 ms）。对应的设备完成时间交互项为 -3.258 ms（-5.816 至 -0.7 ms）。线程计时与设备事件描述不同代价。该对照使用预建的地址数组，线上是否具备连续的物理布局、相同的流依赖，以及节省的 CPU 时间是否处在任务关键路径上，需要分别核对。</p>
+<p>每个条件取同一进程三次随机顺序试验的中位数。下表文件报告 64 KiB 减 2 MiB 的进程内差值，以及依赖条件减独立流条件的差中差。设备完成时间从计时参考事件起算，包含前序依赖、提交影响和实际传输。<a href="tables/backend_contrasts.csv">按源访问顺序和依赖条件配对的均值与区间</a></p>
+<p><a href="tables/backend_dependency.csv">每次试验的主机 CPU、墙钟、设备事件和内容校验</a></p>
 <p>以逐方向字节数对照已校验的真实搬运量。只有两个方向均匹配时才计算内部空隙与可见活动占比。系统内置 Nsight Systems 2024.6 对初次批量 API 的六个范围仅登记了普通短拷贝，无法据此估计整个长传输的空闲时间。<a href="tables/nsys_ranges.csv">活动覆盖与字节核对</a></p>
 <h2>6　D2H 写回、Token ID 与前台干扰</h2>
 <p>受控后台按方向、写回片段和在途数量向真实模型 worker 的 CUDA 流提交。前台请求的输出 token 序列逐个校验，恢复方加入计算批次的代价另行测量。采样结果的关键 D2H 通过实际 AsyncOutput 的张量身份、API 时间区间和 CUPTI correlation ID 关联。</p>
@@ -2719,6 +2949,19 @@
   <td>16</td>
   <td>0.083</td>
   <td>1.471</td>
+</tr>
+<tr>
+  <td>ttlhigh</td>
+  <td>48</td>
+  <td>3</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>218,070</td>
+  <td>103,983</td>
+  <td>5,960</td>
+  <td>5,988</td>
+  <td>606.733</td>
+  <td>30.624</td>
 </tr>
 </tbody>
 </table>
@@ -2993,6 +3236,17 @@
   <td>42</td>
 </tr>
 <tr>
+  <td>readnativerepair</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>9.998</td>
+  <td>4.73</td>
+  <td>0</td>
+  <td>42</td>
+</tr>
+<tr>
   <td>ttl</td>
   <td>12</td>
   <td>32</td>
@@ -3002,6 +3256,17 @@
   <td>1.438</td>
   <td>2</td>
   <td>12</td>
+</tr>
+<tr>
+  <td>ttlhigh</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>10</td>
+  <td>4.574</td>
+  <td>0</td>
+  <td>45</td>
 </tr>
 </tbody>
 </table>
@@ -3194,6 +3459,20 @@
   <td>139</td>
 </tr>
 <tr>
+  <td>readnativerepair</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>220</td>
+  <td>83,719</td>
+  <td>83,719</td>
+  <td>54,696</td>
+  <td>83,719</td>
+  <td>53,920</td>
+  <td>58,192</td>
+</tr>
+<tr>
   <td>ttl</td>
   <td>12</td>
   <td>32</td>
@@ -3206,6 +3485,20 @@
   <td>0</td>
   <td>—</td>
   <td>0</td>
+</tr>
+<tr>
+  <td>ttlhigh</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>243</td>
+  <td>67,900</td>
+  <td>67,899</td>
+  <td>40,791</td>
+  <td>67,900</td>
+  <td>35,770</td>
+  <td>43,137</td>
 </tr>
 </tbody>
 </table>
@@ -3220,6 +3513,8 @@
   <th>一对一匹配的实际恢复作业</th>
   <th>对应加载页次</th>
   <th>新钩子查验页次</th>
+  <th>新钩子覆盖作业</th>
+  <th>含异步分配淘汰页的作业</th>
   <th>有异步分配淘汰证据的页次</th>
   <th>其中可确认来自其他会话</th>
 </tr>
@@ -3233,6 +3528,8 @@
   <td>7</td>
   <td>212</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -3244,6 +3541,8 @@
   <td>2</td>
   <td>2</td>
   <td>2</td>
+  <td>2</td>
+  <td>0</td>
   <td>0</td>
   <td>0</td>
 </tr>
@@ -3255,6 +3554,8 @@
   <td>7</td>
   <td>7</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -3266,6 +3567,8 @@
   <td>5</td>
   <td>1,021</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -3277,6 +3580,8 @@
   <td>4</td>
   <td>30</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -3288,6 +3593,8 @@
   <td>3</td>
   <td>3</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -3299,6 +3606,8 @@
   <td>3</td>
   <td>3</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -3310,6 +3619,8 @@
   <td>299</td>
   <td>299</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -3321,6 +3632,8 @@
   <td>69</td>
   <td>2,023</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -3332,6 +3645,8 @@
   <td>241</td>
   <td>14,425</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -3343,6 +3658,8 @@
   <td>163</td>
   <td>16,664</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>—</td>
   <td>—</td>
 </tr>
@@ -3354,8 +3671,23 @@
   <td>199</td>
   <td>337</td>
   <td>0</td>
+  <td>0</td>
   <td>—</td>
   <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>readnativerepair</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>134</td>
+  <td>14,400</td>
+  <td>14,400</td>
+  <td>134</td>
+  <td>49</td>
+  <td>4,904</td>
+  <td>4,904</td>
 </tr>
 <tr>
   <td>ttl</td>
@@ -3365,8 +3697,23 @@
   <td>4</td>
   <td>753</td>
   <td>0</td>
+  <td>0</td>
   <td>—</td>
   <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>ttlhigh</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>143</td>
+  <td>10,752</td>
+  <td>10,752</td>
+  <td>143</td>
+  <td>43</td>
+  <td>43</td>
+  <td>43</td>
 </tr>
 </tbody>
 </table>
@@ -3470,6 +3817,19 @@
   <td>0</td>
 </tr>
 <tr>
+  <td>blockmajor</td>
+  <td>48</td>
+  <td>24</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>17</td>
+  <td>64</td>
+  <td>53.346</td>
+  <td>9,792.856</td>
+  <td>0.003</td>
+</tr>
+<tr>
   <td>budget</td>
   <td>12</td>
   <td>4</td>
@@ -3540,12 +3900,12 @@
   <td>0</td>
   <td>64</td>
   <td>8,192</td>
-  <td>2</td>
-  <td>60</td>
-  <td>128</td>
+  <td>3</td>
+  <td>90</td>
+  <td>192</td>
   <td>—</td>
-  <td>229.567</td>
-  <td>-0.003</td>
+  <td>1,054.064</td>
+  <td>-0.001</td>
 </tr>
 <tr>
   <td>gpu</td>
@@ -3764,19 +4124,19 @@
   <td>12</td>
   <td>4</td>
   <td>1</td>
-  <td>2</td>
-  <td>-364.823</td>
-  <td>-370.47</td>
-  <td>9.311</td>
+  <td>3</td>
+  <td>-359.143</td>
+  <td>-364.29</td>
+  <td>8.078</td>
 </tr>
 <tr>
   <td>12</td>
   <td>4</td>
   <td>8</td>
-  <td>2</td>
-  <td>-310.701</td>
-  <td>-379.36</td>
-  <td>58.988</td>
+  <td>3</td>
+  <td>-307.342</td>
+  <td>-378.707</td>
+  <td>62.57</td>
 </tr>
 <tr>
   <td>12</td>
@@ -4085,88 +4445,102 @@
 </thead>
 <tbody>
 <tr>
+  <td>blockmajor</td>
+  <td>1</td>
+  <td>1</td>
+  <td>0.681</td>
+  <td>-1.344</td>
+</tr>
+<tr>
+  <td>blockmajor</td>
+  <td>16</td>
+  <td>1</td>
+  <td>-33.986</td>
+  <td>-38.158</td>
+</tr>
+<tr>
   <td>budget</td>
   <td>1</td>
-  <td>2</td>
-  <td>-22.028</td>
-  <td>17.626</td>
+  <td>3</td>
+  <td>-18.6</td>
+  <td>17.028</td>
 </tr>
 <tr>
   <td>budget</td>
   <td>8</td>
-  <td>1</td>
-  <td>-13.725</td>
-  <td>15.101</td>
+  <td>2</td>
+  <td>-16.432</td>
+  <td>12.992</td>
 </tr>
 <tr>
   <td>budget</td>
   <td>12</td>
-  <td>1</td>
-  <td>63.041</td>
-  <td>24.019</td>
+  <td>2</td>
+  <td>12.791</td>
+  <td>31.417</td>
 </tr>
 <tr>
   <td>bytecap</td>
   <td>1</td>
-  <td>2</td>
-  <td>-5.208</td>
-  <td>-0.314</td>
+  <td>3</td>
+  <td>-8.197</td>
+  <td>1.336</td>
 </tr>
 <tr>
   <td>bytecap</td>
   <td>8</td>
-  <td>2</td>
-  <td>0.751</td>
-  <td>5.817</td>
+  <td>3</td>
+  <td>-1.845</td>
+  <td>13.283</td>
 </tr>
 <tr>
   <td>bytecap</td>
   <td>12</td>
-  <td>2</td>
-  <td>-4.932</td>
-  <td>-1.124</td>
+  <td>3</td>
+  <td>-17.5</td>
+  <td>6.154</td>
 </tr>
 <tr>
   <td>bytecapnew</td>
   <td>1</td>
-  <td>2</td>
-  <td>-3.884</td>
-  <td>-0.502</td>
+  <td>3</td>
+  <td>-5.174</td>
+  <td>0.913</td>
 </tr>
 <tr>
   <td>bytecapnew</td>
   <td>8</td>
-  <td>1</td>
-  <td>-7.733</td>
-  <td>18.04</td>
+  <td>2</td>
+  <td>-14.504</td>
+  <td>-6.019</td>
 </tr>
 <tr>
   <td>bytecapnew</td>
   <td>12</td>
-  <td>2</td>
-  <td>-13.907</td>
-  <td>-8.591</td>
+  <td>3</td>
+  <td>-0.528</td>
+  <td>-5.831</td>
 </tr>
 <tr>
   <td>canonical</td>
   <td>1</td>
-  <td>2</td>
-  <td>7.045</td>
-  <td>-1.496</td>
+  <td>3</td>
+  <td>3.942</td>
+  <td>-0.509</td>
 </tr>
 <tr>
   <td>canonical</td>
   <td>8</td>
-  <td>2</td>
-  <td>9.955</td>
-  <td>25.997</td>
+  <td>3</td>
+  <td>3.277</td>
+  <td>7.198</td>
 </tr>
 <tr>
   <td>canonical</td>
   <td>12</td>
-  <td>2</td>
-  <td>15.621</td>
-  <td>6.804</td>
+  <td>3</td>
+  <td>2.399</td>
+  <td>4.682</td>
 </tr>
 <tr>
   <td>counterfact</td>
@@ -4206,23 +4580,23 @@
 <tr>
   <td>limit2</td>
   <td>1</td>
-  <td>2</td>
-  <td>-4.055</td>
-  <td>0.211</td>
+  <td>3</td>
+  <td>-6.314</td>
+  <td>0.272</td>
 </tr>
 <tr>
   <td>limit2</td>
   <td>8</td>
-  <td>1</td>
-  <td>-9.18</td>
-  <td>38.78</td>
+  <td>2</td>
+  <td>-9.039</td>
+  <td>5.993</td>
 </tr>
 <tr>
   <td>limit2</td>
   <td>12</td>
-  <td>2</td>
-  <td>-1.187</td>
-  <td>-11.979</td>
+  <td>3</td>
+  <td>-14.498</td>
+  <td>-11.061</td>
 </tr>
 <tr>
   <td>pr65519</td>
@@ -4989,6 +5363,15 @@
   <td>1.458</td>
 </tr>
 <tr>
+  <td>readnativerepair</td>
+  <td>48</td>
+  <td>1</td>
+  <td>671,977</td>
+  <td>63,021</td>
+  <td>38,196</td>
+  <td>1.406</td>
+</tr>
+<tr>
   <td>ttl</td>
   <td>12</td>
   <td>1</td>
@@ -4997,9 +5380,18 @@
   <td>23,233</td>
   <td>0.855</td>
 </tr>
+<tr>
+  <td>ttlhigh</td>
+  <td>48</td>
+  <td>1</td>
+  <td>673,121</td>
+  <td>63,046</td>
+  <td>41,008</td>
+  <td>1.509</td>
+</tr>
 </tbody>
 </table>
-<p>每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。校准要求启动日志中的 GPU 布局相同、正常测量且生成的 token 完全一致。每个进程先取三次试验的中位数，再按进程取中位数。只有满足这些条件且长度在校准范围内，才给出两种路径中较短的耗时。单请求模型放宽前缀连续性，忽略改变决策后对计算排队的影响。逐请求剩余差值以毫秒计，并发请求的差值不能直接求和为整波收益。按理想替换模型回放这批轨迹时，有 619 次请求存在仅在 CPU 命中的页，其中 0 次具有同布局、长度在量程内的重算估计。<a href="tables/oracle_decisions.csv.gz">逐请求缓存与重算参考</a> · <a href="tables/recompute_calibration.csv">按 GPU 布局区分的重算校准</a></p>
+<p>每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。校准要求启动日志中的 GPU 布局相同、正常测量且生成的 token 完全一致。每个进程先取三次试验的中位数，再按进程取中位数。只有满足这些条件且长度在校准范围内，才给出两种路径中较短的耗时。单请求模型放宽前缀连续性，忽略改变决策后对计算排队的影响。逐请求剩余差值以毫秒计，并发请求的差值不能直接求和为整波收益。按理想替换模型回放这批轨迹时，有 718 次请求存在仅在 CPU 命中的页，其中 0 次具有同布局、长度在量程内的重算估计。<a href="tables/oracle_decisions.csv.gz">逐请求缓存与重算参考</a> · <a href="tables/recompute_calibration.csv">按 GPU 布局区分的重算校准</a></p>
 <h2>11　哪些瓶颈已有证据</h2>
 <p>下表使用 24 GiB CPU 池。GPU 池通常显式设为 48 GiB，自动分配一行列出框架选定的实际容量。正常服务进程与引擎插桩进程各自独立启动。长上下文由真实 HotpotQA 文档扩充，材料量受实验控制。</p>
 <table>
@@ -5081,6 +5473,8 @@
 </li>
 <li><p>原生分配策略在 12 GiB GPU、4 GiB CPU 下运行的首个 32×16K 观测波次中，出现 2 次抢占和 5.08 GiB H2D，恢复等待请求新取物理页的峰值为 1.86 GiB。35,107 次外部查询页重访均关联到先前淘汰及分配方，分配方上一次查询标记为异步的次数为 0。重试可能再次计入同一页。该批记录缺少淘汰当次分配的用途，能够确认的是占位、抢占与恢复共存。第 7 节单列使用实际分配参数的观测及其与 H2D 作业的关联。</p>
 </li>
+<li><p>在 48 GiB GPU、24 GiB CPU 的 64×16K 扩充文档波次，使用当次分配参数追踪页身份。原生策略有 134 个 H2D 作业能与唯一一次完整页查询及完成字节一对一匹配。其中 49 个作业合计加载的 4,904 页次（9.58 GiB），最近一次被淘汰时正在为另一个 Agent 的异步恢复分配显存，整波实际 H2D 为 51.08 GiB。相同种子的软 TTL 波次中，143 个已匹配作业中有 43 个出现这一现象，合计 43 页次（86 MiB），整波 H2D 为 44.33 GiB。两波均未记录请求抢占。这确认了“恢复分配淘汰其他会话缓存页，随后发生真实恢复”这段链条。两个数都来自单个观测进程，且两次闭环的请求轨迹可分支。归因字节不能直接视为可避免流量，也不足以估计 TTL 的因果效果。<a href="tables/revisits.csv.gz">逐次淘汰与恢复作业</a> · <a href="tables/protocol_pairs.csv">运行设置及配对</a></p>
+</li>
 <li><p>按新分配页设置 2 GiB 准入上限，同一组任务编号的 32×16K 波次共进行了 29 次限容判断，推迟次数为 0。H2D 却从 5.076 GiB 降到 0.025 GiB，抢占从 2 次升到 5 次。只有 17/32 个会话的完整输入输出序列相同，成功任务从 4 个变为 2 个。这一波的恢复量下降无法归功于限容动作。</p>
 </li>
 <li><p>前台固定为 8 路 Decode，单个独立进程中，注入与恢复相等的 2.016 GiB H2D 且不加入恢复方，使同输出前台请求的完成时间中位数增加 32.52 ms。恢复方已驻留并正常加入时，额外注入相同字节增加 11.82 ms。与此对照配对的完整恢复出现输出分歧，排除在严格对照之外。两项差值的参照批次不同。<a href="tables/factorial.csv">反事实逐次核对</a></p>
@@ -5097,6 +5491,7 @@
 <li>在 48 GiB GPU / 24 GiB CPU、64×16K 的四个原生观测进程中，分别有 33/666、43/677、36/668 和 33/664 次模型请求触发了至少 1 GiB 的单作业恢复。每组的中位恢复量均约 1.90 GiB，对应约 3.1 万个 64 KiB 软件条目。CPU 填表中位数为 0.135–0.141 ms，进入搬运后端至返回的线程 CPU 中位数为 82.9、126.7、102.7、171.7 ms。四个进程均未开启 CUPTI。恢复来自扩充上下文条件下的 LATS 请求，不能据此外推所有工具返回。<a href="tables/native_restore_cpu.csv">分进程线程计时</a></li>
 <li>在另一个独立的 64×16K 重型进程中，六个触发窗口匹配了十个长恢复。每个恢复都关联到一次 <code>cuMemcpyBatchAsync</code> 和一条总字节相符的 H2D 活动。API 历时中位数为 122.1 ms，H2D 为 44.8 ms，同一作业两者重叠的中位数为 32.4 ms。短恢复在窗口内有 5 次到达、8 次提交，其中分别有 1 次和 2 次落在已匹配的长 H2D 活动内。首个独立诊断进程未出现长恢复，窗口内的比例仅描述已采到的机会。<a href="tables/natural_cupti_jobs.csv.gz">逐作业 API 与设备活动</a> · <a href="tables/natural_cupti_windows.csv">时间窗口及分母</a></li>
 <li>这些数据把长恢复的主机开销定位到了搬运后端。四个原生进程中所有长作业的后端线程时间各合计 4.47–9.78 秒。仅凭这些计时还无法拆分驱动命令处理、资源等待期间的忙轮询或其他内部路径，也无法从 API 时间推导整个系统的加速。比较同一输入、相同结果和搬运字节下的块优先布局、提交限额与前台时延，才能判断还剩多少体系结构空间。</li>
+<li>三个独立进程调用同一装机 vLLM 搬运算子，源内容、页对应关系和每次 1.896 GiB 的总量相同。每个条件在进程内测三次并取中位，108 次输出均逐字节验证。在原生 H2D 的 ANY 源访问顺序下，将 31,072 个 64 KiB 条目合为 971 个 2 MiB 条目，拷贝流已就绪时分别节省 12.20、13.76、29.87 ms 后端线程时间。拷贝流显式等待约 57 ms 的辅助 kernel 时，分别节省 70.85、82.55、80.04 ms，而从共同设备起点至拷贝后事件，两种粒度在三个进程中的差均小于 0.12 ms。细粒度提交返回后首次查询辅助事件，9/9 次已完成，粗粒度为 0/9。该现象能解释主机提交线程为何有时被长时间占用。真实 Agent 是否满足相同的依赖条件、其他请求是否因而损失时间，仍需在线对照。<a href="tables/backend_dependency.csv">逐试验计时及内容验证</a> · <a href="tables/backend_contrasts.csv">独立进程配对及交互项</a></li>
 </ul>
 <h2>实验覆盖与失败记录</h2>
 <table>
@@ -5133,16 +5528,16 @@
 </tr>
 <tr>
   <td>缓存及恢复策略</td>
-  <td>107</td>
+  <td>110</td>
   <td>110</td>
   <td>0</td>
   <td>0</td>
 </tr>
 <tr>
   <td>原生机制和补丁消融</td>
-  <td>7</td>
+  <td>11</td>
   <td>113</td>
-  <td>0</td>
+  <td>3</td>
   <td>3</td>
 </tr>
 </tbody>
@@ -5185,7 +5580,7 @@
   <td>wave-64-8192-12-0</td>
   <td>mini-2</td>
   <td>1</td>
-  <td>否</td>
+  <td>是</td>
 </tr>
 <tr>
   <td>ttlhigh</td>
@@ -5194,7 +5589,7 @@
   <td>wave-64-16384-0-0</td>
   <td>mini-50</td>
   <td>1</td>
-  <td>否</td>
+  <td>是</td>
 </tr>
 </tbody>
 </table>

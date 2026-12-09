@@ -22,7 +22,7 @@ def coverage(root):
                 if (wave/"before.json").exists() and (wave/"after.json").exists():
                     seen.add((cfg["rep"],cfg["mode"],cfg["gpu"],cfg["cpu"],int(cfg["observe"]),b,n,g,w))
     groups={}
-    for name in ("core","hardware","source","controls","ablations"):
+    for name in ("core","hardware","source","controls","ablations","cascade"):
         demand=set();standalone=set()
         if name=="core":services=core_cases(name)
         else:
@@ -41,5 +41,5 @@ def coverage(root):
                           iteration_finished=(private/(name+"-finished")).exists())
     return dict(final=False,snapshot_unix=time.time(),groups=groups,
                 failed_series_without_completed_attempt=sorted(fail_series-done_series),
-                coordinator_finished=(private/"all-finished").exists())
+                coordinator_finished=(private/"all-finished").exists() and all(g["iteration_finished"] for g in groups.values()))
 if __name__=="__main__":print(json.dumps(coverage(Path.cwd()),indent=2))

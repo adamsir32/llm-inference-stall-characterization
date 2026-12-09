@@ -75,6 +75,14 @@ def cases(group):
     profile=root/"private/bin/arb"
     stress=[(32,16384,0,100),(64,8192,12,0)]
     join=(8,-3,0,0)
+    if group=="cascade":
+        for rep in range(3):
+            for observe in ((0,1) if rep%2==0 else (1,0)):
+                modes=["cascadebase","cascadecap","cascadeblock","cascadeblockcap"]
+                random.Random(719+2*rep+observe).shuffle(modes)
+                for mode in modes:
+                    yield run,(rep,mode,48,24,[(64,16384,0,0)],observe)
+        return
     for rep in range(3 if group=="hardware" else 4):
         if group=="hardware":
             yield standalone,(f"arbitration-r{rep}",[profile,rep])
@@ -173,7 +181,7 @@ if __name__=="__main__":
     if group=="hardware" and not (root/"raw/model-hashes.json").exists():
         sp.run([sys.executable,str(src/"model_hashes.py")],env=c.env,check=True)
     planned=cases(group)
-    if group=="ablations":
+    if group in ("ablations","cascade"):
         planned=chain(disconnected_replays(),planned,disconnected_replays())
     for fn,args in planned:
         snapshot_between_cases()

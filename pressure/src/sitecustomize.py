@@ -21,6 +21,12 @@ if old:
             import kvhooks
             track_evictions(kvhooks.installers)
     bootstrap=(old/"sitecustomize.py").read_text()
+    # Preserve all requested lightweight interventions when several share an import hook.
+    lightweight=("PRESSURE_ADAPTIVE","PRESSURE_TTL","PRESSURE_RESERVED_LIMIT","PRESSURE_IO","PRESSURE_NOTICE",
+                 "PRESSURE_COUNTERFACT","PRESSURE_SPLIT_READY","PRESSURE_RUNTIME_PROBE","PRESSURE_LAYOUT_LOG")
+    if not os.getenv("KV_EVENT_DIR") and any(os.getenv(flag) for flag in lightweight):
+        import kvhooks
+        kvhooks.installers={}
     if os.getenv("PRESSURE_BURST_LIB"):
         import kvhooks
         from burst_profile import install as observe_natural_restores
@@ -32,13 +38,11 @@ if old:
     if os.getenv("PRESSURE_ADAPTIVE"):
         import kvhooks
         from readiness import install_adaptive
-        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         install_adaptive(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("PRESSURE_TTL"):
         import kvhooks
         from retention import install as add_retention
-        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         add_retention(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("PRESSURE_TTL") or os.getenv("PRESSURE_REUSE_EVICTIONS"):
@@ -48,37 +52,31 @@ if old:
     if os.getenv("PRESSURE_RESERVED_LIMIT"):
         import kvhooks
         from phasehooks import byte_cap
-        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         byte_cap(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("PRESSURE_IO"):
         import kvhooks
         from iohooks import install as instrument_outputs
-        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         instrument_outputs(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("PRESSURE_NOTICE"):
         import kvhooks
         from early_notify import install as install_notification
-        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         install_notification(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("PRESSURE_COUNTERFACT"):
         import kvhooks
         from counterfactual import install as install_control_copy
-        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         install_control_copy(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("PRESSURE_SPLIT_READY"):
         import kvhooks
         from split_ready import install as isolate_ready
-        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         isolate_ready(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("PRESSURE_RUNTIME_PROBE"):
         import kvhooks
         from runtime_probe import install as record_runtime
-        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         record_runtime(kvhooks.installers,bool(os.getenv("KV_EVENT_DIR")))
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     if os.getenv("KV_EVENT_DIR") or os.getenv("PRESSURE_ONLY_NEW"):
@@ -88,7 +86,6 @@ if old:
     if os.getenv("PRESSURE_LAYOUT_LOG"):
         import kvhooks
         from layout_geometry import install as capture_layout
-        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
         capture_layout(kvhooks.installers)
         bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     exec(compile(bootstrap,str(old/"sitecustomize.py"),"exec"))

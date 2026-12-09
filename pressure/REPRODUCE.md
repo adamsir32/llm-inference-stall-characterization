@@ -93,4 +93,6 @@ python src/rebuild.py
 
 `backend_dependency.py` 复用装机 `vllm._custom_ops.swap_blocks_batch`。每个进程按固定映射把 971 个页锁定主存页搬到 GPU，保持每个页的目标地址一致。随机化 64 KiB / 2 MiB 条目、ANY / STREAM 源访问顺序和三种流依赖条件。目标流依赖辅助 kernel 时，等待由 CUDA event 建立。独立流条件保留同一辅助 kernel。用 CUDA event 记录实际延时，`time.thread_time_ns()` 和 `time.monotonic_ns()` 分别计量算子调用的 CPU 与墙钟。计时结束后逐字节核对整块输出。通过串行队列的 `backend-r0` 至 `backend-r2` 运行，独立脚本参数为重复编号和输出 JSONL 路径。
 
+在 64×16K 中观察到恢复分配淘汰其他会话的页后，追加 `cascade` 组。GPU/CPU 池固定为 48/24 GiB，GPU 布局 LBHNC、BLHNC 各测原生分配和 2 GiB 等待恢复新增页预算。预算允许单个超大请求在没有其他等待恢复时前进。每种条件运行三个独立进程种子，正常测量与页身份跟踪分开，组内顺序按种子随机化。所有服务各跑一个波次，代理空闲复用时限均为 0.75 秒。核对服务实际选择的布局、预算配置、输入输出和成功率后再比较。使用原串行队列锁衔接，`python3 src/campaign_queue.py --wait-for-queue` 会等前一队列退出，再跳过已有完成标记的组。
+
 报告中的百分比以请求、会话或物理批次为分母，图表逐项标注。置信区间以服务进程为独立单位。累计搬运字节表示整个波次的流量，可以多次超过缓存容量。背景搬运和前台执行时间重叠，阶段时长只能按对应关键路径取并集。

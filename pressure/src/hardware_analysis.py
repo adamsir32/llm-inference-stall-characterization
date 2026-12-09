@@ -6,12 +6,44 @@ import json
 import re
 from pathlib import Path
 import statistics as st
+from comparisons import interval
 from trace_analysis import raw,tables,jsonl,get,pct,save,union,measure,clip,delta,wave_inventory
 
 def request_metrics(q):
     times=q["pub"]
     gaps=[(b[1]-a[1])/1e6 for a,b in zip(times,times[1:]) if b[0]==a[0]+1]
     return dict(ttft=(times[0][1]-q["arr"])/1e6,tct=(q["end"]-q["arr"])/1e6,itl95=pct(gaps,.95),itl50=pct(gaps,.5),itl_n=len(gaps))
+
+def backend_contrasts(samples):
+    """A process is one replicate. Use the same side kernel in both dependency arms."""
+    cells=defaultdict(list)
+    for r in samples:
+        cells[r["run"],r["access_order"],r["dependency"],r["fragment"]].append(r)
+    pairs=[]
+    for run,order,dependency,size in sorted(cells):
+        if size!=2**16:continue
+        fine=cells[run,order,dependency,size]
+        coarse=cells[run,order,dependency,2**21]
+        rec=dict(run=run,order=order,dependency=dependency)
+        for metric in ("thread_ms","wall_ms","copy_after_ms"):
+            rec[metric]=st.median(x[metric] for x in fine)-st.median(x[metric] for x in coarse)
+        pairs.append(rec)
+    # Interaction in each process, followed by an interval over independent processes.
+    for r in pairs.copy():
+        if r["dependency"]!="dependent":continue
+        independent=next(x for x in pairs if x["run"]==r["run"] and x["order"]==r["order"] and x["dependency"]=="independent")
+        pairs.append(dict(run=r["run"],order=r["order"],dependency="dependent_minus_independent",
+                     **{k:r[k]-independent[k] for k in ("thread_ms","wall_ms","copy_after_ms")}))
+    output=[]
+    for order,condition in sorted({(r["order"],r["dependency"]) for r in pairs}):
+        group=[r for r in pairs if r["order"]==order and r["dependency"]==condition]
+        summary=dict(access_order=order,condition=condition,processes=len(group))
+        for metric in ("thread_ms","wall_ms","copy_after_ms"):
+            deltas=[r[metric] for r in group]
+            summary[metric]=st.mean(deltas)
+            summary[metric+"_low"],summary[metric+"_high"]=interval(deltas)
+        output.append(summary)
+    return output
 
 def summarize():
     arb=[];layer=[];host=[];fg=[];pairs=[];join=[];io_rows=[];cupti=[];samples=[];pareto=[];nsys=[];three_way=[]
@@ -23,7 +55,9 @@ def summarize():
         if label.startswith("backend-r"):
             rows=list(jsonl(folder/"backend.jsonl"))
             settings={(r["fragment"],r["access_order"],r["dependency"],r["trial"]) for r in rows}
-            assert len(settings)==len(rows)==36 and len({r["source_sha256"] for r in rows})==1
+            expected={(f,o,d,i) for f in (2**16,2**21) for o in ("ANY","STREAM")
+                      for d in ("ready","independent","dependent") for i in range(3)}
+            assert settings==expected and len(rows)==36 and len({r["source_sha256"] for r in rows})==1
             for r in rows:
                 assert r["verified"] and r["entries"]*r["fragment"]==r["bytes"]==971*2**21
                 assert r["dependency"]!="dependent" or r["copy_before_ms"]+0.02>=r["gate_end_ms"]
@@ -227,5 +261,6 @@ def summarize():
     save("nsys_ranges.csv",nsys)
     save("host_cupti.csv.gz",three_way)
     save("backend_dependency.csv",backend)
+    save("backend_contrasts.csv",backend_contrasts(backend))
     print("arbitration, layers, foreground, joined, CUPTI",len(arb),len(layer),len(fg),len(join),len(samples))
 if __name__=="__main__":summarize()

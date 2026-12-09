@@ -60,13 +60,15 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
     if mode in ("hot2","hot3","hotcap","hot2solo"):
         args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config={"store_threshold":3 if mode=="hot3" else 2}))]
     ex={"PYTHONPATH":str(src)+":"+str(history/"src")}
-    if mode in ("blockmajor","blockverify"):
+    cascade_modes=("cascadebase","cascadecap","cascadeblock","cascadeblockcap")
+    if mode in ("blockmajor","blockverify","cascadeblock","cascadeblockcap"):
         ex["VLLM_KV_CACHE_LAYOUT"]="BLHNC"
+    if mode in ("cascadebase","cascadecap"):ex["VLLM_KV_CACHE_LAYOUT"]="LBHNC"
     if mode=="gpumatched":ex["VLLM_KV_CACHE_LAYOUT"]="LBHNC"
     if mode=="blockverify":
         if not observe:raise ValueError("content checks require their own instrumented process")
         ex["KV_VERIFY_BYTES"]="1"
-    if mode in ("blockmajor","blockverify","mpdirect","service48"):
+    if mode in ("blockmajor","blockverify","mpdirect","service48",*cascade_modes):
         ex["PRESSURE_LAYOUT_LOG"]=str(out)
     if mode=="limit2":args+=["--max-num-inflight-kv-loads","2"]
     if mode in ("ttl","ttlhigh"):ex["PRESSURE_TTL"]="1"
@@ -77,8 +79,8 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         ex.update(PRESSURE_NOTICE=str(channel),PRESSURE_NOTICE_LOG=str(out/"readiness.jsonl"))
     if mode=="counterfact":ex["PRESSURE_COUNTERFACT"]=str(out)
     if mode=="splitready":ex["PRESSURE_SPLIT_READY"]=str(out/"split-ready.jsonl")
-    if mode in ("bytecap","bytecapnew"):ex["PRESSURE_RESERVED_LIMIT"]=str(2*2**30)
-    if mode=="bytecapnew":ex["PRESSURE_ONLY_NEW"]="1"
+    if mode in ("bytecap","bytecapnew","cascadecap","cascadeblockcap"):ex["PRESSURE_RESERVED_LIMIT"]=str(2*2**30)
+    if mode in ("bytecapnew","cascadecap","cascadeblockcap"):ex["PRESSURE_ONLY_NEW"]="1"
     if mode.startswith("pr") or mode=="hotcap":
         pr=mode[2:7] if mode.startswith("pr") else "70741"
         ex["PYTHONPATH"]=str(root/"private"/("import-"+pr))+":"+ex["PYTHONPATH"]
@@ -97,7 +99,7 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         if not observe:raise ValueError("natural CUPTI windows require an observer process")
         ex["PRESSURE_BURST_LIB"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
     if observe and gpu<=24:ex["PRESSURE_CASCADE"]="1"
-    if observe and mode in ("readnative","readnativerepair","read420","ttlhigh"):
+    if observe and mode in ("readnative","readnativerepair","read420","ttlhigh",*cascade_modes):
         ex.update(PRESSURE_CASCADE="1",PRESSURE_REUSE_EVICTIONS="1")
     if mode=="native" and observe and any(n==-3 for b,n,g,w in waves):ex["PRESSURE_EARLY_PROBE"]="1"
     if observe and mode in ("native","budget1024","pr69923","adaptive","early") and any(n==-3 for b,n,g,w in waves):
@@ -114,7 +116,7 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         options["model_client_read_timeout"]=420 if mode=="read420" else "workflow_default"
     if replay_from:
         options.update(replay_from=failed.name,relay_keepalive_seconds=0.75)
-    if mode in ("service48repair","readnativerepair"):
+    if mode in ("service48repair","readnativerepair",*cascade_modes):
         options["relay_keepalive_seconds"]=0.75
     options["relay_connection_limit"]=100 if mode=="relay100" else 512
     (out/"config.json").write_text(json.dumps(dict(rep=rep,mode=mode,gpu=gpu,cpu=cpu,waves=waves,observe=observe,args=[str(x) for x in args],process_options=options)))
@@ -137,7 +139,7 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
             graphs_piecewise="CUDA graphs (PIECEWISE)" in startup,async_scheduling=True)))
         px={"KV_REFERENCE":"1"}
         if mode!="relay100":px["PRESSURE_WIDE_RELAY"]="1"
-        if replay_from or mode in ("service48repair","readnativerepair"):px["PRESSURE_SHORT_KEEPALIVE"]="1"
+        if replay_from or mode in ("service48repair","readnativerepair",*cascade_modes):px["PRESSURE_SHORT_KEEPALIVE"]="1"
         proxy=c.spawn([c.modern,src/"relay.py",out/"requests.jsonl",c.url,19642],out/"proxy.log",px)
         for i in range(180):
             if c.healthy(c.env["SERVICE_URL"]+"/health"):break

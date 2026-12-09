@@ -16,12 +16,12 @@ def same_process(pid,birth):
     except FileNotFoundError:
         return False
 
-def run_queue(core_pid,core_birth):
+def run_queue(core_pid,core_birth,wait_for_queue=False):
     with (private/"campaign-queue.lock").open("a") as handle:
-        fcntl.flock(handle,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        fcntl.flock(handle,fcntl.LOCK_EX if wait_for_queue else fcntl.LOCK_EX|fcntl.LOCK_NB)
         while not (private/"core-finished").exists() and core_pid and same_process(core_pid,core_birth):
             time.sleep(10)
-        for group in ("core","hardware","source","controls","ablations"):
+        for group in ("core","hardware","source","controls","ablations","cascade"):
             marker=private/(group+"-finished")
             if marker.exists():continue
             command=[sys.executable,"src/fleet.py" if group=="core" else "src/suite.py",group]
@@ -37,5 +37,6 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--core-pid",type=int,default=0)
     parser.add_argument("--core-birth",default="")
+    parser.add_argument("--wait-for-queue",action="store_true",help="wait for the preceding coordinator to release its lock")
     opts=parser.parse_args()
-    run_queue(opts.core_pid,opts.core_birth)
+    run_queue(opts.core_pid,opts.core_birth,opts.wait_for_queue)
