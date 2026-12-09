@@ -140,6 +140,11 @@
     "sha256": "6c82e6bbf01016330bbb95e1f7107a776e0a6b57c1a78f720e1c850ffce4fefa"
   },
   {
+    "file": "v2-budget-g12-c4-r1-o0-32x16384g0w100.8x-3g0w0_1796785144223271312.tar.gz",
+    "bytes": 278661,
+    "sha256": "0b7385686aaf798d581f5c74fff8a72ed11ea93056dca89b57cb34a3e058b5b2"
+  },
+  {
     "file": "v2-burstprofile-g48-c24-r0-o1-64x16384g0w0_1796771267976017571.tar.gz",
     "bytes": 1438161,
     "sha256": "2a8453ee4c94877cdafd5ac2ffb9e2bcc02e203cc34450f86b709f91f4099a71"
@@ -148,6 +153,11 @@
     "file": "v2-burstprofile-g48-c24-r1-o1-64x16384g0w0_1796776263096857987.tar.gz",
     "bytes": 3391895,
     "sha256": "45924748aa4d0d1de4cc4bf0c2995ec820a6af6cea4204ad586a42c8d382cd9e"
+  },
+  {
+    "file": "v2-burstprofile-g48-c24-r2-o1-64x16384g0w0_1796785507536097179.tar.gz",
+    "bytes": 3536438,
+    "sha256": "8294887eaf8fea98379b5f643f75beb94246662a39687481127f6f2840ef4d2d"
   },
   {
     "file": "v2-bytecap-g12-c4-r0-o0-32x16384g0w100.8x-3g0w0_1796773565392987421.tar.gz",
@@ -273,6 +283,11 @@
     "file": "v2-hostprofile-g24-c12-r1-o1-8x-2g0w0_1796776227136069447.tar.gz",
     "bytes": 1858247,
     "sha256": "6da0348789cfabb1764c4829437426747ec5d72ec4ea9635508f028836823542"
+  },
+  {
+    "file": "v2-hostprofile-g24-c12-r2-o1-8x-2g0w0_1796785470298151818.tar.gz",
+    "bytes": 1858324,
+    "sha256": "865c73e5346251355b733bd680da52514aa7ee9911b307a7b8f5ae3f597550b2"
   },
   {
     "file": "v2-hot2-g48-c24-r0-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796758536371172468.tar.gz",
@@ -565,6 +580,11 @@
     "sha256": "6adc747560310c53c9fc3781aac95b09ccde5c3f1ef10a48d35276cd9335949b"
   },
   {
+    "file": "v2-read420-g48-c24-r2-o0-64x16384g0w0_1796786480068635211.tar.gz",
+    "bytes": 309197,
+    "sha256": "f0dbf984de08ad30d62a2f7bf350cbcac3a10620fba3021204b10bbc7bc89551"
+  },
+  {
     "file": "v2-readnative-g48-c24-r0-o0-64x16384g0w0_1796771526422303058.tar.gz",
     "bytes": 270457,
     "sha256": "ea2df40572605cbd0093251f860558f2b5d7e824b950cfc05aa830a05ae52817"
@@ -573,6 +593,11 @@
     "file": "v2-readnative-g48-c24-r1-o0-64x16384g0w0_1796777243575336023.tar.gz",
     "bytes": 261100,
     "sha256": "e61ee1ea262646a8353d1a490aa3bda76a476eb5b36a3bfeece3c1eb985e13c8"
+  },
+  {
+    "file": "v2-readnative-g48-c24-r2-o0-64x16384g0w0_1796786162268228074.tar.gz",
+    "bytes": 263124,
+    "sha256": "03f5f255a3108f19bac32722157d60a5782e6e6c50cb3addc747747735aff5be"
   },
   {
     "file": "v2-relay100-g48-c24-r0-o0-128x0g0w0_1796757581874732498.tar.gz",
@@ -608,5 +633,10 @@
     "file": "v2-ttlhigh-g48-c24-r1-o0-64x16384g0w0_1796776917847460168.tar.gz",
     "bytes": 276903,
     "sha256": "cc13a709ad436ef1a93817748d77370ee92e7ce484c3badd480ca870ffcd2ff9"
+  },
+  {
+    "file": "v2-ttlhigh-g48-c24-r2-o0-64x16384g0w0_1796785832744124276.tar.gz",
+    "bytes": 276458,
+    "sha256": "8a19c72c31979f3f938e0cfefdf5ea6bddf024e7b936ae950fa3ba9ed0705c68"
   }
 ]

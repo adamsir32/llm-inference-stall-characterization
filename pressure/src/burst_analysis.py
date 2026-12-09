@@ -41,7 +41,7 @@ def run():
             with (trace/"activities.csv").open() as f:
                 acts=list(csv.DictReader(f))
             api=[];copies=defaultdict(list);names=defaultdict(set)
-            activity={k:[] for k in ("kernel","other_h2d","d2h")}
+            activity={k:[] for k in ("kernel","other_h2d","d2h","other_copy","memset")}
             for a in acts:
                 s,e=int(a["start"])+offset,int(a["end"])+offset
                 if a["kind"] in ("driver","runtime") and "memcpy" in a["name"].lower():
@@ -52,18 +52,27 @@ def run():
                     activity["other_h2d"].append((s,e))
                 elif a["kind"]=="copy" and a["name"]=="2":
                     activity["d2h"].append((s,e))
+                elif a["kind"]=="copy":
+                    activity["other_copy"].append((s,e))
                 elif a["kind"]=="kernel":
                     activity["kernel"].append((s,e))
+                elif a["kind"]=="set":
+                    activity["memset"].append((s,e))
             activity={key:union(spans) for key,spans in activity.items()}
+            visible=union(span for spans in activity.values() for span in spans)
             api.sort();starts=[a[0] for a in api]
-            matched=[];windows_seen=0;owner_ids=defaultdict(set);job_apis={}
-            for job in eligible.index:
-                spans=submits[job]
-                if not spans or not all(lo<=s<=e<=hi for s,e in spans):continue
-                windows_seen+=1
+            matched=[];windows_seen=0;owner_ids=defaultdict(set);possible_owners=defaultdict(set);job_apis={}
+            for job,spans in submits.items():
+                for s,e in spans:
+                    near=api[bisect_left(starts,s-uncertainty):bisect_right(starts,e+uncertainty)]
+                    for a,b,corr in near:
+                        # One common clock shift must put both API endpoints inside this submission.
+                        if corr in copies and max(-uncertainty,s-a)<=min(uncertainty,e-b):
+                            possible_owners[corr].add(job)
                 found=[a for s,e in spans for a in api[bisect_left(starts,s):bisect_right(starts,e)] if a[1]<=e and a[2] in copies]
-                job_apis[job]=found
                 for _,_,corr in found:owner_ids[corr].add(job)
+                if job in eligible.index and all(lo<=s<=e<=hi for s,e in spans):
+                    windows_seen+=1;job_apis[job]=found
             for job,found in job_apis.items():
                 meta=eligible.loc[job];ids={a[2] for a in found}
                 if not ids or any(len(owner_ids[c])!=1 for c in ids):continue
@@ -77,17 +86,20 @@ def run():
                 before=clip(api_spans,[(api_start,first)]) if first>api_start else []
                 overlap={key+"_before_first_ms":measure(clip(spans,before))/1e6
                          for key,spans in activity.items()}
+                visible_ns=measure(clip(visible,before))
                 matched.append(dict(run=folder.name,rep=cfg["rep"],window=idx,rid=meta.rid,job=job,
                     size_class=req.size_class,bytes=int(meta.bytes),arrival=int(req.arrival),
                     submit=int(meta.start),api_start=api_start,api_end=api_end,
                     correlated_api_names=",".join(sorted(set.union(*(names[c] for c in ids)))),
+                    no_alternate_h2d_owner=all(possible_owners[c]=={job} for c in ids),
                     api_correlations=len(ids),api_union_ms=measure(api_spans)/1e6,entries=int(meta.fragments),
                     list_cpu_ms=meta.list_thread_us/1000,submit_cpu_ms=meta.submit_thread_us/1000,
                     submit_wall_ms=meta.submit_wall_us/1000,api_before_first_ms=measure(before)/1e6,
+                    visible_before_first_ms=visible_ns/1e6,uncovered_before_first_ms=(measure(before)-visible_ns)/1e6,
                     api_own_copy_overlap_ms=measure(clip(api_spans,ranges))/1e6,**overlap,
                     first_copy=first,last_copy=last,activities=len(pieces),copy_union_ms=measure(ranges)/1e6,
                     uncertainty_ns=uncertainty,ranges=ranges))
-            longs=[r for r in matched if r["size_class"]=="long"]
+            longs=[r for r in matched if r["size_class"]=="long" and r["no_alternate_h2d_owner"]]
             for r in matched:
                 others=[l for l in longs if l["rid"]!=r["rid"]]
                 for key in ("arrival","submit","api_end"):
@@ -107,7 +119,9 @@ def run():
                 short_counts[field+"_short_stamps"]=len(inside)
                 short_counts[field+"_short_in_long"]=sum(any(a<t<b for a,b in long_ranges) for t in inside)
             coverage.append(dict(run=folder.name,rep=cfg["rep"],window=idx,window_ms=(hi-lo)/1e6,**short_counts,
-                eligible_jobs=windows_seen,byte_matched_jobs=len(matched),matched_longs=len(longs),uncertainty_ns=uncertainty))
+                eligible_jobs=windows_seen,byte_matched_jobs=len(matched),
+                matched_longs=sum(r["size_class"]=="long" for r in matched),
+                unambiguous_longs=len(longs),uncertainty_ns=uncertainty))
             completed+=1
         attempts.append(dict(run=folder.name,rep=cfg["rep"],service_completed=(folder/"done.json").exists(),
             observed_long_requests=int(requests.size_class.eq("long").sum()),opened_windows=len(traces),

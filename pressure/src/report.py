@@ -67,6 +67,12 @@ plain=large[large.observer==0].load_GiB.dropna()
 if len(plain)>=3:
     obs_large=large[large.observer==1]
     intro.append(f"**在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。** 扩充真实文档的 64×16K 工况中，{len(plain)} 个正常服务进程的整波 H2D 为 {fmt(plain.min())}–{fmt(plain.max())} GiB。可追踪的工具返回候选中，{fmt(obs_large.observed_candidates.sum())} 次有查询观测，{fmt(obs_large.restored_candidates.sum())} 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。")
+if len(burst_devices):
+    long_jobs=burst_devices[burst_devices.size_class.eq("long") & burst_devices.no_alternate_h2d_owner &
+                           burst_devices.api_correlations.eq(1) & burst_devices.activities.eq(1)]
+    timing=long_jobs.groupby("run").median(numeric_only=True)
+    if len(timing)>=2:
+        intro.append(f"**大额恢复的 CUDA API 与搬运有部分重叠。** 在 64×16K 的 {len(burst_attempts)} 个独立诊断进程中，{len(timing)} 个捕获到可唯一归属、仅有一条 API 和一条 H2D 活动的大额恢复，共 {len(long_jobs)} 次。API 内先于 H2D 的时段，进程内中位数为 {fmt(timing.api_before_first_ms.min())}–{fmt(timing.api_before_first_ms.max())} ms。API 与自身 H2D 重叠的中位数为 {fmt(timing.api_own_copy_overlap_ms.min())}–{fmt(timing.api_own_copy_overlap_ms.max())} ms。这组窗口支持进一步验证后端提交和依赖处理，还无法给出可消除时长。")
 tails=arb[(arb.series=="tail")&(arb.long_bytes==2**30)&(arb.short_bytes==2**21)&arb.arrived_during] if len(arb) else arb
 if len(tails):
     rates=tails.groupby("depth").bw.median()
@@ -136,13 +142,14 @@ if not r.empty:
         md(fragments.groupby(["bytes_per_entry"],as_index=False).agg(entries=("entries","sum"),waves=("run","nunique"),gib=("bytes",lambda x:x.sum()/2**30)) if len(fragments) else fragments,{"bytes_per_entry":"单个软件搬运条目 B","entries":"条目总数","waves":"独立服务进程","gib":"请求已归属 H2D GiB"}) if len(fragments) else "",
         ("条目来自真实连接器提交给搬运接口的地址与长度列表。逐页条目和 CUPTI 拷贝活动在批量 API 下可呈多对一，硬件描述符数未知。"+link("restore_fragments.csv","逐波次、逐大小的条目分布")) if len(fragments) else "",
         md(burst_attempts,{"rep":"诊断进程","service_completed":"服务正常结束","observed_long_requests":"单作业长恢复","opened_windows":"开启窗口","analyzed_windows":"完整窗口"}) if len(burst_attempts) else "",
-        md(burst_windows.groupby("rep",as_index=False).agg(windows=("window","size"),eligible=("eligible_jobs","sum"),matched=("byte_matched_jobs","sum"),longs=("matched_longs","sum")) if len(burst_windows) else burst_windows,{"rep":"诊断进程","windows":"长恢复触发窗口","eligible":"窗口内完整提交","matched":"唯一关联且字节相符","longs":"其中长恢复"}) if len(burst_windows) else "",
+        md(burst_windows.groupby("rep",as_index=False).agg(windows=("window","size"),eligible=("eligible_jobs","sum"),matched=("byte_matched_jobs","sum"),longs=("matched_longs","sum"),unique=("unambiguous_longs","sum")) if len(burst_windows) else burst_windows,{"rep":"诊断进程","windows":"长恢复触发窗口","eligible":"窗口内完整提交","matched":"唯一关联且字节相符","longs":"其中长恢复","unique":"计入时钟误差后仍无备选的长恢复"}) if len(burst_windows) else "",
         md(burst_windows.groupby("rep",as_index=False).agg(arr=("arrival_short_stamps","sum"),ain=("arrival_short_in_long","sum"),sub=("first_submit_short_stamps","sum"),sin=("first_submit_short_in_long","sum")) if len(burst_windows) else burst_windows,{"rep":"诊断进程","arr":"窗口内短恢复到达","ain":"落在已匹配长 H2D 活动内","sub":"窗口内短恢复提交","sin":"落在已匹配长 H2D 活动内的提交"}) if len(burst_windows) else "",
-        ("这些窗口由工作流实际提出的大额恢复触发。逐作业关联要求完整提交、唯一 correlation ID 归属和搬运字节一致。另行统计窗口内所有单作业短恢复的到达和提交，包括后来才开始搬运的短请求。判定重叠时从两端扣除时钟锚点误差。一次批量 API 可只对应一条 CUPTI 拷贝活动，内部各描述符的执行次序和空隙未知。"+link("natural_cupti_windows.csv","窗口与覆盖率")) if len(burst_windows) else "",
+        ("工作流实际提出的大额恢复触发采样。逐作业关联要求完整提交、按时钟估计值有唯一 correlation ID 归属，并且搬运字节一致。计算短请求是否落入长拷贝时，另要求长作业在时钟误差范围内没有其他 H2D 提交能够容纳同一 API，并从活动两端扣除锚点误差。到达与提交分别计数，包含在窗口结束后才开始搬运的短请求。一次批量 API 可只对应一条 CUPTI 拷贝活动，内部描述符的执行次序和间隙未知。"+link("natural_cupti_windows.csv","窗口与覆盖率")) if len(burst_windows) else "",
         md(restore_cpu[restore_cpu.size_class=="long"].assign(mib=lambda d:d.bytes_p50/2**20,cpu_ms=lambda d:d.submit_cpu_p50_us/1000,p95_ms=lambda d:d.submit_cpu_p95_us/1000,wall_ms=lambda d:d.submit_wall_p50_us/1000),{"rep":"64×16K 原生观测进程","jobs":"单作业长恢复","mib":"体积中位 MiB","entries_p50":"软件条目中位","list_cpu_p50_us":"填表 CPU 中位 µs","cpu_ms":"后端调用 CPU 中位 ms","wall_ms":"后端墙钟中位 ms","p95_ms":"后端 CPU p95 ms"}) if len(restore_cpu) else "",
         ("原生 48 GiB GPU / 24 GiB CPU 的这组测量包裹后端调用，未开启 CUPTI。计时范围从进入实际搬运函数到它返回，填表计时单列。表中的 CPU 时间使用同一线程的时钟。"+link("native_restore_cpu.csv","分进程、分恢复大小的成本")) if len(restore_cpu) else "",
         md(burst_devices[burst_devices.size_class=="long"].groupby("rep",as_index=False).agg(n=("job","size"),api=("api_union_ms","median"),pre=("api_before_first_ms","median"),over=("api_own_copy_overlap_ms","median"),device=("copy_union_ms","median"),while_copy=("api_end_to_first_copy_us",lambda x:(x<0).sum())),{"rep":"独立 CUPTI 进程","n":"已匹配长恢复","api":"API 中位 ms","pre":"API 内首笔 H2D 之前中位 ms","over":"API 与自身 H2D 重叠中位 ms","device":"H2D 活动中位 ms","while_copy":"首笔 H2D 早于 API 返回"}) if len(burst_devices) else "",
-        ("API 与 H2D 重叠表逐作业取区间并集。后端线程可能在 CUDA 调用内执行命令处理或等待下游资源。线程 CPU 时间和 API 总耗时均不能单独识别这两种原因，也不能直接作为可回收的请求时间。原始表另列每个 API 返回前的同作业拷贝，以及首笔 H2D 之前可见的其他搬运与 kernel 活动。"+link("natural_cupti_jobs.csv.gz","逐作业的 API、活动与时钟")) if len(burst_devices) else "",
+        md(burst_devices[burst_devices.size_class=="long"].groupby("rep",as_index=False).agg(n=("job","size"),pre=("api_before_first_ms","median"),visible=("visible_before_first_ms","median"),uncovered=("uncovered_before_first_ms","median")),{"rep":"独立 CUPTI 进程","n":"匹配长作业数","pre":"API 内首笔 H2D 前时长中位 ms","visible":"其中可见设备活动中位 ms","uncovered":"其中无设备活动记录中位 ms"}) if len(burst_devices) else "",
+        ("可见设备活动包括该进程记录的 kernel、各方向拷贝和显存填充。逐作业对重叠区间取并集，再跨作业分别取中位数。未被这些记录覆盖的时段可能包含驱动内部命令准备或依赖解析，硬件队列状态和实际可回收时间仍未知。"+link("natural_cupti_jobs.csv.gz","逐作业的 API、活动与时钟")) if len(burst_devices) else "",
         fig("long_restore_api","左图为原生引擎各独立进程的后端调用线程 CPU 中位时间。右图取首个捕获到长恢复的独立 CUPTI 进程，按提交先后显示最早十个单 API、单 H2D 活动且字节核对成功的长作业。每行单独以该 API 入口为时间零点。"),
         md(attributable,{"family":"工作流","passed_session":"通过任务验收","sessions":"会话","calls":"请求","loads":"恢复 job","GiB":"H2D GiB","tools":"可追踪工具返回"}),"模型请求完成、工具实际运行和任务答对分别计数。搜索工作流可以产生大量模型分支而始终没有成功执行工具。该组恢复对成功任务的代表性由上表限定。",
         fig("timeline","32×32K 一个完整闭环波次，横轴为同机单调时钟秒，纵轴为实际会话。"),

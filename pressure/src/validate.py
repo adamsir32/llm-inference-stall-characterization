@@ -77,12 +77,17 @@ if (tables/"natural_cupti_jobs.csv.gz").exists():
     windows=pd.read_csv(tables/"natural_cupti_windows.csv")
     assert not burst.duplicated(["run","job"]).any()
     assert len(burst)==windows.byte_matched_jobs.sum()
+    assert burst.size_class.eq("long").sum()==windows.matched_longs.sum()
+    assert (burst.size_class.eq("long") & burst.no_alternate_h2d_owner).sum()==windows.unambiguous_longs.sum()
     assert (burst.entries.gt(0)&burst.activities.gt(0)&burst.api_correlations.gt(0)).all()
     for col in ("api_before_first_ms","api_own_copy_overlap_ms"):
         assert burst[col].between(0,burst.api_union_ms+1e-6).all()
     assert (burst.api_own_copy_overlap_ms<=burst.copy_union_ms+1e-6).all()
-    for col in ("kernel","d2h","other_h2d"):
+    for col in ("kernel","d2h","other_h2d","other_copy","memset","visible","uncovered"):
         assert burst[col+"_before_first_ms"].between(0,burst.api_before_first_ms+1e-6).all()
+    assert (burst.visible_before_first_ms+burst.uncovered_before_first_ms-burst.api_before_first_ms).abs().lt(1e-6).all()
+    for col in ("kernel","d2h","other_h2d","other_copy","memset"):
+        assert (burst[col+"_before_first_ms"]<=burst.visible_before_first_ms+1e-6).all()
     for event in ("arrival","first_submit"):
         assert windows[event+"_short_in_long"].between(0,windows[event+"_short_stamps"]).all()
     checks["natural_cupti_byte_matched_jobs"]=len(burst)
