@@ -172,6 +172,20 @@ decisions=read("oracle_decisions.csv.gz")
 prefix=read("oracle_prefix_replay.csv.gz")
 tail=read("tail_boundary.csv.gz")
 tail_counts=pd.DataFrame()
+tail_pairs=protocols[protocols["mode"].eq("taillocal") & protocols.ref_mode.eq("cascadebase") & protocols.protocol_pass].copy() if len(protocols) else pd.DataFrame()
+tail_evidence=""
+if len(tail_pairs):
+    observed=tail_pairs[tail_pairs.observer.eq(1)]
+    default=tail[tail.run.isin(observed.ref_run) & tail.local_policy.eq(False)] if len(tail) else tail
+    local=tail[tail.run.isin(observed.run) & tail.local_policy.eq(True)] if len(tail) else tail
+    if len(local) and len(default):
+        jobs=int(default.verified_page.sum())
+        tail_evidence=(f"对照和干预协议均验证的 {len(observed)} 个观测种子中，默认策略有 {jobs}/{len(default)} 次末页查询"
+                       f"对应恰好一个已完成的 2 MiB H2D，共 {2*jobs:,} MiB。开启末页重算后，"
+                       f"{len(local):,} 次命中干预规则的查询共对应 {int(local.job_count.sum())} 个 H2D 作业。"
+                       "这些计数包含响应未走到最终用量的查询。各组闭环运行独立，候选请求数量可以不同。")
+    tail_pairs["delta_load"]=tail_pairs.load_GiB-tail_pairs.ref_load_GiB
+    tail_pairs["delta_tct_s"]=tail_pairs.tct_delta_ms/1000
 if len(tail):
     last_page=tail[tail.session.str.startswith("lats-") & tail.final_usage.eq(1) & tail.N.eq(tail.prompt) &
                    tail["mode"].isin(["native","cascadebase","taillocal"]) & tail.cpu.gt(0)].copy()
@@ -389,7 +403,7 @@ section("4　装机版本、强基线及补丁",
     ("8 路 Decode 配有 2 GiB 和 16 MiB 恢复。16 路混合负载配有 4 GiB 和 128 MiB 恢复。两种工况均在工具返回后启动长短请求，短请求的发送线程额外等待 4 或 6 ms。TTFT 自各请求发出起算，前台整波自最早前台请求发出计至最后一个结束。区间按独立进程计算。"+link("preset_intervals.csv","分组均值、样本量与进程间 95% 区间")) if len(preset) else "",
     "装机 vLLM 为 0.34.0，wheel 内嵌版本为 g62d4bc3c7。服务使用的上游提交为 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca。四个补丁分别保存安装适配及独立运行结果。CUDA 微基准由 nvcc 12.8.93 编译。[vLLM 装机提交](https://github.com/vllm-project/vllm/commit/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca)",
     "H100 PCIe 81,559 MiB，PCIe Gen5 ×16，驱动 570.124.06，单 NUMA 节点的 AMD Ryzen 9 9950X，16 核 32 线程。模型服务使用 CUDA 13 兼容运行时、BF16、原生前缀缓存、异步调度及 CUDA Graph。页大小为 16 token，完整模型每页 2 MiB。48 GiB 对照显式固定 GPU 池，auto 条件由框架核定容量。采样回传使用原生独立输出流。[平台实测](raw/platform.txt) · [历史环境及工具链](../lifecycle/REPRODUCE.md)",
-    "| PR | 当日状态 | 单卡消融路径 |\n|---|---|---|\n"+"\n".join(f"| [#{p['number']}]({p['url']}) | {p['state']}，合并 {fmt(p['merged'])} | "+{65519:"按步限制提交的软件条目",66511:"单卡直接布局的 DMA／Triton 启动校准",69923:"单卡 MRV2 关键批元数据的 SM 复制",70741:"按步提交及未完成条目上限"}[p["number"]]+" |" for p in ports),
+    "| PR | 2026-12-09 复核的上游状态 | 单卡消融路径 |\n|---|---|---|\n"+"\n".join(f"| [#{p['number']}]({p['url']}) | {p['state']}，合并 {fmt(p['merged'])} | "+{65519:"按步限制提交的软件条目",66511:"单卡直接布局的 DMA／Triton 启动校准",69923:"单卡 MRV2 关键批元数据的 SM 复制",70741:"按步提交及未完成条目上限"}[p["number"]]+" |" for p in ports),
     "原生对照包括同步预算、GPU-only 重算、异步加载请求数上限与 CPU 写回门槛。250 ms 软 TTL 给最近释放的有效页租约，最多占池的八分之一，低余量时主动解除。[上游状态](upstream/pulls.json) · [工作树和运行补丁](raw/ports.json)",
     "GPU 上的层与块维度顺序和 CPU 页格式是两个开关。装机原生 OffloadingConnector 在本模型上默认选择层优先 LBHNC。canonical_layout 改变 CPU 页格式和地址列表生成方式，实测 canonical 服务仍报告 LBHNC。跨层对照使用框架的 VLLM_KV_CACHE_LAYOUT=BLHNC，要求启动日志确认块优先布局。对可用进程另存连接器注册区域数、每个区域的页字节数和实际 H2D 条目，以检验框架是否将多层归并成一次提交。CPU canonical 与直接布局的隔离对照均使用 mp executor。[装机 GPU 布局定义](https://github.com/vllm-project/vllm/blob/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/kv_cache_layout.py) · [CPU 地址生成实现](https://github.com/vllm-project/vllm/blob/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/kv_offload/cpu/gpu_worker.py)",
     "GPU-only 早期服务自动选择 LBNHC，而有 CPU Offload 的原生服务使用 LBHNC。两者比较可以衡量整组配置的取舍。gpumatched 使用 LBHNC 并关闭 CPU KV 搬运，同一任务的输入、GPU 池和前序波次另行配对，用于隔离写回与恢复策略。",
@@ -463,6 +477,7 @@ if len(lease_rows):
 reservation=read("reservation_interactions.csv")
 quartets=reservation[reservation.protocol].copy() if len(reservation) else reservation
 quartet_status=""
+reservation_result=""
 attributed=[]
 if len(quartets):
     for quartet in quartets[quartets.observer.eq(1)].to_dict("records"):
@@ -483,9 +498,26 @@ if len(quartets):
                         f"四组共用的完整输入输出匹配集为 {int(normals.matched.sum())}/{int(normals.sessions.sum())} 个会话，"
                         f"其中四组均通过任务验收的有 {int(normals.matched_passed.sum())} 个。")
         if k<3:quartet_status+="此轮尚不足以计算三次独立重复的交互项区间。"
+    observed=quartets[quartets.observer.eq(1)]
+    if len(observed)>=3 and len(normals)>=3:
+        layers=[("按层","cap_layer"),("按块","cap_block")]
+        for label,col in layers:
+            delta=observed[col+"_cross_session_pages_GiB"].dropna()
+            if len(delta)!=len(observed):continue
+            normal_load=normals[col+"_load_GiB"].dropna()
+            peak=observed[col+"_max_new_GiB"]
+            reservation_result+=(f"{label}布局有 {int(peak.lt(0).sum())}/{len(peak)} 个观测种子在开启限额后降低了等待新页峰值，"
+                f"{int(delta.lt(0).sum())}/{len(delta)} 个种子降低了已辨认的跨会话再加载字节。"
+                f"正常进程的整波 H2D 差值范围为 {fmt(normal_load.min())} 至 {fmt(normal_load.max())} GiB。")
+        if reservation_result:
+            reservation_result+=("对每个种子的全部 H2D 同时计入其他原因触发的恢复。正常进程中，"
+                f"四种策略均通过严格答案验收且输出匹配的会话共 {int(normals.matched_passed.sum())} 个。"
+                "这些限制决定了能从局部页流量推断多少成功任务收益。")
 section("7　等待恢复的显存、淘汰与级联",
     ("同一任务种子独立启动四次服务，分别在按层布局（LBHNC）与按块布局（BLHNC）中开关 2 GiB 的新取页占位限额。"
      "准入时，在已有等待作业的新取页上加本次外部命中预计需要的页。没有已占位新页时允许单个超大作业前进。"
+     "超限请求留在原生等待队列，后续调度重新检验资格，通过后才分配目标地址。"
+     "该对照测的是延后整项恢复准入，未单独测量已提交 DMA 的目标页重绑定。"
      "在每种布局下先算开限额减默认，再从按块布局的变化中减去按层布局的变化。H2D、D2H 和整波时间使用各波全部工作。"
      "任务 TCT 只纳入四次完整请求序列逐次输入输出都相同的会话，对每个会话先作两次差分，再取种子内中位数。"
      "闭环分支、实际批次及服务时序可以随干预改变。正的交互项表示开限额对该指标的增量在按块布局下更大。"+quartet_status) if len(quartets) else "",
@@ -496,6 +528,7 @@ section("7　等待恢复的显存、淘汰与级联",
         "linked":"核实作业合计 GiB","direct":"异步分配淘汰后再加载 GiB","cross":"其中跨会话 GiB","pct":"跨会话字节占整波 H2D %",
         "readers":"跨会话再加载请求／全部请求","sessions":"涉及会话／全部会话"}) if attributed else "",
     fig("reservation_cascade","64×16K 独立观测进程。每条线连接同一种子、同一布局关闭和开启 2 GiB 限额的结果。左图为等待恢复的新取页峰值，中图只计已核实的跨会话再加载，右图为整波 H2D。各图纵轴范围不同。") if attributed else "",
+    reservation_result,
     ("跨会话列要求两个可识别的不同 Agent 会话。前一会话的异步恢复分配淘汰该页，后一会话查询同一前缀页，"
      "对应 H2D 作业的提交量与完成量逐字节相符。按实际加载次数累计，同一页再次传输会再次计量。"
      "不同策略下，可关联的作业覆盖率和实际请求进度都会改变。该列给出已辨认的搬运量。"
@@ -521,6 +554,15 @@ early=stages.dropna(subset=["early_hi","notice"]).copy() if len(stages) else sta
 route_summary=pd.DataFrame()
 split_summary=pd.DataFrame()
 resident_check=""
+fixed_cost=pd.DataFrame()
+if len(fixed_pairs):
+    selected_fixed=fixed_pairs[(fixed_pairs.observer.eq(0)&fixed_pairs.input_output_match&fixed_pairs.counters_match) |
+                               (fixed_pairs.observer.eq(1)&fixed_pairs.strict)]
+    per_process=selected_fixed.groupby(["B","L","observer","rep","run"],as_index=False).agg(
+        trials=("trial","size"),ttft=("donor_ttft_delta_ms","median"),wall=("wave_delta_ms","median"))
+    fixed_cost=per_process.groupby(["B","L","observer"],as_index=False).agg(
+        processes=("rep","nunique"),trials=("trials","sum"),low=("ttft","min"),high=("ttft","max"),
+        wall_low=("wall","min"),wall_high=("wall","max"))
 if len(forward_pairs) and "restore_resident_verified" in forward_pairs:
     verified=forward_pairs[forward_pairs.restore_resident_verified.eq(True)]
     resident_check=(f"在 {verified.run.nunique()} 个独立观测进程的 {len(verified)} 个恢复与驻留配对中，每位恢复方均按目标字节完成 H2D，驻留方每个前缀的完整页均在 GPU 命中，"
@@ -549,6 +591,11 @@ section("8　恢复准入、拆批和逐层消费",
     ("表中只取前台与恢复并行的 restore 试验。长、短由每个请求输入的完整页数定义。按请求 ID 追踪每个 H2D 作业的搬运列表、成功完成状态及完成字节，再与同次试验的服务加载计数核对。同步或异步取自 worker 的实际作业元数据。一次试验可以既有同步短恢复又有异步长恢复。另表记录各请求目标字节、实际提交量及自适应策略的正命中判断次数。"+link("controlled_routes.csv","逐恢复请求的路径、字节与核对分母")) if len(routes) else "",
     md(forward_pairs[forward_pairs.complete & forward_pairs.same_outputs].groupby(["arm","ref"],as_index=False).agg(pairs=("run","size"),geometry=("same_geometry",lambda s:s.eq(True).sum()),members=("same_ordered_members",lambda s:s.eq(True).sum()),known=("matched_forward_sequence","count"),exact=("matched_forward_sequence",lambda s:s.eq(True).sum())) if len(forward_pairs) else forward_pairs,{"arm":"试验","ref":"对照","pairs":"完整覆盖且输出相同的试验对","geometry":"逐批几何相同","members":"逐批成员及顺序相同","known":"可判断完整序列","exact":"完整序列匹配"}),
     resident_check,
+    md(fixed_cost,{"B":"请求数","L":"恢复前缀 token","observer":"引擎观测","processes":"独立进程","trials":"合格试验对",
+        "low":"恢复方 TTFT 增量最小 ms","high":"最大 ms","wall_low":"整波增量最小 ms","wall_high":"最大 ms"}) if len(fixed_cost) else "",
+    ("驻留参考的收益按同进程内恢复减驻留计算，先取试验对的差值中位，再给出种子间范围。"
+     "正常进程要求输入、输出和 H2D 计数符合预期。引擎观测行还要求恢复及驻留页的来源、字节和整段实际 forward 工作量序列一致。"
+     "这些增量包含恢复与就绪协调，给出该受控场景里维持驻留能省的时间。") if len(fixed_cost) else "",
     (md(fixed_pairs.groupby(["B","L","observer"],as_index=False).agg(n=("run","nunique"),pairs=("run","size"),
         verified=("counters_match","sum"),same=("strict","sum")),{"B":"总请求数","L":"恢复前缀 token","observer":"引擎观测","n":"独立进程","pairs":"驻留与恢复对","verified":"加载计数相符","same":"全部证据通过且物理批序列相同"})+
      "\n\n正常进程保存性能与加载计数。判断物理批序列相同使用独立观测进程。"+link("fixed_batch_pairs.csv","各对照的恢复方 TTFT、前台完成时间和整波时长差")) if len(fixed_pairs) else "另设原生 vLLM 的 1、2、8 请求对照。一次仅恢复一个请求，其他请求的前缀预先驻留。每个进程内随机排列驻留与恢复的运行次序，逐个 forward 核对槽位与工作量。",
@@ -589,6 +636,12 @@ section("10　反事实和固定轨迹收益上界",
     "LATS 的页边界另与真实工作流核对。下表只计扩充参考材料后、收到最终用量、提示长度恰为页大小倍数且首次 GPU 命中止于末页之前的请求。确认一次 2 MiB 加载要求同一请求的连接器命中 16 token、仅有一个 H2D 作业、提交字节与 worker 完成字节一致。"+link("tail_boundary.csv.gz","所有对齐提示的请求、加载作业和完成字节") if len(tail) else "",
     md(tail_counts,{"mode":"策略","gpu":"GPU GiB","cpu":"CPU GiB","prompt":"实际提示 token","processes":"观测进程","eligible":"满足边界条件","external":"外部命中末页","loaded":"确认加载 2 MiB","checked":"新探针关联到首次查询"}) if len(tail_counts) else "",
     "定向消融在上述末页条件下把原生外部查询的可加载 token 上限设为零，在 GPU 重算尾部。其余查询沿用原预算。参照与干预使用相同的原生连接器、布局、客户端代理和候选条件探针。调用数、闭环任务通过率、前台时延和输出一致性需分别检验。" if len(tail_counts) else "",
+    tail_evidence,
+    md(tail_pairs[tail_pairs.observer.eq(0)],{"rep":"正常进程种子","delta_load":"整波 H2D 差 GiB","matched":"完整输入输出相同会话","sessions":"全部会话",
+        "delta_tct_s":"匹配会话 TCT 差中位 s","passed":"重算末页时答对","ref_passed":"默认策略答对"}) if len(tail_pairs) else "",
+    ("表中取重算策略减默认策略。干预可改变并行采样、批次和后续缓存命中，将单页字节直接乘以查询数只能描述局部流量。"
+     "是否改善系统性能，需结合正常进程的整波流量、任务正确率和配对时延判断。"
+     +link("protocol_pairs.csv","末页策略与相同配置、代码和波序的参照")) if len(tail_pairs) else "",
     "加载模型先只计页字节数除以隔离长传输带宽。假定重算能够立即启动，重算预测成本减去理想加载成本，即为使两条路径追平所需的额外加载开销。按每次请求的反事实 CPU 页数分档，给出请求分布。启动、排队和准入中的哪些时间真正位于关键路径，需用实测轨迹核对。" if len(cost_sizes) else "",
     md(cost_sizes,{"payload":"模拟恢复量 MiB","n":"有校准的请求","runs":"轨迹进程","dma":"加载中位 ms","compute":"重算中位 ms","extra":"追平开销中位 ms","low":"请求 p5 ms","high":"请求 p95 ms"}) if len(cost_sizes) else "",
     ("逐请求表另列有首 token 时间时按该时刻发布、缺少时分别采用到达或响应结束的两种回放。到达时查询的四种回放使用相同的发布方和查询顺序。另固定响应结束发布，在引擎首次 GPU 前缀查询结束时重新取样；缺少该观测的请求不进入这一栏，合格发布方仍照常更新缓存。固定实测请求轨迹、一次性发布完整提示页、忽略生成页和运行中请求的显存占用，所得页数用于检验 Oracle 的假设。它们不直接给出线上 H2D 字节或闭环加速。"+link("oracle_prefix_replay.csv.gz","逐请求发布时间、前缀缺口与 CPU 页需求")) if len(prefix) else "",

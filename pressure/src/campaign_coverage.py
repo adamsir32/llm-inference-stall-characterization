@@ -37,9 +37,12 @@ def coverage(root):
         missing=demand-seen
         groups[name]=dict(waves_planned=len(demand),waves_accepted=len(demand & seen),
                           standalone_planned=len(standalone),standalone_accepted=len(standalone & done_series),
+                          planned_waves=sorted(demand),planned_standalone=sorted(standalone),
                           missing_waves=sorted(missing),missing_standalone=sorted(standalone-done_series),
                           iteration_finished=(private/(name+"-finished")).exists())
-    return dict(final=False,snapshot_unix=time.time(),groups=groups,
+    finished=(private/"all-finished").exists() and all(g["iteration_finished"] for g in groups.values())
+    accepted=all(not g["missing_waves"] and not g["missing_standalone"] for g in groups.values())
+    return dict(final=finished and accepted,snapshot_unix=time.time(),groups=groups,
                 failed_series_without_completed_attempt=sorted(fail_series-done_series),
-                coordinator_finished=(private/"all-finished").exists() and all(g["iteration_finished"] for g in groups.values()))
+                coordinator_finished=finished)
 if __name__=="__main__":print(json.dumps(coverage(Path.cwd()),indent=2))

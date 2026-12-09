@@ -122,6 +122,10 @@ Oracle-3 的前缀回放由 `oracle_cache.py` 调用 `cache_prefix.py`。每个�
 
 使用同一脚本可以重建各布局和限额下的跨会话淘汰后再加载量。输入为 `revisits.csv.gz` 中唯一匹配实际 H2D 作业、分配调用有记录且能识别读取会话的行。逐进程汇总经确认的作业字节，按 2 MiB 页大小换算异步分配淘汰和跨会话淘汰的加载量。各策略同时给出整波 H2D，缺少观测的正常进程留空。
 
+各补丁的独立实验分支在 `pressure/ABLATION.json` 中记录上游提交、装机提交、冻结的数据版本及运行补丁的 SHA-256。四条分支均保留独立历史，运行时只加载所选补丁。[每步提交上限 #65519](https://github.com/adamsir32/llm-inference-stall-characterization/tree/experiment/h100-agent-kv-pressure-pr65519/pressure) · [启动时校准 #66511](https://github.com/adamsir32/llm-inference-stall-characterization/tree/experiment/h100-agent-kv-pressure-pr66511/pressure) · [关键元数据 #69923](https://github.com/adamsir32/llm-inference-stall-characterization/tree/experiment/h100-agent-kv-pressure-pr69923/pressure) · [在途上限 #70741](https://github.com/adamsir32/llm-inference-stall-characterization/tree/experiment/h100-agent-kv-pressure-pr70741/pressure)
+
+冻结时将六个队列组的计划键、已验收数及剩余数保存在 `raw/campaign-status.json`。`src/validate.py` 从实际归档重新查找每个服务波次的前后快照，以及独立程序的完成记录，再与计划逐项核对。相同配置跨组复用时只计一个独立键，正常性能进程与诊断进程分别计数。
+
 `python src/output_interaction.py` 比较 8 路 Decode 产生的 64 B sampled-token 消息。默认及高优先级输出流各有无写回和仅 D2H 两个窗口。逐槽核对四组输出 token 和摘要，并检查前 20 个调度步注入的 D2H 字节、CUPTI 片段字节和写回内容抽查。对每窗先算 p95，再计算进程内写回差值和同种子两种流优先级之间的差分。文件保存缺少严格匹配的种子和对应标记。
 
 报告中的百分比以请求、会话或物理批次为分母，图表逐项标注。置信区间以服务进程为独立单位。累计搬运字节表示整个波次的流量，可以多次超过缓存容量。背景搬运和前台执行时间重叠，阶段时长只能按对应关键路径取并集。

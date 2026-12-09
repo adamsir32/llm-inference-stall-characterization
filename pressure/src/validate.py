@@ -637,5 +637,31 @@ if (tables/"recompute_calibration.csv").exists():
     checks["cache_verified_calibration_trials"]=int(eligible.shape[0])
     checks["cache_verified_calibration_processes"]=eligible.run.nunique()
     checks["positive_page_cost_estimates"]=len(estimates)
+status=json.loads((root/"raw/campaign-status.json").read_text())
+if all("planned_waves" in g for g in status["groups"].values()):
+    from trace_analysis import get,raw,wave_inventory
+    accepted=set();standalone=set()
+    selected,_=wave_inventory(raw)
+    for wave_dir in selected:
+        config=get(wave_dir.parent/"config.json")
+        wave=[v for v in config["waves"] if wave_dir.name=="wave-"+"-".join(map(str,v))]
+        assert len(wave)==1
+        accepted.add((config["rep"],config["mode"],config["gpu"],config["cpu"],int(config["observe"]),*wave[0]))
+    for folder in raw.iterdir():
+        if (folder/".verified").is_file() and (folder/"done.json").is_file():
+            standalone.add(get(folder/".condition.json")["label"])
+    planned=set();standalone_plan=set()
+    for g in status["groups"].values():
+        requested=set(map(tuple,g["planned_waves"]));programs=set(g["planned_standalone"])
+        assert len(requested)==g["waves_planned"] and len(programs)==g["standalone_planned"]
+        assert requested-accepted==set(map(tuple,g["missing_waves"]))
+        assert programs-standalone==set(g["missing_standalone"])
+        assert len(requested & accepted)==g["waves_accepted"] and len(programs & standalone)==g["standalone_accepted"]
+        planned.update(requested);standalone_plan.update(programs)
+    checks["unique_planned_wave_keys_verified_from_archives"]=len(accepted & planned)
+    checks["unique_planned_standalone_keys_verified_from_archives"]=len(standalone & standalone_plan)
+    full=planned<=accepted and standalone_plan<=standalone
+    assert status["final"]==(status["coordinator_finished"] and full)
+    if status["final"]:assert all(g["iteration_finished"] for g in status["groups"].values())
 (root/"tables/audit.json").write_text(json.dumps(checks,indent=2)+"\n")
 print(checks)
