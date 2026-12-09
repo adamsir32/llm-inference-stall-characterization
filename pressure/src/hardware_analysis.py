@@ -132,6 +132,8 @@ def summarize():
         for notice in jsonl(folder/"counterfact.jsonl"):injected[notice["tag"]].append(notice)
         for p in folder.rglob("joins.jsonl"):
             if p.parent not in selected:continue
+            prime=p.parent/"counter-prime.json"
+            protocol=("primed" if get(prime)["ok"] else "prime_unverified") if prime.is_file() else "original"
             for w in jsonl(p):
                 h=delta(w["before"],w["after"],"kv_offload_load_bytes_total")
                 d=delta(w["before"],w["after"],"kv_offload_store_bytes_total")
@@ -142,7 +144,7 @@ def summarize():
                 for role in ("donors","peers"):
                     for i,q in enumerate(w[role]):
                         join.append(dict(run=folder.name,rep=rep,mode=mode,gpu=config["gpu"],cpu=config["cpu"],observer=int(config["observe"]),tag=w["tag"],arm=w["arm"],B=w["B"],L=w["L"],S=w["S"],
-                                background=w["background"],role=role,id=i,sha=q["sha"],expected=w.get("expected",(w["L"]+w["S"])*131072),h2d=h,d2h=d,returned=w["returned"],start=q["arr"],end=q["end"],
+                                background=w["background"],role=role,id=i,sha=q["sha"],counter_protocol=protocol,expected=w.get("expected",(w["L"]+w["S"])*131072),h2d=h,d2h=d,returned=w["returned"],start=q["arr"],end=q["end"],
                                 injected=injected_bytes,injected_verified=valid_bytes,injected_before_peer_end=sum(e["bytes"] for e in submitted if e["end"]<=last_peer),**request_metrics(q)))
         output=[]
         for p in folder.glob("io-*.jsonl"):output.extend(jsonl(p))

@@ -89,7 +89,8 @@ def paired():
                     def bytesok(d,needed):
                         v=d.h2d.iloc[0]
                         return pd.notna(v) and v==needed
-                    match=bytesok(a,expected) and (bytesok(b,expected) if arm in (None,"split") else (pd.isna(b.h2d.iloc[0]) or bytesok(b,0)))
+                    ref_expected=expected if arm in (None,"split") else 0
+                    match=bytesok(a,expected) and bytesok(b,ref_expected)
                     ds=pairs[pairs.role=="donors"];peers=pairs[pairs.role=="peers"]
                     longs=ds.id.mod(2).eq(0);shorts=~longs
                     tool_to_first=(ds.start-ds.returned)/1e6+ds.ttft
@@ -108,7 +109,8 @@ def paired():
                             batch_delta[field+"_delta"]=lhs[field]-rhs[field]
                         batch_delta["modeled_dense_weight_read_delta_GiB"]=batch_delta["batches_delta"]*2*DENSE_LAYER_PARAMS/2**30
                     rows.append(dict(**item,mode=m,label=label,n=len(pairs),exact=bool(exact),byte_match=bool(match),
-                            expected=expected,actual=a.h2d.iloc[0],donor_long_ttft_delta_ms=(ds.ttft-ds.ttft_b)[longs].mean(),
+                            expected=expected,actual=a.h2d.iloc[0],ref_expected=ref_expected,ref_actual=b.h2d.iloc[0],
+                            donor_long_ttft_delta_ms=(ds.ttft-ds.ttft_b)[longs].mean(),
                             donor_short_ttft_delta_ms=(ds.ttft-ds.ttft_b)[shorts].mean(),
                             long_tool_to_first_delta_ms=after_tool[longs].mean(),short_tool_to_first_delta_ms=after_tool[shorts].mean(),
                             earliest_donor_after_tool_delta_ms=donor,peer_last_delta_ms=last,peer_p95_itl_delta_ms=(peers.itl95-peers.itl95_b).median(),
@@ -118,19 +120,20 @@ def paired():
     factorial=[]
     if len(joins):
         subset=joins[joins["mode"]=="counterfact"]
-        for (rep,b,l,s,obs),group in subset.groupby(["rep","B","L","S","observer"]):
+        for (run,rep,b,l,s,obs),group in subset.groupby(["run","rep","B","L","S","observer"]):
             for name,ref in (("pure_dma","peer_only"),("resident_dma","resident"),("restore","resident_dma"),("resident","peer_only")):
                 a=group[group.arm==name];base=group[group.arm==ref]
                 if a.empty or base.empty:continue
                 def valid(d):
-                    r=d.iloc[0];actual=r.h2d if pd.notna(r.h2d) else 0
+                    r=d.iloc[0]
                     wanted=r.expected if r.arm in ("pure_dma","resident_dma") else 0
-                    return r.injected==r.injected_verified==r.injected_before_peer_end==wanted and actual==(r.expected if r.arm=="restore" else 0)
+                    return r.injected==r.injected_verified==r.injected_before_peer_end==wanted and r.h2d==(r.expected if r.arm=="restore" else 0)
                 paired,exact=match_outputs(a,base)
                 p=paired[paired.role=="peers"]
-                factorial.append(dict(rep=rep,B=b,L=l,S=s,observer=obs,arm=name,ref=ref,
+                factorial.append(dict(run=run,counter_protocol=a.counter_protocol.iloc[0],rep=rep,B=b,L=l,S=s,observer=obs,arm=name,ref=ref,
                     exact=bool(exact),bytes_pass=bool(valid(a) and valid(base)),
                     requested_bytes=a.expected.iloc[0],injected_bytes=a.injected.iloc[0],linked_requests=len(p),
+                    connector_h2d=a.h2d.iloc[0],ref_connector_h2d=base.h2d.iloc[0],
                     peer_delta_ms=(p.tct-p.tct_b).median(),peer_itl95_delta_ms=(p.itl95-p.itl95_b).median(),
                     long_ttft_delta_ms=(paired[(paired.role=="donors")&(paired.id==0)].ttft-paired[(paired.role=="donors")&(paired.id==0)].ttft_b).mean()))
     save("factorial.csv",factorial)

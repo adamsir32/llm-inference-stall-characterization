@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 128 个尝试归档。完整工作流波次共 143 个，覆盖 8,080 个会话、69,180 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 134 个尝试归档。完整工作流波次共 151 个，覆盖 8,528 个会话、72,186 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>大额恢复的 CUDA API 与搬运有部分重叠。</strong> 在 64×16K 的 3 个独立诊断进程中，2 个捕获到可唯一归属、仅有一条 API 和一条 H2D 活动的大额恢复，共 18 次。API 内先于 H2D 的时段，进程内中位数为 73.95–81.296 ms。API 与自身 H2D 重叠的中位数为 20.515–32.405 ms。这组窗口支持进一步验证后端提交和依赖处理，还无法给出可消除时长。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
@@ -1364,6 +1364,7 @@
 <h2>3　原始任务与源码工具形成的上下文</h2>
 <p>新增的源码导航 Agent 在实际 vLLM 模块里寻找指定函数的参数，模型先选阅读或符号查找工具，随后消费真实源码，经语法编译后再给最终答案。上下文长度由所读模块与函数决定。原生历史工作流继续运行冻结检索及 LabelPack 任务。SLO goodput 定义为语义通过且完整 TCT 在 60 或 180 秒内的任务数除以整波秒数。请求级 TTFT 只使用实际流首内容，ITL 只统计有 token 计数且相邻计数增加一个的输出。表中实际输入长度按每波请求取中位。</p>
 <p>在固定 48 GiB GPU 池、24 GiB CPU 池、原生策略的自由文本正常运行中，3 个独立服务进程共承载 672 个会话和 2,184 次请求。19,001,761 个外部缓存查询 token 中，命中 0 个。D2H 整波流量累计 2.351 TiB，严格验收通过 0 个会话。</p>
+<p>同样容量下，结构化输出的源码任务在 3 个独立正常进程中完成了 6 个波次。576 个会话共发出 1,872 次请求，其中 115 个会话通过严格答案验收。累计查询外部缓存 16,344,478 个 token，命中 0 个，同时向 CPU 写回 2.02 TiB。查询计数和写回字节均按完整波次计量，覆盖成功及失败会话。写回对后续波次的命中贡献及对当前任务延迟的影响还需分别验证。</p>
 <table>
 <thead>
 <tr>
@@ -1385,8 +1386,8 @@
   <td>gpu</td>
   <td>64</td>
   <td>0</td>
-  <td>2</td>
-  <td>128</td>
+  <td>3</td>
+  <td>192</td>
   <td>8,024</td>
   <td>—</td>
   <td>—</td>
@@ -1397,11 +1398,11 @@
   <td>native</td>
   <td>64</td>
   <td>0</td>
-  <td>2</td>
-  <td>128</td>
+  <td>3</td>
+  <td>192</td>
   <td>8,024</td>
   <td>—</td>
-  <td>228.21</td>
+  <td>226.68</td>
   <td>0.111</td>
 </tr>
 <tr>
@@ -1409,12 +1410,12 @@
   <td>native</td>
   <td>128</td>
   <td>0</td>
-  <td>2</td>
-  <td>256</td>
+  <td>3</td>
+  <td>384</td>
   <td>8,019</td>
   <td>—</td>
-  <td>461.861</td>
-  <td>0.124</td>
+  <td>463.037</td>
+  <td>0.119</td>
 </tr>
 <tr>
   <td>自由文本</td>
@@ -1584,33 +1585,33 @@
   <td>gpu</td>
   <td>64</td>
   <td>0</td>
-  <td>128</td>
-  <td>22</td>
-  <td>22</td>
-  <td>22</td>
-  <td>128</td>
+  <td>192</td>
+  <td>33</td>
+  <td>33</td>
+  <td>33</td>
+  <td>192</td>
 </tr>
 <tr>
   <td>工具及答案格式受约束</td>
   <td>native</td>
   <td>64</td>
   <td>0</td>
-  <td>128</td>
-  <td>22</td>
-  <td>22</td>
-  <td>22</td>
-  <td>128</td>
+  <td>192</td>
+  <td>33</td>
+  <td>33</td>
+  <td>33</td>
+  <td>192</td>
 </tr>
 <tr>
   <td>工具及答案格式受约束</td>
   <td>native</td>
   <td>128</td>
   <td>0</td>
-  <td>256</td>
-  <td>55</td>
-  <td>55</td>
-  <td>55</td>
-  <td>256</td>
+  <td>384</td>
+  <td>82</td>
+  <td>82</td>
+  <td>82</td>
+  <td>384</td>
 </tr>
 <tr>
   <td>自由文本</td>
@@ -1800,21 +1801,21 @@
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>mp</td>
-  <td>2</td>
+  <td>3</td>
 </tr>
 <tr>
   <td>gpu</td>
   <td>LBNHC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>12</td>
+  <td>13</td>
 </tr>
 <tr>
   <td>native</td>
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>32</td>
+  <td>34</td>
 </tr>
 </tbody>
 </table>
@@ -2708,12 +2709,12 @@
   <td>4</td>
   <td>32</td>
   <td>16,384</td>
-  <td>2</td>
-  <td>37</td>
-  <td>64</td>
-  <td>2.155</td>
-  <td>1,988.89</td>
-  <td>-0</td>
+  <td>3</td>
+  <td>56</td>
+  <td>96</td>
+  <td>4.982</td>
+  <td>773.525</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>bytecap</td>
@@ -2734,11 +2735,11 @@
   <td>4</td>
   <td>32</td>
   <td>16,384</td>
-  <td>2</td>
-  <td>37</td>
-  <td>64</td>
-  <td>4.7</td>
-  <td>2,112.792</td>
+  <td>3</td>
+  <td>58</td>
+  <td>96</td>
+  <td>3.514</td>
+  <td>1,320.681</td>
   <td>-0</td>
 </tr>
 <tr>
@@ -2747,12 +2748,12 @@
   <td>4</td>
   <td>32</td>
   <td>16,384</td>
-  <td>2</td>
-  <td>37</td>
-  <td>64</td>
-  <td>0.594</td>
-  <td>-144.446</td>
-  <td>0.002</td>
+  <td>3</td>
+  <td>57</td>
+  <td>96</td>
+  <td>2.363</td>
+  <td>-719.407</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>gpu</td>
@@ -2799,11 +2800,11 @@
   <td>0</td>
   <td>64</td>
   <td>-4</td>
-  <td>2</td>
-  <td>128</td>
-  <td>128</td>
+  <td>3</td>
+  <td>192</td>
+  <td>192</td>
   <td>—</td>
-  <td>724.706</td>
+  <td>978.442</td>
   <td>-0</td>
 </tr>
 <tr>
@@ -2997,28 +2998,28 @@
   <td>12</td>
   <td>4</td>
   <td>1</td>
-  <td>1</td>
-  <td>-359.143</td>
-  <td>-364.29</td>
-  <td>10.544</td>
+  <td>2</td>
+  <td>-364.823</td>
+  <td>-370.47</td>
+  <td>9.311</td>
 </tr>
 <tr>
   <td>12</td>
   <td>4</td>
   <td>8</td>
-  <td>1</td>
-  <td>-307.342</td>
-  <td>-373.068</td>
-  <td>55.407</td>
+  <td>2</td>
+  <td>-310.701</td>
+  <td>-379.36</td>
+  <td>58.988</td>
 </tr>
 <tr>
   <td>12</td>
   <td>4</td>
   <td>12</td>
-  <td>1</td>
-  <td>-373.074</td>
-  <td>-405.874</td>
-  <td>26.364</td>
+  <td>2</td>
+  <td>-319.846</td>
+  <td>-404.329</td>
+  <td>23.723</td>
 </tr>
 <tr>
   <td>24</td>
@@ -3239,6 +3240,7 @@
 <table>
 <thead>
 <tr>
+  <th>计数器初始化协议</th>
   <th>试验</th>
   <th>对照</th>
   <th>前台并发</th>
@@ -3249,6 +3251,7 @@
 </thead>
 <tbody>
 <tr>
+  <td>original</td>
   <td>pure_dma</td>
   <td>peer_only</td>
   <td>1</td>
@@ -3257,14 +3260,7 @@
   <td>0.254</td>
 </tr>
 <tr>
-  <td>pure_dma</td>
-  <td>peer_only</td>
-  <td>8</td>
-  <td>1</td>
-  <td>32.523</td>
-  <td>-0.127</td>
-</tr>
-<tr>
+  <td>original</td>
   <td>resident</td>
   <td>peer_only</td>
   <td>1</td>
@@ -3273,6 +3269,7 @@
   <td>6.364</td>
 </tr>
 <tr>
+  <td>original</td>
   <td>resident</td>
   <td>peer_only</td>
   <td>8</td>
@@ -3281,6 +3278,7 @@
   <td>24.253</td>
 </tr>
 <tr>
+  <td>original</td>
   <td>resident_dma</td>
   <td>resident</td>
   <td>1</td>
@@ -3289,6 +3287,7 @@
   <td>1.836</td>
 </tr>
 <tr>
+  <td>original</td>
   <td>resident_dma</td>
   <td>resident</td>
   <td>8</td>
@@ -3297,6 +3296,7 @@
   <td>2.332</td>
 </tr>
 <tr>
+  <td>original</td>
   <td>restore</td>
   <td>resident_dma</td>
   <td>1</td>
@@ -3306,6 +3306,7 @@
 </tr>
 </tbody>
 </table>
+<p>反事实实验共形成 8 对运行条件，其中 1 对至少一侧缺少连接器加载计数。进入上表需同时核实两侧原生加载量、注入搬运量和输出。注入要求在最后一个前台请求结束前完成 CPU 提交，随后核对每个软件条目的两端。判定设备上实际执行重叠另用 CUPTI。原始表保留缺测及输出不一致的配对。<a href="tables/factorial.csv">逐对搬运验收和请求差值</a></p>
 <table>
 <thead>
 <tr>
@@ -3320,9 +3321,9 @@
 <tr>
   <td>budget</td>
   <td>1</td>
-  <td>1</td>
-  <td>-18.12</td>
-  <td>17.028</td>
+  <td>2</td>
+  <td>-22.028</td>
+  <td>17.626</td>
 </tr>
 <tr>
   <td>budget</td>
@@ -3362,37 +3363,44 @@
 <tr>
   <td>bytecapnew</td>
   <td>1</td>
+  <td>2</td>
+  <td>-3.884</td>
+  <td>-0.502</td>
+</tr>
+<tr>
+  <td>bytecapnew</td>
+  <td>8</td>
   <td>1</td>
-  <td>-2.595</td>
-  <td>-1.916</td>
+  <td>-7.733</td>
+  <td>18.04</td>
 </tr>
 <tr>
   <td>bytecapnew</td>
   <td>12</td>
-  <td>1</td>
-  <td>46.697</td>
-  <td>-11.351</td>
+  <td>2</td>
+  <td>-13.907</td>
+  <td>-8.591</td>
 </tr>
 <tr>
   <td>canonical</td>
   <td>1</td>
-  <td>1</td>
-  <td>10.149</td>
-  <td>-2.483</td>
+  <td>2</td>
+  <td>7.045</td>
+  <td>-1.496</td>
 </tr>
 <tr>
   <td>canonical</td>
   <td>8</td>
-  <td>1</td>
-  <td>21.054</td>
-  <td>44.796</td>
+  <td>2</td>
+  <td>9.955</td>
+  <td>25.997</td>
 </tr>
 <tr>
   <td>canonical</td>
   <td>12</td>
-  <td>1</td>
-  <td>48.676</td>
-  <td>8.925</td>
+  <td>2</td>
+  <td>15.621</td>
+  <td>6.804</td>
 </tr>
 <tr>
   <td>counterfact</td>
@@ -4255,14 +4263,14 @@
 </tr>
 <tr>
   <td>源码 Agent 和交叉验证</td>
-  <td>87</td>
+  <td>90</td>
   <td>93</td>
   <td>2</td>
   <td>2</td>
 </tr>
 <tr>
   <td>缓存及恢复策略</td>
-  <td>66</td>
+  <td>78</td>
   <td>110</td>
   <td>0</td>
   <td>0</td>

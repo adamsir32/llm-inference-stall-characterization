@@ -65,6 +65,8 @@ python3 src/suite.py ablations
 
 ## 从发布副本重建
 
+`counterfact` 的 `original` 进程按随机顺序直接开始受控实验。如某一侧的连接器加载计数在结束采样时尚未出现，字节验收标为缺测。后续 `primed` 进程先在测量区间外写回并恢复独立的 128 个可复用 token，核对 16 MiB 字节增量与两次实际输出，随后清空 GPU 及外部缓存，再执行原有的随机配对。`counter-prime.json` 记录原始计数和 token。若校准未通过，单列为 `prime_unverified`。正常测量预留种子 1、2、4，重型观测使用种子 3。未预热的种子 0 单列保留。
+
 Python 依赖为 NumPy、pandas、Matplotlib 和 Mistune。`rebuild.py` 会校验归档与每个公开文件的 SHA-256，再从解包目录生成报告。原始运行日志保存在服务器。`manifest.json` 每行依次为相对路径、原始长度、原始 SHA-256、公开长度和公开 SHA-256。独立进程均值的双侧 95% 区间使用 Student t 分布，重复不足两次的区间留空。
 
 `build.json` 的 `source_id` 对应本次尝试启动时磁盘上的 Python 和 CUDA 源码。`raw/sources/` 保存按摘要命名的源码包，`validate.py` 校验包内各文件及其与运行记录的对应关系。早期七次归档缺少这份清单，只能结合启动参数、框架版本和历史源码复核。后续新增的 `controller_source_id` 单独记录串行控制进程进入分组时的磁盘源码快照。对于采集该字段前已经启动的控制进程，后续服务的 `source_id` 无法追溯控制进程先前导入模块的内容。各类清单的实际覆盖数见[校验结果](tables/audit.json)。

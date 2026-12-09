@@ -63,6 +63,15 @@
     "attention_backend": "FLASH_ATTN"
   },
   {
+    "attempt": "1796788511195309678",
+    "mode": "budget",
+    "rep": 2,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
     "attempt": "1796771267976017571",
     "mode": "burstprofile",
     "rep": 0,
@@ -144,6 +153,15 @@
     "attention_backend": "FLASH_ATTN"
   },
   {
+    "attempt": "1796788193477697790",
+    "mode": "bytecapnew",
+    "rep": 2,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
     "attempt": "1796755881160903316",
     "mode": "bytecapnew",
     "rep": 3,
@@ -165,6 +183,15 @@
     "attempt": "1796778845747412034",
     "mode": "canonical",
     "rep": 1,
+    "observer": 0,
+    "executor_argument": "mp",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796787869403139378",
+    "mode": "canonical",
+    "rep": 2,
     "observer": 0,
     "executor_argument": "mp",
     "gpu_layout": "LBHNC",
@@ -271,6 +298,15 @@
   },
   {
     "attempt": "1796764102698955480",
+    "mode": "gpu",
+    "rep": 2,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBNHC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796787148754401881",
     "mode": "gpu",
     "rep": 2,
     "observer": 0,
@@ -462,6 +498,15 @@
     "attempt": "1796778244694529894",
     "mode": "native",
     "rep": 1,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796787269617227144",
+    "mode": "native",
+    "rep": 2,
     "observer": 0,
     "executor_argument": "automatic",
     "gpu_layout": "LBHNC",
@@ -685,6 +730,15 @@
   },
   {
     "attempt": "1796753259860864264",
+    "mode": "native",
+    "rep": 2,
+    "observer": 0,
+    "executor_argument": "automatic",
+    "gpu_layout": "LBHNC",
+    "attention_backend": "FLASH_ATTN"
+  },
+  {
+    "attempt": "1796786827548333682",
     "mode": "native",
     "rep": 2,
     "observer": 0,

@@ -17,8 +17,30 @@ def calibrate(url,out,rep,monitor=None):
             with (out/"recompute.jsonl").open("a") as f:
                 f.write(json.dumps(dict(rep=rep,length=length,trial=trial,cold=cold,hot=warm))+"\n")
 
+def prime_load_counter(url,out):
+    prompt=[7621]+[174,217,319,499]*32
+    key="vllm:kv_offload_load_bytes_total"
+    reset_cache(url,True)
+    cold=request(url,prompt,1,"CF-calibration-cold")
+    request(url,[56,91],1,"CF-calibration-flush")
+    reset_cache(url,False)
+    before=counters(url)
+    hot=request(url,prompt,1,"CF-calibration-restore")
+    expected=(len(prompt)-1)*131072
+    deadline=time.monotonic()+10
+    while True:
+        after=counters(url)
+        measured=after[key]-before.get(key,0) if key in after else None
+        if measured==expected or time.monotonic()>=deadline:break
+        time.sleep(.2)
+    ok=measured==expected and cold["tokens"]==hot["tokens"]
+    record=dict(before=before,after=after,expected=expected,measured=measured,cold=cold,hot=hot,ok=ok)
+    (out/"counter-prime.json").write_text(json.dumps(record))
+    reset_cache(url,True)
+
 def run(url,out,rep,mode):
     if mode=="gpu":calibrate(url,out,rep)
+    if mode=="counterfact":prime_load_counter(url,out)
     shapes=[(1,8192,16,"decode"),(8,16384,128,"decode"),(16,32768,1024,"mixed"),(32,8192,4096,"prefill"),(12,8192,128,"mixed")]
     if mode in ("native","pr65519","pr70741","adaptive","budget1024","blockmajor","splitready"):shapes.append((4,65536,4096,"decode"))
     if mode.endswith(("default","mid")):shapes=[(8,16384,128,"decode"),(16,32768,1024,"mixed")]

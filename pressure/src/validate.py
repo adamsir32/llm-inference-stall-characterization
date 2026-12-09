@@ -91,6 +91,28 @@ if (tables/"natural_cupti_jobs.csv.gz").exists():
     for event in ("arrival","first_submit"):
         assert windows[event+"_short_in_long"].between(0,windows[event+"_short_stamps"]).all()
     checks["natural_cupti_byte_matched_jobs"]=len(burst)
+if (tables/"join_pairs.csv").exists():
+    pairs=pd.read_csv(tables/"join_pairs.csv")
+    assert pairs.byte_match.eq(pairs.actual.eq(pairs.expected) & pairs.ref_actual.eq(pairs.ref_expected)).all()
+    checks["join_pairs_missing_load_counter"]=int(pairs[["actual","ref_actual"]].isna().any(axis=1).sum())
+if (tables/"factorial.csv").exists():
+    contrasts=pd.read_csv(tables/"factorial.csv")
+    measured=contrasts[contrasts.bytes_pass]
+    for role,field in (("arm","connector_h2d"),("ref","ref_connector_h2d")):
+        assert measured[field].eq(measured.requested_bytes.where(measured[role].eq("restore"),0)).all()
+    for run,group in contrasts.groupby("run"):
+        prime_files=list((root/"raw/unpacked"/run).glob("wave-*/counter-prime.json"))
+        assert len(prime_files)<=1
+        label="original"
+        if prime_files:
+            prime=json.loads(prime_files[0].read_text())
+            key="vllm:kv_offload_load_bytes_total"
+            actual=(prime["after"][key]-prime["before"].get(key,0)) if key in prime["after"] else None
+            assert prime["measured"]==actual and prime["expected"]==16*2**20
+            assert prime["ok"]==(actual==prime["expected"] and prime["cold"]["tokens"]==prime["hot"]["tokens"])
+            label="primed" if prime["ok"] else "prime_unverified"
+        assert group.counter_protocol.eq(label).all()
+    checks["factorial_pairs_missing_load_counter"]=int(contrasts[["connector_h2d","ref_connector_h2d"]].isna().any(axis=1).sum())
 if (tables/"join_model_batches.csv").exists():
     batches=pd.read_csv(tables/"join_model_batches.csv")
     assert batches.observer.eq(1).all() and (batches.seen<=batches.expected).all()
