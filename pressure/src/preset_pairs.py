@@ -1,10 +1,11 @@
 """Compare two configurations of the same loaded worker patch on the same restoration trial."""
 from collections import defaultdict
+import csv
 import hashlib
 import statistics
 from comparisons import interval
 from hardware_analysis import request_metrics
-from trace_analysis import delta,get,jsonl,raw,save,wave_inventory
+from trace_analysis import delta,get,jsonl,raw,save,tables,wave_inventory
 
 
 limits={
@@ -41,6 +42,15 @@ def metrics(arm):
 
 def run():
     selected,_=wave_inventory(raw); trials={};records=[];summaries=[]
+    waits={}
+    pending=tables/"software_pending_waits.csv"
+    if pending.is_file():
+        with pending.open(newline="") as stream:
+            for item in csv.DictReader(stream):
+                if item["verified"]!="True":continue
+                key=(item["run"],item["tag"])
+                if key in waits:raise ValueError("duplicate verified short-job wait")
+                waits[key]=float(item["short_host_wait_ms"])
     for wave in sorted(selected):
         path=wave.parent;cfg=get(path/"config.json");mode=cfg["mode"]
         if mode not in limits or not (wave/"joins.jsonl").exists():continue
@@ -81,10 +91,14 @@ def run():
                      loaded_limits=info["limit"]==limits[mode] and control["limit"]==limits[ref],
                      submit=limits[mode][0],ref_submit=limits[ref][0],inflight=limits[mode][1],ref_inflight=limits[ref][1],
                      same_history=info["waves"]==control["waves"] and history==prior,prior_trials=len(history),ref_prior_trials=len(prior))
-            row["fixed_length_audited"]=bool(lengths and row["same_args"] and row["same_generator"] and row["loaded_limits"] and
+            same_restore_protocol=bool(lengths and row["same_args"] and row["same_generator"] and row["loaded_limits"] and
                                 row["same_history"] and info["worker"] and info["worker"]==control["worker"] and
-                                arm["expected"]==base["expected"]==expected and measured==[expected,expected] and
-                                row["store_bytes"] is not None and row["store_bytes"]==row["ref_store_bytes"])
+                                arm["expected"]==base["expected"]==expected and measured==[expected,expected])
+            row["fixed_length_audited"]=same_restore_protocol and row["store_bytes"] is not None and row["store_bytes"]==row["ref_store_bytes"]
+            wait,ref_wait=waits.get((name,arm["tag"])),waits.get((other,base["tag"]))
+            row["verified_wait_pair"]=bool(obs and same_restore_protocol and wait is not None and ref_wait is not None)
+            if row["verified_wait_pair"]:
+                row.update(host_wait_ms=wait,ref_host_wait_ms=ref_wait,delta_host_wait_ms=wait-ref_wait)
             row["audited"]=row["fixed_length_audited"] and outputs
             actual,reference=metrics(arm),metrics(base)
             for k in actual:
@@ -95,8 +109,9 @@ def run():
     by=defaultdict(list)
     fields=("mode","reference","observer","gpu","cpu","B","L","S","background")
     for row in records:
+        settings=tuple(row[k] for k in fields)
+        if row["verified_wait_pair"]:by[(*settings,"verified_host_wait")].append(row)
         if row["fixed_length_audited"]:
-            settings=tuple(row[k] for k in fields)
             by[(*settings,"fixed_length")].append(row)
             if row["audited"]:by[(*settings,"identical_tokens")].append(row)
     for key,values in by.items():
@@ -104,6 +119,16 @@ def run():
         if len(seeds)!=len(values):raise ValueError("duplicate preset comparison seed")
         row=dict(zip((*fields,"cohort"),key),processes=len(seeds),
                  exact_processes=sum(r["same_outputs"] for r in values),differing_slots=sum(r["differing_slots"] for r in values))
+        trace=[v for v in values if v["verified_wait_pair"]]
+        if trace:
+            waits_ms=[v["delta_host_wait_ms"] for v in trace]
+            row.update(wait_processes=len(trace),wait_seeds=",".join(str(v["rep"]) for v in sorted(trace,key=lambda x:x["rep"])),
+                       wait_confirmations=sum(v["rep"] in (0,1) for v in trace),wait_increases=sum(v>0 for v in waits_ms),
+                       delta_host_wait_ms=statistics.mean(waits_ms),
+                       unequal_writebacks=sum(v["store_bytes"] is not None and v["ref_store_bytes"] is not None
+                                              and v["store_bytes"]!=v["ref_store_bytes"] for v in trace),
+                       unknown_writebacks=sum(v["store_bytes"] is None or v["ref_store_bytes"] is None for v in trace))
+            row["host_wait_low"],row["host_wait_high"]=interval(waits_ms) if len(trace)>=3 else (None,None)
         for k in ("long_ms","short_ms","long_ttft_ms","short_ttft_ms","wave_ms","itl95_ms"):
             samples=[r["delta_"+k] for r in values]
             row["delta_"+k]=statistics.mean(samples)

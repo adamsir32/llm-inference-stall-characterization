@@ -12,6 +12,36 @@ blue="#166b89";green="#287f62";orange="#bd602c";gray="#656c72";purple="#705098"
 def get(n):return pd.read_csv(tables/n) if (tables/n).exists() else pd.DataFrame()
 def finish(fig,name):
     fig.tight_layout();fig.savefig(dest/(name+".png"),bbox_inches="tight");plt.close(fig)
+waits=get("software_pending_waits.csv")
+parts=get("software_slices.csv.gz")
+if not waits.empty and not parts.empty:
+    modes=["pr70741default","pr70741mid"]
+    paired=waits[waits.verified & waits["mode"].isin(modes) & waits.B.isin([8,16]) & waits.rep.isin([0,1,3])]
+    if len(paired)==12 and not paired.duplicated(["B","rep","mode"]).any():
+        fig,axes=plt.subplots(2,1,figsize=(8.3,4.8),sharex=True)
+        for ax,b,title in zip(axes,[8,16],["8 decode peers  ·  2 GiB + 16 MiB","16 mixed peers  ·  4 GiB + 128 MiB"]):
+            rows=paired[paired.B.eq(b)].set_index(["mode","rep"])
+            labels=[]
+            for y,(mode,rep) in enumerate((mode,rep) for mode in modes for rep in (3,0,1)):
+                row=rows.loc[mode,rep]
+                labels.append(f"{'Default' if mode==modes[0] else 'Mid'}   ·   seed {rep}")
+                slices=parts[parts.run.eq(row.run) & parts.job.eq(row.long_job) & parts.other_pending.gt(0)]
+                inside=slices.t.between(row.short_handoff_end,row.first_short_submit)
+                offsets=(slices.loc[inside,"t"]-row.short_handoff_end)/1e6
+                ax.hlines(y,0,row.short_host_wait_ms,color="#b9cdd4",lw=3,zorder=1)
+                ax.scatter(offsets,np.full(len(offsets),y),marker="|",s=45,color=orange,linewidths=1)
+                ax.plot(row.short_host_wait_ms,y,marker="D",color=blue,ms=3.7)
+            ax.set_yticks(range(len(labels)),labels)
+            ax.set_ylim(len(labels)-.45,-.55)
+            ax.set_xlim(-2,max(paired.short_host_wait_ms)*1.05)
+            ax.set_title(title,loc="left",fontsize=10)
+            ax.grid(axis="x",alpha=.2)
+        axes[-1].set_xlabel("Milliseconds after worker accepted the short restore")
+        axes[0].legend(handles=[
+            Line2D([],[],color=orange,marker="|",ls="none",ms=9,label="Long slice at queue head"),
+            Line2D([],[],color=blue,marker="D",ls="none",ms=4,label="First short backend call")],
+            loc="upper right",fontsize=8)
+        finish(fig,"pending_queue_timeline")
 presets=get("preset_pairs.csv")
 if not presets.empty:
     matched=presets[presets.fixed_length_audited & presets.observer.eq(0) &

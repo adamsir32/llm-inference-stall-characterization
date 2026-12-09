@@ -410,6 +410,11 @@
     "sha256": "394c043cb94cc49542d071e56dd38140980121a106f29c261104bbec55b2801a"
   },
   {
+    "file": "v2-fixedbatch-g24-c12-r0-o0-8x-3g0w0_1796815788453246974.tar.gz",
+    "bytes": 14654,
+    "sha256": "bdcf648709048712198589ab7d336d9ac46b095277acbd5e8b1e4f32d26d63ac"
+  },
+  {
     "file": "v2-gpu-g12-c0-r0-o0-32x16384g0w100.64x8192g12w0.8x-3g0w0_1796774220478327847.tar.gz",
     "bytes": 554102,
     "sha256": "3ca28e54c7db8fd05cbaf0cc11a185bcec26820e0c4a288aac35bd7057c2f906"
@@ -513,6 +518,11 @@
     "file": "v2-gpumatched-g48-c0-r2-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796806228650012731.tar.gz",
     "bytes": 380123,
     "sha256": "78916f077e2e2b65b69c5452f138f5d7cfc3252b32bd55aa6073cfc2fc61c516"
+  },
+  {
+    "file": "v2-gpumatched-g48-c0-r2-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796814190028807490.tar.gz",
+    "bytes": 448188,
+    "sha256": "0894c4ada23ce5c5b4bf0ca6a63344f2a2f181343d0f43176d2d63bae049e415"
   },
   {
     "file": "v2-gpumatched-g48-c0-r2-o0-64x-4g0w0.128x-4g6w0_1796806808736719653.tar.gz",
@@ -995,9 +1005,19 @@
     "sha256": "fea2cd36f09edaae3b6fa59abbf61b5faf932d21a254e8d189538f3bb61714ab"
   },
   {
+    "file": "v2-pr70741default-g24-c12-r0-o1-8x-3g0w0_1796815512599238818.tar.gz",
+    "bytes": 289954,
+    "sha256": "a8fc91387f8abbac8f23880732a2a6407dfcfc60bb09325e49f1abd3eb2145ce"
+  },
+  {
     "file": "v2-pr70741default-g24-c12-r1-o0-8x-3g0w0_1796802532162167565.tar.gz",
     "bytes": 44740,
     "sha256": "fd71b94ced5daabab09e1080f64d93ba82d5fee2f31832bf0ae06dcaf97551ab"
+  },
+  {
+    "file": "v2-pr70741default-g24-c12-r1-o1-8x-3g0w0_1796815680074901427.tar.gz",
+    "bytes": 290058,
+    "sha256": "64022cd5cdf1a99a59f454050f631e93c63cde16fa260b1d3447a2fce82202a0"
   },
   {
     "file": "v2-pr70741default-g24-c12-r2-o0-8x-3g0w0_1796808851240556770.tar.gz",
@@ -1015,9 +1035,19 @@
     "sha256": "3e0e57351640673a20e5aa047c0768d2def4960440ac32f82c3ededeba60f36b"
   },
   {
+    "file": "v2-pr70741mid-g24-c12-r0-o1-8x-3g0w0_1796815567734644801.tar.gz",
+    "bytes": 297555,
+    "sha256": "516ad21d754e8cec2005b2367b3d2fb710f59b464b52e42b9d2288974a3ac3cc"
+  },
+  {
     "file": "v2-pr70741mid-g24-c12-r1-o0-8x-3g0w0_1796802588356773249.tar.gz",
     "bytes": 44868,
     "sha256": "b879c6da8726d676b401892aef5a128ca1e6e766731b3fe0100de02837739f42"
+  },
+  {
+    "file": "v2-pr70741mid-g24-c12-r1-o1-8x-3g0w0_1796815623879708401.tar.gz",
+    "bytes": 295561,
+    "sha256": "d0f1d45821862639eaa56166392e6e2ded9379aa5aa5542f39c99a05fe515cf8"
   },
   {
     "file": "v2-pr70741mid-g24-c12-r2-o0-8x-3g0w0_1796808907390017141.tar.gz",
@@ -1090,6 +1120,16 @@
     "sha256": "75ff7f36221560f2778cbc34c66f92e9df308ccc858f26380876d30562c9cbc3"
   },
   {
+    "file": "v2-readynative-g24-c12-r0-o1-8x-2g0w0_1796815762523155962.tar.gz",
+    "bytes": 1753531,
+    "sha256": "592bc121bc8ae643e16f14fab4350148f1f4108b9d1188773fa6c194824e3d81"
+  },
+  {
+    "file": "v2-readypriority-g24-c12-r0-o1-8x-2g0w0_1796815736540698249.tar.gz",
+    "bytes": 1744170,
+    "sha256": "2b565da1fba0a80b5ba210bca735a03f9b71de92444daa29465592e33be3a55c"
+  },
+  {
     "file": "v2-relay100-g48-c24-r0-o0-128x0g0w0_1796757581874732498.tar.gz",
     "bytes": 508142,
     "sha256": "64d3bc9210bcd289e80b080517680a2a885287afd79e8aba0f6eb7d60971f6ca"
@@ -1108,6 +1148,16 @@
     "file": "v2-service48-g48-c24-r0-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796796251279132853.tar.gz",
     "bytes": 374842,
     "sha256": "42267d97351173498f2a169bd95a0ee58fb97f08c336265e68060224bbb1a2e6"
+  },
+  {
+    "file": "v2-service48-g48-c24-r0-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796814857986142863.tar.gz",
+    "bytes": 454613,
+    "sha256": "6e39732941b4b71b0d74d77497ff8d046a18b42d7555c4d83f1d96f98d742c70"
+  },
+  {
+    "file": "v2-service48-g48-c24-r0-o0-64x16384g0w0.64x-1g0w0_1796813793398173874.tar.gz",
+    "bytes": 336672,
+    "sha256": "ebccc37172f3256c91c47f65897d7fc9606931edc3dce8bb3a399863be481be0"
   },
   {
     "file": "v2-service48-g48-c24-r1-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796799676462078084.tar.gz",

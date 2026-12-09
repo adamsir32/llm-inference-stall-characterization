@@ -417,6 +417,28 @@ if (tables/"preset_pairs.csv").exists():
                 assert abs(delay-getattr(pair,prefix+role+"_ms"))<1e-5
     checks["paired_patch_presets_with_matching_history_and_bytes"]=len(accepted)
     checks["paired_patch_presets_with_identical_outputs"]=int(accepted.same_outputs.sum())
+    traced=presets[presets.verified_wait_pair]
+    if len(traced):
+        waits=pending[pending.verified].set_index(["run","B","L","S"],verify_integrity=True)
+        for pair in traced.itertuples():
+            values=[waits.loc[(trial,pair.B,pair.L,pair.S),"short_host_wait_ms"] for trial in (pair.run,pair.ref_run)]
+            assert pair.observer==1 and pair.full_lengths and pair.same_args and pair.same_history and pair.same_generator
+            assert pair.actual_bytes==pair.ref_bytes==pair.expected_bytes
+            assert abs(pair.delta_host_wait_ms-(values[0]-values[1]))<1e-6
+        summaries=pd.read_csv(tables/"preset_intervals.csv",dtype={"wait_seeds":str})
+        for s in summaries[summaries.wait_processes.notna()].itertuples():
+            group=traced[traced["mode"].eq(s.mode) & traced.reference.eq(s.reference) & traced.B.eq(s.B)
+                         & traced.L.eq(s.L) & traced.S.eq(s.S) & traced.gpu.eq(s.gpu) & traced.cpu.eq(s.cpu)
+                         & traced.background.eq(s.background)]
+            if s.cohort=="fixed_length":group=group[group.fixed_length_audited]
+            elif s.cohort=="identical_tokens":group=group[group.audited]
+            else:assert s.cohort=="verified_host_wait"
+            assert len(group)==group.rep.nunique()==s.wait_processes
+            assert s.wait_seeds==",".join(map(str,sorted(group.rep)))
+            assert abs(s.delta_host_wait_ms-group.delta_host_wait_ms.mean())<1e-6
+            assert s.wait_increases==group.delta_host_wait_ms.gt(0).sum()
+            assert pd.notna(s.host_wait_low)==pd.notna(s.host_wait_high)==(len(group)>=3)
+        checks["paired_software_wait_process_conditions"]=len(traced)
 if (tables/"layout_runtime.csv").exists():
     layouts=pd.read_csv(tables/"layout_runtime.csv")
     closed=layouts[layouts.completed]
