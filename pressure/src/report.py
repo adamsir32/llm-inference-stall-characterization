@@ -34,6 +34,12 @@ ordering=read("restore_order.csv.gz");entry_sizes=read("restore_fragments.csv")
 reuse=read("reuse_lifetime.csv.gz")
 burst_windows=read("natural_cupti_windows.csv");burst_devices=read("natural_cupti_jobs.csv.gz")
 burst_attempts=read("natural_cupti_attempts.csv")
+restore_cpu=read("native_restore_cpu.csv")
+backend=read("backend_dependency.csv")
+if len(backend):
+    per_process=backend.groupby(["fragment","access_order","dependency","rep"],as_index=False)[["thread_ms","wall_ms","gate_ms"]].median()
+    backend=per_process.groupby(["fragment","access_order","dependency"],as_index=False).agg(
+        n=("rep","nunique"),cpu_ms=("thread_ms","median"),wall_ms=("wall_ms","median"),gate_ms=("gate_ms","median"))
 frontier=read("policy_frontier.csv")
 protocols=read("protocol_pairs.csv")
 layouts=read("layout_runtime.csv")
@@ -129,8 +135,13 @@ if not r.empty:
         ("条目来自真实连接器提交给搬运接口的地址与长度列表。逐页条目和 CUPTI 拷贝活动在批量 API 下可呈多对一，硬件描述符数未知。"+link("restore_fragments.csv","逐波次、逐大小的条目分布")) if len(fragments) else "",
         md(burst_attempts,{"rep":"诊断进程","service_completed":"服务正常结束","observed_long_requests":"单作业长恢复","opened_windows":"开启窗口","analyzed_windows":"完整窗口"}) if len(burst_attempts) else "",
         md(burst_windows.groupby("rep",as_index=False).agg(windows=("window","size"),eligible=("eligible_jobs","sum"),matched=("byte_matched_jobs","sum"),longs=("matched_longs","sum")) if len(burst_windows) else burst_windows,{"rep":"诊断进程","windows":"长恢复触发窗口","eligible":"窗口内完整提交","matched":"唯一关联且字节相符","longs":"其中长恢复"}) if len(burst_windows) else "",
-        md(burst_devices[burst_devices.size_class=="short"].groupby("rep",as_index=False).agg(n=("job","size"),arrivals=("arrival_inside_long_copy","sum"),submits=("submit_inside_long_copy","sum"),wait=("api_end_to_first_copy_us","median")) if len(burst_devices) else burst_devices,{"rep":"诊断进程","n":"已匹配短恢复","arrivals":"到达时长 H2D 确实活跃","submits":"提交时长 H2D 确实活跃","wait":"API 返回至首笔 H2D 中位 µs"}) if len(burst_devices) else "",
-        ("此重型运行仅在真实工作流自然提出大额恢复时开窗。统计单作业恢复、软件提交完整落入采样窗口且 CUPTI 活动字节与作业相符的请求。时钟锚点误差可能跨越区间边界时不计为重叠。它检验相关流上确实发生的拷贝，所得比例以触发窗口为条件。"+link("natural_cupti_windows.csv","窗口与覆盖率")) if len(burst_windows) else "",
+        md(burst_windows.groupby("rep",as_index=False).agg(arr=("arrival_short_stamps","sum"),ain=("arrival_short_in_long","sum"),sub=("first_submit_short_stamps","sum"),sin=("first_submit_short_in_long","sum")) if len(burst_windows) else burst_windows,{"rep":"诊断进程","arr":"窗口内短恢复到达","ain":"落在已匹配长 H2D 活动内","sub":"窗口内短恢复提交","sin":"落在已匹配长 H2D 活动内的提交"}) if len(burst_windows) else "",
+        ("这些窗口由工作流实际提出的大额恢复触发。逐作业关联要求完整提交、唯一 correlation ID 归属和搬运字节一致。另行统计窗口内所有单作业短恢复的到达和提交，包括后来才开始搬运的短请求。判定重叠时从两端扣除时钟锚点误差。一次批量 API 可只对应一条 CUPTI 拷贝活动，内部各描述符的执行次序和空隙未知。"+link("natural_cupti_windows.csv","窗口与覆盖率")) if len(burst_windows) else "",
+        md(restore_cpu[restore_cpu.size_class=="long"].assign(mib=lambda d:d.bytes_p50/2**20,cpu_ms=lambda d:d.submit_cpu_p50_us/1000,p95_ms=lambda d:d.submit_cpu_p95_us/1000,wall_ms=lambda d:d.submit_wall_p50_us/1000),{"rep":"64×16K 原生观测进程","jobs":"单作业长恢复","mib":"体积中位 MiB","entries_p50":"软件条目中位","list_cpu_p50_us":"填表 CPU 中位 µs","cpu_ms":"后端调用 CPU 中位 ms","wall_ms":"后端墙钟中位 ms","p95_ms":"后端 CPU p95 ms"}) if len(restore_cpu) else "",
+        ("原生 48 GiB GPU / 24 GiB CPU 的这组测量包裹后端调用，未开启 CUPTI。计时范围从进入实际搬运函数到它返回，填表计时单列。表中的 CPU 时间使用同一线程的时钟。"+link("native_restore_cpu.csv","分进程、分恢复大小的成本")) if len(restore_cpu) else "",
+        md(burst_devices[burst_devices.size_class=="long"].groupby("rep",as_index=False).agg(n=("job","size"),api=("api_union_ms","median"),pre=("api_before_first_ms","median"),over=("api_own_copy_overlap_ms","median"),device=("copy_union_ms","median"),while_copy=("api_end_to_first_copy_us",lambda x:(x<0).sum())),{"rep":"独立 CUPTI 进程","n":"已匹配长恢复","api":"API 中位 ms","pre":"API 内首笔 H2D 之前中位 ms","over":"API 与自身 H2D 重叠中位 ms","device":"H2D 活动中位 ms","while_copy":"首笔 H2D 早于 API 返回"}) if len(burst_devices) else "",
+        ("API 与 H2D 重叠表逐作业取区间并集。后端线程可能在 CUDA 调用内执行命令处理或等待下游资源。线程 CPU 时间和 API 总耗时均不能单独识别这两种原因，也不能直接作为可回收的请求时间。原始表另列每个 API 返回前的同作业拷贝，以及首笔 H2D 之前可见的其他搬运与 kernel 活动。"+link("natural_cupti_jobs.csv.gz","逐作业的 API、活动与时钟")) if len(burst_devices) else "",
+        fig("long_restore_api","左图为原生引擎各独立进程的后端调用线程 CPU 中位时间。右图取首个捕获到长恢复的独立 CUPTI 进程，按提交先后显示最早十个单 API、单 H2D 活动且字节核对成功的长作业。每行单独以该 API 入口为时间零点。"),
         md(attributable,{"family":"工作流","passed_session":"通过任务验收","sessions":"会话","calls":"请求","loads":"恢复 job","GiB":"H2D GiB","tools":"可追踪工具返回"}),"模型请求完成、工具实际运行和任务答对分别计数。搜索工作流可以产生大量模型分支而始终没有成功执行工具。该组恢复对成功任务的代表性由上表限定。",
         fig("timeline","32×32K 一个完整闭环波次，横轴为同机单调时钟秒，纵轴为实际会话。"),
         fig("concurrency","64 和 128 路波次从首个会话开始至最后会话结束的状态变化。各条曲线在同一状态内按会话去重；一个 Agent 的并行模型请求和工具可以重叠。模型曲线包括服务排队。"),
@@ -182,6 +193,9 @@ section("5　长短恢复仲裁、提交与有效带宽",
     md(pareto[pareto.front==True].sort_values("short_p95_us") if len(pareto) else pareto,{"mode":"接口 0/1/2","group":"条目／组","depth":"在途组上限","n":"实际重叠到达","bw":"长任务 GB/s","cpu_us":"生产线程 µs","short_p95_us":"短任务 p95 µs"}),
     fig("pareto","吞吐、生产线程开销和短请求延迟；黑边为三目标非支配点。"),fig("fairness","不同长短大小的实际短请求延迟放大。"),
     "接口 0/1/2 依次为逐条 DMA、批量 API 和预实例化 Graph。深度 0 表示生产线程可持续向流提交。小请求发起晚、提交函数阻塞和已入流后的等待分别计时，不能据此单独识别 Copy Engine 内部优先级或 FIFO。[复现入口](src/arbitration.cu)",
+    "真实长恢复对应 971 个 2 MiB 页。针对相同的 2,036,334,592 字节，独立对照调用装机 vLLM 搬运算子，保持物理页映射和输入内容相同，分别使用 31,072 个 64 KiB 条目或 971 个 2 MiB 条目。原生 H2D 允许 ANY 源访问顺序，另测 STREAM。两组延时条件执行同一辅助 kernel，其中一组让拷贝流等待完成事件，另一组让两条流独立运行。每次 GPU 输出均逐字节核对。延时 kernel 模拟显式流依赖，不能代表真实驱动队列的内部状态。",
+    md(backend,{"fragment":"条目字节","access_order":"源访问顺序","dependency":"流依赖","n":"独立进程","cpu_ms":"后端线程 ms","wall_ms":"后端墙钟 ms","gate_ms":"辅助 kernel 事件区间 ms"}) if len(backend) else "该对照已排入串行队列。",
+    link("backend_dependency.csv","每次试验的主机 CPU、墙钟、设备事件和内容校验") if len(backend) else "",
     ("以逐方向字节数对照已校验的真实搬运量。只有两个方向均匹配时才计算内部空隙与可见活动占比。系统内置 Nsight Systems 2024.6 对初次批量 API 的六个范围仅登记了普通短拷贝，无法据此估计整个长传输的空闲时间。"+link("nsys_ranges.csv","活动覆盖与字节核对")) if len(hw_ranges) else "")
 section("6　D2H 写回、Token ID 与前台干扰",
     "受控后台按方向、写回片段和在途数量向真实模型 worker 的 CUDA 流提交。前台请求的输出 token 序列逐个校验，恢复方加入计算批次的代价另行测量。采样结果的关键 D2H 通过实际 AsyncOutput 的张量身份、API 时间区间和 CUPTI correlation ID 关联。",

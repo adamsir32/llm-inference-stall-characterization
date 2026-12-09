@@ -15,9 +15,18 @@ def request_metrics(q):
 
 def summarize():
     arb=[];layer=[];host=[];fg=[];pairs=[];join=[];io_rows=[];cupti=[];samples=[];pareto=[];nsys=[];three_way=[]
+    backend=[]
     for folder in raw.iterdir():
         if not (folder/".verified").exists() or not (folder/"done.json").exists():continue
         label=get(folder/".condition.json")["label"]
+        if label.startswith("backend-r"):
+            rows=list(jsonl(folder/"backend.jsonl"))
+            settings={(r["fragment"],r["access_order"],r["dependency"],r["trial"]) for r in rows}
+            assert len(settings)==len(rows)==36 and len({r["source_sha256"] for r in rows})==1
+            for r in rows:
+                assert r["verified"] and r["entries"]*r["fragment"]==r["bytes"]==971*2**21
+                assert r["dependency"]!="dependent" or r["copy_before_ms"]+0.02>=r["gate_end_ms"]
+                backend.append(dict(run=folder.name,gate_ms=r["gate_end_ms"]-r["gate_start_ms"],**r))
         data=folder/"data.csv"
         if data.exists():
             lines=data.read_text(encoding="utf8",errors="replace").splitlines()
@@ -206,5 +215,6 @@ def summarize():
     for name,rows in (("arb.csv.gz",arb),("pareto.csv",pareto),("layers.csv",layer),("host_tools.csv.gz",host),("foreground.csv.gz",pairs),("joins.csv.gz",join),("io.csv",io_rows),("cupti_overlap.csv",cupti),("critical_output.csv.gz",samples)):save(name,rows)
     save("nsys_ranges.csv",nsys)
     save("host_cupti.csv.gz",three_way)
+    save("backend_dependency.csv",backend)
     print("arbitration, layers, foreground, joined, CUPTI",len(arb),len(layer),len(fg),len(join),len(samples))
 if __name__=="__main__":summarize()

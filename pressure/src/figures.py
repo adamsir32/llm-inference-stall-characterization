@@ -108,3 +108,24 @@ if not l.empty:
     for label,rr in f.groupby(["layout","group"]):
         g=rr.groupby("length");ax.plot([x//1024 for x in sorted(rr.length.unique())],g.end_ms.median(),"o-",label=f"{label[0]} / {label[1]}")
     ax.set(xlabel="Prefix length (Ki tokens)",ylabel="Full single-token forward (ms)");ax.legend(fontsize=7,ncols=2);ax.grid(alpha=.2);finish(fig,"layers")
+native_cpu=get("native_restore_cpu.csv")
+captures=get("natural_cupti_jobs.csv.gz")
+if len(native_cpu) and len(captures):
+    long=captures[captures.size_class.eq("long") & captures.activities.eq(1) & captures.api_correlations.eq(1)]
+    if len(long):
+        single=long[long.rep==long.rep.min()].sort_values("api_start").head(10)
+        fig,(cpu,device)=plt.subplots(1,2,figsize=(9,3.75),gridspec_kw={"width_ratios":[.94,1.5]})
+        for label,color,name in (("short",blue,"≤16 MiB"),("long",orange,"≥1 GiB")):
+            subset=native_cpu[native_cpu.size_class.eq(label)].sort_values("rep")
+            cpu.plot(subset.rep,subset.submit_cpu_p50_us/1000,marker="o",color=color,label=name)
+        cpu.set(yscale="log",xticks=sorted(native_cpu.rep.unique()),xlabel="Native process repeat",
+                ylabel="Median CPU time in backend (ms)",title="A   Engine timing without CUPTI")
+        cpu.grid(axis="y",alpha=.2);cpu.legend(fontsize=8)
+        y=np.arange(len(single))
+        device.barh(y-.15,(single.api_end-single.api_start)/1e6,height=.27,color=blue,label="CUDA API")
+        device.barh(y+.15,(single.last_copy-single.first_copy)/1e6,left=(single.first_copy-single.api_start)/1e6,
+                    height=.27,color=orange,label="Reported H2D activity")
+        device.set(yticks=y,yticklabels=[str(v) for v in single.job],xlabel="Time from CUDA API entry (ms)",
+                   ylabel="Long restore job ID",title="B   Byte-matched job timeline")
+        device.invert_yaxis();device.grid(axis="x",alpha=.18);device.legend(fontsize=8,loc="upper right")
+        finish(fig,"long_restore_api")

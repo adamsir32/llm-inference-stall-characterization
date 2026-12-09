@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796776227.102164,
+  "snapshot_unix": 1796778244.6605175,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -22,43 +22,10 @@
     },
     "source": {
       "waves_planned": 93,
-      "waves_accepted": 84,
+      "waves_accepted": 87,
       "standalone_planned": 2,
       "standalone_accepted": 2,
       "missing_waves": [
-        [
-          1,
-          "gpu",
-          48,
-          0,
-          0,
-          64,
-          -4,
-          0,
-          0
-        ],
-        [
-          1,
-          "native",
-          48,
-          24,
-          0,
-          64,
-          -4,
-          0,
-          0
-        ],
-        [
-          1,
-          "native",
-          48,
-          24,
-          0,
-          128,
-          -4,
-          6,
-          0
-        ],
         [
           2,
           "gpu",
@@ -131,7 +98,7 @@
     },
     "controls": {
       "waves_planned": 110,
-      "waves_accepted": 34,
+      "waves_accepted": 43,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
@@ -181,17 +148,6 @@
         ],
         [
           1,
-          "burstprofile",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          1,
           "bytecap",
           12,
           4,
@@ -291,28 +247,6 @@
         ],
         [
           1,
-          "gpu",
-          48,
-          0,
-          0,
-          64,
-          -4,
-          0,
-          0
-        ],
-        [
-          1,
-          "hostprofile",
-          24,
-          12,
-          1,
-          8,
-          -2,
-          0,
-          0
-        ],
-        [
-          1,
           "limit2",
           12,
           4,
@@ -386,72 +320,6 @@
           64,
           8192,
           12,
-          0
-        ],
-        [
-          1,
-          "native",
-          48,
-          24,
-          0,
-          64,
-          -4,
-          0,
-          0
-        ],
-        [
-          1,
-          "native",
-          48,
-          24,
-          0,
-          128,
-          -4,
-          6,
-          0
-        ],
-        [
-          1,
-          "read420",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          1,
-          "readnative",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          1,
-          "ttl",
-          12,
-          4,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          1,
-          "ttlhigh",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
           0
         ],
         [

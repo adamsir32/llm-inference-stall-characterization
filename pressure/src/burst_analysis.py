@@ -3,7 +3,7 @@ from collections import defaultdict
 from bisect import bisect_left,bisect_right
 import csv
 import pandas as pd
-from trace_analysis import raw,tables,get,jsonl,save,union,measure
+from trace_analysis import raw,tables,get,jsonl,save,union,measure,clip
 
 def run():
     if not (tables/"restore_order.csv.gz").exists():return
@@ -40,13 +40,21 @@ def run():
             uncertainty=max(abs(int(z[k])-int(z["cupti"])-offset) for z in anchors for k in ("lo","hi"))
             with (trace/"activities.csv").open() as f:
                 acts=list(csv.DictReader(f))
-            api=[];copies=defaultdict(list)
+            api=[];copies=defaultdict(list);names=defaultdict(set)
+            activity={k:[] for k in ("kernel","other_h2d","d2h")}
             for a in acts:
                 s,e=int(a["start"])+offset,int(a["end"])+offset
                 if a["kind"] in ("driver","runtime") and "memcpy" in a["name"].lower():
                     api.append((s,e,a["corr"]))
+                    names[a["corr"]].add(a["name"])
                 elif a["kind"]=="copy" and a["name"]=="1":
                     copies[a["corr"]].append((s,e,int(a["bytes"])))
+                    activity["other_h2d"].append((s,e))
+                elif a["kind"]=="copy" and a["name"]=="2":
+                    activity["d2h"].append((s,e))
+                elif a["kind"]=="kernel":
+                    activity["kernel"].append((s,e))
+            activity={key:union(spans) for key,spans in activity.items()}
             api.sort();starts=[a[0] for a in api]
             matched=[];windows_seen=0;owner_ids=defaultdict(set);job_apis={}
             for job in eligible.index:
@@ -64,9 +72,19 @@ def run():
                 req=requests.loc[meta.rid];ranges=union((s,e) for s,e,n in pieces)
                 if not ranges:continue
                 first=ranges[0][0];last=ranges[-1][1]
+                api_spans=union((s,e) for s,e,_ in found)
+                api_start=api_spans[0][0];api_end=api_spans[-1][1]
+                before=clip(api_spans,[(api_start,first)]) if first>api_start else []
+                overlap={key+"_before_first_ms":measure(clip(spans,before))/1e6
+                         for key,spans in activity.items()}
                 matched.append(dict(run=folder.name,rep=cfg["rep"],window=idx,rid=meta.rid,job=job,
                     size_class=req.size_class,bytes=int(meta.bytes),arrival=int(req.arrival),
-                    submit=int(meta.start),api_start=min(a[0] for a in found),api_end=max(a[1] for a in found),
+                    submit=int(meta.start),api_start=api_start,api_end=api_end,
+                    correlated_api_names=",".join(sorted(set.union(*(names[c] for c in ids)))),
+                    api_correlations=len(ids),api_union_ms=measure(api_spans)/1e6,entries=int(meta.fragments),
+                    list_cpu_ms=meta.list_thread_us/1000,submit_cpu_ms=meta.submit_thread_us/1000,
+                    submit_wall_ms=meta.submit_wall_us/1000,api_before_first_ms=measure(before)/1e6,
+                    api_own_copy_overlap_ms=measure(clip(api_spans,ranges))/1e6,**overlap,
                     first_copy=first,last_copy=last,activities=len(pieces),copy_union_ms=measure(ranges)/1e6,
                     uncertainty_ns=uncertainty,ranges=ranges))
             longs=[r for r in matched if r["size_class"]=="long"]
@@ -78,7 +96,17 @@ def run():
                     r[key+"_inside_long_copy"]=any(s+uncertainty<stamp<e-uncertainty for l in others for s,e in l["ranges"])
                 r["api_end_to_first_copy_us"]=(r["first_copy"]-r["api_end"])/1000
                 records.append({k:v for k,v in r.items() if k!="ranges"})
-            coverage.append(dict(run=folder.name,rep=cfg["rep"],window=idx,window_ms=(hi-lo)/1e6,
+            # A short request can arrive within a long copy and submit after this CUPTI window.
+            # Include all single-job short restores with a host timestamp inside the window.
+            shorts=requests[requests.size_class.eq("short")]
+            long_ranges=union((a+uncertainty,b-uncertainty) for l in longs for a,b in l["ranges"] if b-a>2*uncertainty)
+            short_counts={}
+            for field in ("arrival","first_submit"):
+                stamps=shorts[field]
+                inside=stamps[stamps.between(lo+uncertainty,hi-uncertainty)]
+                short_counts[field+"_short_stamps"]=len(inside)
+                short_counts[field+"_short_in_long"]=sum(any(a<t<b for a,b in long_ranges) for t in inside)
+            coverage.append(dict(run=folder.name,rep=cfg["rep"],window=idx,window_ms=(hi-lo)/1e6,**short_counts,
                 eligible_jobs=windows_seen,byte_matched_jobs=len(matched),matched_longs=len(longs),uncertainty_ns=uncertainty))
             completed+=1
         attempts.append(dict(run=folder.name,rep=cfg["rep"],service_completed=(folder/"done.json").exists(),

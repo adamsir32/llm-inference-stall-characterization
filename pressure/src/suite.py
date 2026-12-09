@@ -151,6 +151,9 @@ def cases(group):
             random.Random(49+rep).shuffle(settings)
             for mode,g,cpu,waves in settings:yield run,(rep,mode,g,cpu,waves,int(rep==3))
         if group=="ablations":
+            if rep==0:
+                for control_rep in range(3):
+                    yield standalone,(f"backend-r{control_rep}",[modern,src/"backend_dependency.py",control_rep,"@OUT@/backend.jsonl"])
             if rep==0:yield run,(rep,"blockverify",24,12,[join],1)
             yield run,(rep,"blockmajor",24,12,[join],int(rep==3))
             yield run,(rep,"blockmajor",48,24,[(64,16384,0,0)],int(rep==3))

@@ -43,6 +43,20 @@ if (tables/"host_cupti.csv.gz").exists():
         assert (host.three_way_ms<=host[field]+1e-8).all()
     assert host.loc[host.direction.eq("none"),"three_way_ms"].eq(0).all()
     checks["host_tool_intervals"]=len(host)
+if (tables/"natural_cupti_jobs.csv.gz").exists():
+    burst=pd.read_csv(tables/"natural_cupti_jobs.csv.gz")
+    windows=pd.read_csv(tables/"natural_cupti_windows.csv")
+    assert not burst.duplicated(["run","job"]).any()
+    assert len(burst)==windows.byte_matched_jobs.sum()
+    assert (burst.entries.gt(0)&burst.activities.gt(0)&burst.api_correlations.gt(0)).all()
+    for col in ("api_before_first_ms","api_own_copy_overlap_ms"):
+        assert burst[col].between(0,burst.api_union_ms+1e-6).all()
+    assert (burst.api_own_copy_overlap_ms<=burst.copy_union_ms+1e-6).all()
+    for col in ("kernel","d2h","other_h2d"):
+        assert burst[col+"_before_first_ms"].between(0,burst.api_before_first_ms+1e-6).all()
+    for event in ("arrival","first_submit"):
+        assert windows[event+"_short_in_long"].between(0,windows[event+"_short_stamps"]).all()
+    checks["natural_cupti_byte_matched_jobs"]=len(burst)
 if (tables/"protocol_pairs.csv").exists():
     pairs=pd.read_csv(tables/"protocol_pairs.csv")
     strict=pairs[pairs.protocol_pass]
