@@ -81,8 +81,8 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
     if mode=="splitready":ex["PRESSURE_SPLIT_READY"]=str(out/"split-ready.jsonl")
     if mode in ("bytecap","bytecapnew","cascadecap","cascadeblockcap"):ex["PRESSURE_RESERVED_LIMIT"]=str(2*2**30)
     if mode in ("bytecapnew","cascadecap","cascadeblockcap"):ex["PRESSURE_ONLY_NEW"]="1"
-    if mode.startswith("pr") or mode=="hotcap":
-        pr=mode[2:7] if mode.startswith("pr") else "70741"
+    if (mode.startswith("pr") and mode[2:7].isdigit()) or mode=="hotcap":
+        pr="70741" if mode=="hotcap" else mode[2:7]
         ex["PYTHONPATH"]=str(root/"private"/("import-"+pr))+":"+ex["PYTHONPATH"]
         ex.update(PRESSURE_RUNTIME_PROBE=str(out),PRESSURE_RUNTIME_PR=pr)
     if mode in ("pr65519","pr70741"):
@@ -92,7 +92,10 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         ex.update(VLLM_KV_OFFLOAD_MAX_LOAD_SUBMIT_DESCRIPTORS="1024",VLLM_KV_OFFLOAD_MAX_LOAD_INFLIGHT_DESCRIPTORS="4096")
     if any(n==-2 for b,n,g,w in waves):
         ex["PRESSURE_IO"]=str(out)
-        if mode=="priority":ex["PRESSURE_PRIORITY"]="1"
+        if mode in ("priority","readypriority"):ex["PRESSURE_PRIORITY"]="1"
+        if mode in ("readynative","readypriority"):
+            if not observe:raise ValueError("output readiness probes require a diagnostic process")
+            ex["PRESSURE_OUTPUT_READY"]="1"
         if observe:ex["PRESSURE_PROFILE"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
     if observe:ex["KV_EVENT_DIR"]=str(out)
     if mode=="burstprofile":

@@ -100,4 +100,6 @@ python src/rebuild.py
 
 同一串行队列中另有六个 `fixedbatch` 服务进程，使用 24/12 GiB 池与原生异步调度、CUDA Graph。每个正常或观测进程分别执行 12 对驻留与恢复试验，每对运行前都重置两端缓存、预热恢复方，并在计时前预热前台请求。恢复条件多一次仅清空 GPU 缓存的操作。计时请求通过线程屏障同时发出，一个请求拥有 1,024 或 8,192 个完整前缀 token，其余请求各有 256 个，全部生成八个 token。保存各输入摘要、输出 token、加载计数与时间戳。在观测进程中进一步核对 GPU 命中、H2D 归属与完成字节，逐批比较实际槽位顺序、填充形状、Graph 模式、每槽 token 数和已计算前缀长度。正常计时及未通过匹配的观测单列。`python src/check_fixed_controls.py` 用临时 CPU 样例核对顺序不一致、驻留证据缺失以及关闭观测时的判定。
 
+写回诊断使用 `foreground.py` 产生 8 路闭环 Decode，并由 `iohooks.py` 记录 sampled-token-ID 回传。在打开 CUPTI 的工况中，第 20 步完成后台提交后同步并关闭采样窗。按方向、大小及 stream 汇总大块 D2H 活动，并核对这 20 步提交的写回总字节。分析表 `critical_output.csv.gz` 给出每笔小消息的 correlation ID、API 返回与设备开始时间、两者之间与后台写回及 kernel 的交集。运行 `python src/check_output_ready.py` 可在 CPU 上检查就绪探针对位置参数、关键字参数和张量身份的绑定。额外的 `readynative`、`readypriority` 进程启用三个 CUDA Event，仅用于观测。它们分别记录在 AsyncOutput 入口的主流、原生 wait_stream 后的输出流 token 拷贝前后，从原生 get_output 完成处回读。
+
 报告中的百分比以请求、会话或物理批次为分母，图表逐项标注。置信区间以服务进程为独立单位。累计搬运字节表示整个波次的流量，可以多次超过缓存容量。背景搬运和前台执行时间重叠，阶段时长只能按对应关键路径取并集。

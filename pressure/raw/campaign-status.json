@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796802867.9014065,
+  "snapshot_unix": 1796804992.9326801,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -40,7 +40,7 @@
     },
     "ablations": {
       "waves_planned": 113,
-      "waves_accepted": 53,
+      "waves_accepted": 55,
       "standalone_planned": 3,
       "standalone_accepted": 3,
       "missing_waves": [
@@ -67,30 +67,8 @@
           0
         ],
         [
-          1,
-          "adaptive",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
           2,
           "adaptive",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          2,
-          "blockmajor",
           24,
           12,
           0,

@@ -209,9 +209,19 @@ def summarize():
             for e in ar:e["s"]=int(e["start"])+offset;e["e"]=int(e["end"])+offset
             copies=[e for e in ar if e["kind"]=="copy"];spans={}
             wave=foreground_groups.get(tag.rsplit("-",1)[-1])
+            # iohooks closes this capture after issuing step 20 and synchronizing.
+            fragment_bytes=wave["frag"]*2**20 if wave else None
+            writes=[e for e in copies if e["name"]=="2" and int(e["bytes"])==fragment_bytes]
+            expected_write=sum(z["bytes"] for z in tagged[tag] if z["kind"]=="injected" and z["d"]=="d2h" and z["step"]<=20)
+            observed_write=sum(int(e["bytes"]) for e in writes)
+            write_streams={e["stream"] for e in writes}
+            write_match=(wave is not None and wave["tag"]==tag and expected_write==observed_write
+                         and (expected_write>0)==(wave["direction"] in ("d2h","both"))
+                         and len(write_streams)==int(expected_write>0))
+            write_spans=union((e["s"],e["e"]) for e in writes)
+            kernels=union((e["s"],e["e"]) for e in ar if e["kind"]=="kernel")
             if wave and wave["tools"] and ar:
                 bulk=union((e["s"],e["e"]) for e in copies if int(e["bytes"])==wave["frag"]*2**20 and e["name"] in ("1","2") and wave["direction"]!="none")
-                kernels=union((e["s"],e["e"]) for e in ar if e["kind"]=="kernel")
                 common=clip(bulk,kernels)
                 capture=[(min(e["s"] for e in ar),max(e["e"] for e in ar))]
                 for tool in host:
@@ -225,6 +235,7 @@ def summarize():
             for name,n in (("h","1"),("d","2")):spans[name]=[(e["s"],e["e"]) for e in copies if e["name"]==n]
             api=[e for e in ar if e["kind"] in ("driver","runtime") and "memcpy" in e["name"].lower()]
             critical=[]
+            ready={z["copy_start"]:z for z in tagged[tag] if z["kind"]=="output_ready"}
             for z in tagged[tag]:
                 if z["kind"]!="output_copy":continue
                 a=[e for e in api if z["start"]<=e["s"]<=e["e"]<=z["end"]]
@@ -233,8 +244,20 @@ def summarize():
                 if len(linked)!=1:continue
                 e=linked[0];launch=next(v for v in a if v["corr"]==e["corr"])
                 critical.append((e["s"],e["e"]))
+                wait=[(launch["e"],e["s"])]
+                write_wait=clip(wait,write_spans)
+                checked=write_match and e["stream"] not in write_streams
+                marks=ready.get(z["start"],{}) if z["field"]=="sampled_token_ids" else {}
                 samples.append(dict(run=folder.name,mode=mode,rep=rep,tag=tag,field=z["field"],bytes=z["bytes"],api_us=(launch["e"]-launch["s"])/1e3,
                               api_start_to_device_us=(e["s"]-launch["s"])/1e3,device_us=(e["e"]-e["s"])/1e3,
+                              direction=wave["direction"] if wave else None,host_tools=wave["tools"] if wave else None,
+                              correlation=e["corr"],stream=e["stream"],api_end_ns=int(launch["end"]),copy_start_ns=int(e["start"]),
+                              writeback_expected_bytes=expected_write,writeback_activity_bytes=observed_write,
+                              writeback_match=checked,after_return_wait_us=measure(wait)/1e3,
+                              writeback_during_wait_us=measure(write_wait)/1e3 if checked else None,
+                              kernels_during_wait_us=measure(clip(wait,kernels))/1e3,
+                              writeback_with_kernel_during_wait_us=measure(clip(write_wait,kernels))/1e3 if checked else None,
+                              **{k:marks.get(k) for k in ("main_to_before_us","before_to_after_us","main_to_after_us")},
                               anchor_uncert_us=(int(anchor["hi"])-int(anchor["lo"]))/1e3))
             cupti.append(dict(run=folder.name,mode=mode,rep=rep,tag=tag,copies=len(copies),h_ms=measure(spans["h"])/1e6,d_ms=measure(spans["d"])/1e6,
                         kernel_api_gap_p95_us=pct([(b-a)/1000 for a,b in zip(sorted(e["s"] for e in ar if "launchkernel" in e["name"].lower() and e["kind"]=="runtime"),sorted(e["s"] for e in ar if "launchkernel" in e["name"].lower() and e["kind"]=="runtime")[1:])],.95),

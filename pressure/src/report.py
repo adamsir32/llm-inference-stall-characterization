@@ -26,6 +26,28 @@ def ns(v):return fmt(v)
 w=read("waves.csv");r=read("requests.csv.gz");jobs=read("transfers.csv.gz");ci=read("process_intervals.csv");arb=read("arb.csv.gz");pareto=read("pareto.csv")
 join=read("join_pairs.csv");fg=read("foreground.csv.gz");lay=read("layers.csv");ora=read("oracles.csv");cache=read("oracle_cache.csv");agents=read("agent_pairs.csv")
 critical=read("critical_output.csv.gz");duplex=read("cupti_overlap.csv");hw_ranges=read("nsys_ranges.csv")
+write_overlap=pd.DataFrame();ready_stats=pd.DataFrame();write_observation=""
+if len(critical):
+    token=critical[critical.field.eq("sampled_token_ids") & critical.writeback_match].copy()
+    token["exposed"]=token.writeback_during_wait_us.gt(0)
+    grouping=["mode","host_tools","direction"]
+    per=token.groupby(grouping+["run"],as_index=False).agg(count=("bytes","size"),exposed=("exposed","sum"),
+        write_p95=("writeback_during_wait_us",lambda a:a.quantile(.95)),write=("writeback_during_wait_us","sum"),
+        kernel_write=("writeback_with_kernel_during_wait_us","sum"))
+    per["kernel_share"]=100*per.kernel_write/per.write.where(per.write.gt(0))
+    write_overlap=per.groupby(grouping,as_index=False).agg(processes=("run","size"),count=("count","sum"),
+        exposed=("exposed","sum"),low=("write_p95","min"),high=("write_p95","max"),
+        kernel_low=("kernel_share","min"),kernel_high=("kernel_share","max"))
+    write_only=per[per["mode"].eq("hostprofile") & per.host_tools.eq(1) & per.direction.eq("d2h")]
+    if len(write_only) and write_only.kernel_share.notna().all():
+        write_observation=(f"仅注入后台 D2H 并同时执行 CPU 工具时，{len(write_only)} 个诊断进程中 "
+                           f"{int(write_only.exposed.sum())}/{int(write_only['count'].sum())} 次 token 回传在 API 返回后、"
+                           f"设备开始拷贝前经历了后台写回。各进程的写回重叠时长中，{fmt(write_only.kernel_share.min())}%"
+                           f" 至 {fmt(write_only.kernel_share.max())}% 同时有 GPU kernel 执行。")
+    marks=token.dropna(subset=["main_to_after_us"])
+    ready_stats=marks.groupby(grouping+["rep"],as_index=False).agg(count=("bytes","size"),
+        main=("main_to_before_us",lambda a:a.quantile(.95)),copy=("before_to_after_us",lambda a:a.quantile(.95)),
+        total=("main_to_after_us",lambda a:a.quantile(.95)),device=("device_us",lambda a:a.quantile(.95)))
 host=read("host_process.csv");host_dma=read("host_dma_pairs.csv")
 triple=read("host_cupti.csv.gz")
 chains=read("controlled_cupti.csv");factorial=read("factorial.csv");revisits=read("revisits.csv.gz")
@@ -251,6 +273,11 @@ section("6　D2H 写回、Token ID 与前台干扰",
     "受控后台按方向、写回片段和在途数量向真实模型 worker 的 CUDA 流提交。前台请求的输出 token 序列逐个校验，恢复方加入计算批次的代价另行测量。采样结果的关键 D2H 通过实际 AsyncOutput 的张量身份、API 时间区间和 CUPTI correlation ID 关联。",
     md(critical[(critical.field=="sampled_token_ids")&(critical["mode"]=="native")].groupby("tag",as_index=False).agg(count=("bytes","size"),api=("api_us","median"),submit=("api_start_to_device_us",lambda a:a.quantile(.95)),device=("device_us","median")) if len(critical) else critical,{"tag":"采样窗口","count":"匹配 token 回传","api":"API 中位 µs","submit":"API 起点至设备开始 p95 µs","device":"设备拷贝中位 µs"}),
     md(duplex[duplex["mode"]=="native"],{"tag":"采样窗口","h_ms":"H2D 活动并集 ms","d_ms":"D2H 活动并集 ms","overlap_ms":"设备同时双向 ms"}) if len(duplex) else "",
+    "对每次 token 回传，从 memcpy API 返回计至设备开始执行。将这段时间分别与同向大块写回、GPU kernel 的设备活动区间求交。每个采样窗先核对第 1 至第 20 步提交的写回字节与 CUPTI 观测字节，同时核对片段大小、方向及独立 stream。下表按进程计算每条消息等待期间的写回重叠时长 p95，列出各进程范围。末两列为各进程按消息累计的写回重叠时长中，同时有 kernel 执行的比例。"+link("critical_output.csv.gz","逐次关键回传、CUPTI 关联与设备区间"),
+    md(write_overlap,{"mode":"策略","host_tools":"运行 CPU 工具","direction":"后台方向","processes":"进程","count":"匹配 token 回传","exposed":"与写回重叠次数","low":"进程内 p95 最小 µs","high":"p95 最大 µs","kernel_low":"同时有 kernel 最小 %","kernel_high":"最大 %"}),
+    write_observation+"仅凭同时有 kernel 执行，无法确定该 kernel 是否为此条消息的生产者，也无法把这段时间归因于复制引擎阻塞。",
+    "补充诊断进程在 AsyncOutput 入口的主流、输出流原生等待后的 token 拷贝前后各记录一个 CUDA Event，在原生输出完成后回读。输出流两事件间隔涵盖复制执行、设备调度以及主机发出后继操作的空隙。表内每列独立计算 p95。" if len(ready_stats) else "",
+    md(ready_stats,{"mode":"输出流策略","rep":"进程编号","direction":"后台方向","count":"关联回传","main":"主流至拷贝前 p95 µs","copy":"拷贝前至拷贝后 p95 µs","total":"主流至拷贝后 p95 µs","device":"CUPTI 拷贝 p95 µs"}) if len(ready_stats) else "",
     md(fg[(fg.B==16)&(fg.tools==0)&(fg.observer==0)&(fg.exact==True)].groupby(["mode","direction","frag","depth"],as_index=False).agg(procs=("rep","nunique"),pairs=("slot","size"),tct=("dtct","median"),itl=("ditl95","median")) if len(fg) else fg,{"mode":"输出策略","direction":"后台","frag":"片段 MiB","depth":"深度","procs":"进程","pairs":"匹配请求","tct":"请求完成差 ms","itl":"请求 p95 ITL 差 ms"}),
     fig("foreground","三次独立前台进程的匹配请求 ITL 变化。"),
     "整波两个方向的字节数分别计入流量；设备上实际双向同时搬运的时长按 H2D 与 D2H 区间并集求交。准入及传输差值均保留正、负样本。")
@@ -343,7 +370,7 @@ section("10　反事实和固定轨迹收益上界",
 extra=root/"DISCUSSION.md"
 if extra.exists():sections.append(extra.read_text(encoding="utf8").strip())
 if coverage.get("groups"):
-    names={"core":"原始工作流扩容","hardware":"搬运、模型算子与前台对照","source":"源码 Agent 和交叉验证","controls":"缓存及恢复策略","ablations":"原生机制和补丁消融","cascade":"跨会话淘汰的布局与占位预算对照"}
+    names={"core":"原始工作流扩容","hardware":"搬运、模型算子与前台对照","source":"源码 Agent 和交叉验证","controls":"缓存及恢复策略","ablations":"原生机制和补丁消融","cascade":"跨会话淘汰、固定批次及关键回传就绪对照"}
     progress=pd.DataFrame([{"family":names.get(k,k),**v} for k,v in coverage["groups"].items()])
     gate_path=root/"raw/gate.jsonl"
     gates=[json.loads(line) for line in gate_path.read_text().splitlines()] if gate_path.is_file() else []

@@ -1,5 +1,7 @@
 attempt,mode,rep,observer,executor_argument,gpu_layout,attention_backend,run,gpu,cpu,completed,queried_layout,canonical_requested,regions,region_min_bytes,region_max_bytes,group_refs,host_fill,observed_fill,checked_jobs,sample_bytes,digest_matches,submitted_entries,smallest_entry,largest_entry
 1796798739922784895,adaptive,0,0,automatic,LBHNC,FLASH_ATTN,v2-1796798739922784895,24,12,True,,False,,,,,,,,,,,,
+1796802867955359775,adaptive,1,0,automatic,,,v2-1796802867955359775,24,12,False,,False,,,,,,,,,,,,
+1796804699118922489,adaptive,1,0,automatic,LBHNC,FLASH_ATTN,v2-1796804699118922489,24,12,True,,False,,,,,,,,,,,,
 1796759505574667942,auto,0,0,automatic,LBHNC,FLASH_ATTN,v2-1796759505574667942,56,24,True,,False,,,,,,,,,,,,
 1796762799922676295,auto,1,0,automatic,LBHNC,FLASH_ATTN,v2-1796762799922676295,56,24,True,,False,,,,,,,,,,,,
 1796766068238379404,auto,2,0,automatic,LBHNC,FLASH_ATTN,v2-1796766068238379404,56,24,False,,False,,,,,,,,,,,,
@@ -7,6 +9,7 @@ attempt,mode,rep,observer,executor_argument,gpu_layout,attention_backend,run,gpu
 1796769561208274307,auto,3,1,automatic,LBHNC,FLASH_ATTN,v2-1796769561208274307,56,24,True,,False,,,,,,,,,,,,
 1796795436607282288,blockmajor,0,0,automatic,BLHNC,FLASH_ATTN,v2-1796795436607282288,24,12,True,BLHNC,False,1,2097152,2097152,1,_fill_direct_ops,,,,,,,
 1796798886742145323,blockmajor,1,0,automatic,BLHNC,FLASH_ATTN,v2-1796798886742145323,24,12,True,BLHNC,False,1,2097152,2097152,1,_fill_direct_ops,,,,,,,
+1796804845980292980,blockmajor,2,0,automatic,BLHNC,FLASH_ATTN,v2-1796804845980292980,24,12,True,BLHNC,False,1,2097152,2097152,1,_fill_direct_ops,,,,,,,
 1796795583479484411,blockmajor,0,0,automatic,BLHNC,FLASH_ATTN,v2-1796795583479484411,48,24,True,BLHNC,False,1,2097152,2097152,1,_fill_direct_ops,,,,,,,
 1796799033552542965,blockmajor,1,0,automatic,BLHNC,FLASH_ATTN,v2-1796799033552542965,48,24,True,BLHNC,False,1,2097152,2097152,1,_fill_direct_ops,,,,,,,
 1796795396403771490,blockverify,0,1,automatic,BLHNC,FLASH_ATTN,v2-1796795396403771490,24,12,True,BLHNC,False,1,2097152,2097152,1,_fill_direct_ops,_fill_direct_ops,2,7680,2,1032,2097152,2097152

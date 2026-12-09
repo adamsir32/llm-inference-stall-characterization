@@ -92,6 +92,10 @@ def cases(group):
     join=(8,-3,0,0)
     if group=="cascade":
         for rep in range(3):
+            output_modes=["native","readynative","readypriority"]
+            random.Random(347+rep).shuffle(output_modes)
+            for mode in output_modes:
+                yield run,(rep,mode,24,12,[(8,-2,0,0)],1)
             for observe in ((0,1) if rep%2==0 else (1,0)):
                 yield run,(rep,"fixedbatch",24,12,[join],observe)
                 modes=["cascadebase","cascadecap","cascadeblock","cascadeblockcap"]

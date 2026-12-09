@@ -130,6 +130,16 @@
     "sha256": "9491ea7d99e48fd57898a6e916d48549af76ccbd0eff29dc448e46669b5bc4db"
   },
   {
+    "file": "v2-adaptive-g24-c12-r1-o0-8x-3g0w0_1796802867955359775.tar.gz",
+    "bytes": 4497,
+    "sha256": "fdaaf299732c761f8fa11e14f80bf8011515e83b8699d95bca6a08b09db339df"
+  },
+  {
+    "file": "v2-adaptive-g24-c12-r1-o0-8x-3g0w0_1796804699118922489.tar.gz",
+    "bytes": 123446,
+    "sha256": "36a58bbfc82f0f7d48cf3489aa458ea5d46512c1ec4d4f7e71eda8d8e681ab82"
+  },
+  {
     "file": "v2-auto-g56-c24-r0-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0_1796759505574667942.tar.gz",
     "bytes": 463864,
     "sha256": "86b842d884c161af5cc3f99f6cb8f7fed8728c180228e82c68f2b60c907e18b7"
@@ -163,6 +173,11 @@
     "file": "v2-blockmajor-g24-c12-r1-o0-8x-3g0w0_1796798886742145323.tar.gz",
     "bytes": 123739,
     "sha256": "35070cdce9ff46d31eaa571f7523d359e20773479ddd88826224eb91f00760ad"
+  },
+  {
+    "file": "v2-blockmajor-g24-c12-r2-o0-8x-3g0w0_1796804845980292980.tar.gz",
+    "bytes": 123719,
+    "sha256": "c6ddc88f1c76b828ea58d90a208c115e3c9c0f3cc59b3c8b568ecc77f483aaee"
   },
   {
     "file": "v2-blockmajor-g48-c24-r0-o0-64x16384g0w0_1796795583479484411.tar.gz",

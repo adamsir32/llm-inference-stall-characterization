@@ -104,7 +104,29 @@ if relay_path.is_file():
 for table,field in (("arb.csv.gz","verified"),("layers.csv","all_logits_equal")):
     if (tables/table).exists():
         ds=pd.read_csv(tables/table);assert ds[field].all();checks[table]=len(ds)
-if (tables/"critical_output.csv.gz").exists():checks["joined_critical_copies"]=len(pd.read_csv(tables/"critical_output.csv.gz"))
+if (tables/"critical_output.csv.gz").exists():
+    output=pd.read_csv(tables/"critical_output.csv.gz")
+    checks["joined_critical_copies"]=len(output)
+    assert not output.duplicated(["run","tag","correlation"]).any()
+    verified=output[output.writeback_match]
+    assert (verified.writeback_expected_bytes==verified.writeback_activity_bytes).all()
+    assert verified.after_return_wait_us.sub((verified.copy_start_ns-verified.api_end_ns).clip(lower=0)/1000).abs().lt(1e-6).all()
+    for child,parent in (("writeback_during_wait_us","after_return_wait_us"),("kernels_during_wait_us","after_return_wait_us"),
+                         ("writeback_with_kernel_during_wait_us","writeback_during_wait_us"),("writeback_with_kernel_during_wait_us","kernels_during_wait_us")):
+        assert verified[child].between(0,verified[parent]+1e-7).all()
+    assert verified.loc[verified.direction.isin(["none","h2d"]),"writeback_during_wait_us"].eq(0).all()
+    for (run,tag),sample in verified.groupby(["run","tag"]):
+        capture=pd.read_csv(root/"raw/unpacked"/run/("cupti-"+tag)/"activities.csv")
+        direct=capture[capture.kind.eq("copy") & capture.name.eq("2")].set_index("corr")
+        joined=direct.loc[sample.correlation]
+        for raw_name,name in (("start","copy_start_ns"),("bytes","bytes"),("stream","stream")):
+            assert (joined[raw_name].to_numpy()==sample[name].to_numpy()).all()
+    checks["critical_copies_with_verified_writeback_bytes"]=len(verified)
+    marks=output.dropna(subset=["main_to_after_us"])
+    assert marks.field.eq("sampled_token_ids").all()
+    assert marks[["main_to_after_us","before_to_after_us","main_to_before_us"]].ge(0).all().all()
+    assert (marks.main_to_before_us+marks.before_to_after_us-marks.main_to_after_us).abs().le(2).all()
+    checks["critical_token_copies_with_readiness_events"]=len(marks)
 if (tables/"host_cupti.csv.gz").exists():
     host=pd.read_csv(tables/"host_cupti.csv.gz")
     assert host.three_way_ms.ge(0).all()

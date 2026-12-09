@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 192 个尝试归档。完整工作流波次共 195 个，覆盖 10,960 个会话、92,293 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 195 个尝试归档。完整工作流波次共 195 个，覆盖 10,960 个会话、92,293 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>大额恢复的 CUDA API 与搬运有部分重叠。</strong> 在 64×16K 的 3 个独立诊断进程中，2 个捕获到可唯一归属、仅有一条 API 和一条 H2D 活动的大额恢复，共 18 次。API 内先于 H2D 的时段，进程内中位数为 73.95–81.296 ms。API 与自身 H2D 重叠的中位数为 20.515–32.405 ms。这组窗口支持进一步验证后端提交和依赖处理，还无法给出可消除时长。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
@@ -2097,7 +2097,7 @@
   <td>BLHNC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>4</td>
+  <td>5</td>
 </tr>
 <tr>
   <td>blockverify</td>
@@ -3059,6 +3059,122 @@
 </tr>
 </tbody>
 </table>
+<p>对每次 token 回传，从 memcpy API 返回计至设备开始执行。将这段时间分别与同向大块写回、GPU kernel 的设备活动区间求交。每个采样窗先核对第 1 至第 20 步提交的写回字节与 CUPTI 观测字节，同时核对片段大小、方向及独立 stream。下表按进程计算每条消息等待期间的写回重叠时长 p95，列出各进程范围。末两列为各进程按消息累计的写回重叠时长中，同时有 kernel 执行的比例。<a href="tables/critical_output.csv.gz">逐次关键回传、CUPTI 关联与设备区间</a></p>
+<table>
+<thead>
+<tr>
+  <th>策略</th>
+  <th>运行 CPU 工具</th>
+  <th>后台方向</th>
+  <th>进程</th>
+  <th>匹配 token 回传</th>
+  <th>与写回重叠次数</th>
+  <th>进程内 p95 最小 µs</th>
+  <th>p95 最大 µs</th>
+  <th>同时有 kernel 最小 %</th>
+  <th>最大 %</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>hostprofile</td>
+  <td>1</td>
+  <td>both</td>
+  <td>3</td>
+  <td>57</td>
+  <td>57</td>
+  <td>3,698.56</td>
+  <td>3,865.028</td>
+  <td>98.389</td>
+  <td>98.99</td>
+</tr>
+<tr>
+  <td>hostprofile</td>
+  <td>1</td>
+  <td>d2h</td>
+  <td>3</td>
+  <td>57</td>
+  <td>57</td>
+  <td>1,970.601</td>
+  <td>2,431.373</td>
+  <td>99.084</td>
+  <td>99.312</td>
+</tr>
+<tr>
+  <td>hostprofile</td>
+  <td>1</td>
+  <td>h2d</td>
+  <td>3</td>
+  <td>57</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>hostprofile</td>
+  <td>1</td>
+  <td>none</td>
+  <td>3</td>
+  <td>57</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>0</td>
+  <td>both</td>
+  <td>1</td>
+  <td>19</td>
+  <td>19</td>
+  <td>3,470.713</td>
+  <td>3,470.713</td>
+  <td>99.162</td>
+  <td>99.162</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>0</td>
+  <td>d2h</td>
+  <td>1</td>
+  <td>19</td>
+  <td>19</td>
+  <td>2,025.631</td>
+  <td>2,025.631</td>
+  <td>99.313</td>
+  <td>99.313</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>0</td>
+  <td>h2d</td>
+  <td>1</td>
+  <td>19</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>0</td>
+  <td>none</td>
+  <td>1</td>
+  <td>19</td>
+  <td>0</td>
+  <td>0</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+</tbody>
+</table>
+<p>仅注入后台 D2H 并同时执行 CPU 工具时，3 个诊断进程中 57/57 次 token 回传在 API 返回后、设备开始拷贝前经历了后台写回。各进程的写回重叠时长中，99.084% 至 99.312% 同时有 GPU kernel 执行。仅凭同时有 kernel 执行，无法确定该 kernel 是否为此条消息的生产者，也无法把这段时间归因于复制引擎阻塞。</p>
 <table>
 <thead>
 <tr>
@@ -5154,23 +5270,30 @@
 <tr>
   <td>adaptive</td>
   <td>1</td>
-  <td>1</td>
-  <td>-38.7</td>
-  <td>17.074</td>
+  <td>2</td>
+  <td>-41.083</td>
+  <td>17.16</td>
 </tr>
 <tr>
   <td>adaptive</td>
   <td>4</td>
+  <td>2</td>
+  <td>14.036</td>
+  <td>4.04</td>
+</tr>
+<tr>
+  <td>adaptive</td>
+  <td>8</td>
   <td>1</td>
-  <td>23.298</td>
-  <td>-2.246</td>
+  <td>-17.351</td>
+  <td>-7.529</td>
 </tr>
 <tr>
   <td>adaptive</td>
   <td>32</td>
-  <td>1</td>
-  <td>-286.583</td>
-  <td>-14.691</td>
+  <td>2</td>
+  <td>-142.698</td>
+  <td>-18.767</td>
 </tr>
 <tr>
   <td>blockmajor</td>
@@ -6501,13 +6624,13 @@
 </tr>
 <tr>
   <td>原生机制和补丁消融</td>
-  <td>53</td>
+  <td>55</td>
   <td>113</td>
   <td>3</td>
   <td>3</td>
 </tr>
 <tr>
-  <td>跨会话淘汰的布局与占位预算对照</td>
+  <td>跨会话淘汰、固定批次及关键回传就绪对照</td>
   <td>0</td>
   <td>30</td>
   <td>0</td>
@@ -6600,6 +6723,13 @@
   <td>1</td>
   <td>1</td>
   <td>30.022</td>
+</tr>
+<tr>
+  <td><a href="raw/archives/v2-adaptive-g24-c12-r1-o0-8x-3g0w0_1796802867955359775.tar.gz">v2-adaptive-g24-c12-r1</a></td>
+  <td>12-09 15:54:34</td>
+  <td>0</td>
+  <td>0</td>
+  <td>30.418</td>
 </tr>
 </tbody>
 </table>

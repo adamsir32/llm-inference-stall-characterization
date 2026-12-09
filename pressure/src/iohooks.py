@@ -86,12 +86,21 @@ def install(installers):
         around(mod.GPUModelRunner,"execute_model",step)
     installers[rname]=runner
     def output(mod):
+        import torch
+        time_ready=os.getenv("PRESSURE_OUTPUT_READY")=="1"
         original=mod.async_copy_to_np
         def copy(tensor,*a,**kw):
+            mark=getattr(tls,"ready_marks",None) if time_ready and tensor is getattr(tls,"ids",None) else None
+            if mark is not None:mark["before"].record(mark["stream"])
             t0,c0=clock(),time.thread_time_ns()
             val=original(tensor,*a,**kw)
+            end=clock()
+            thread_ns=time.thread_time_ns()-c0
+            if mark is not None:
+                mark["after"].record(mark["stream"])
+                mark["copy_start"]=t0
             if getattr(tls,"tag",None):
-                emit("output_copy",tag=tls.tag,start=t0,end=clock(),thread_ns=time.thread_time_ns()-c0,
+                emit("output_copy",tag=tls.tag,start=t0,end=end,thread_ns=thread_ns,
                      field="sampled_token_ids" if tensor is getattr(tls,"ids",None) else "counts_or_aux",
                      bytes=tensor.numel()*tensor.element_size())
             return val
@@ -99,11 +108,29 @@ def install(installers):
         def create(fn,self,model_runner_output,sampler_output,*a,**kw):
             tls.ids=sampler_output.sampled_token_ids
             self._pressure_tag=getattr(tls,"tag",None)
-            return fn(self,model_runner_output,sampler_output,*a,**kw)
+            if not time_ready or not self._pressure_tag or self._pressure_tag.endswith("-900"):
+                return fn(self,model_runner_output,sampler_output,*a,**kw)
+            main=kw["main_stream"] if "main_stream" in kw else a[1]
+            stream=kw["copy_stream"] if "copy_stream" in kw else a[2]
+            marks={name:torch.cuda.Event(enable_timing=True) for name in ("main","before","after")}
+            marks.update(stream=stream,copy_start=None)
+            marks["main"].record(main)
+            self._pressure_ready=tls.ready_marks=marks
+            try:return fn(self,model_runner_output,sampler_output,*a,**kw)
+            finally:tls.ready_marks=None
         def get(fn,self,*a,**kw):
             t0,c0=clock(),time.thread_time_ns()
             ans=fn(self,*a,**kw)
-            if getattr(self,"_pressure_tag",None):emit("worker_output",tag=self._pressure_tag,start=t0,end=clock(),thread_ns=time.thread_time_ns()-c0)
+            if getattr(self,"_pressure_tag",None):
+                emit("worker_output",tag=self._pressure_tag,start=t0,end=clock(),thread_ns=time.thread_time_ns()-c0)
+            marks=getattr(self,"_pressure_ready",None)
+            if marks is not None:
+                main,before,after,copy_start=(marks[k] for k in ("main","before","after","copy_start"))
+                if copy_start is None or not after.query():raise RuntimeError("output readiness event missing at native completion")
+                emit("output_ready",tag=self._pressure_tag,copy_start=copy_start,
+                     main_to_before_us=main.elapsed_time(before)*1000,before_to_after_us=before.elapsed_time(after)*1000,
+                     main_to_after_us=main.elapsed_time(after)*1000)
+                self._pressure_ready=None
             return ans
         around(mod.AsyncOutput,"__init__",create);around(mod.AsyncOutput,"get_output",get)
     installers["vllm.v1.worker.gpu.async_utils"]=output

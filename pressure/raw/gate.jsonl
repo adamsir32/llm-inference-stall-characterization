@@ -192,3 +192,7 @@
 {"unix": 1796802588.3567348, "phase": "before", "foreign_count": 0}
 {"unix": 1796802644.5528505, "phase": "before", "foreign_count": 0}
 {"unix": 1796802720.847479, "phase": "before", "foreign_count": 0}
+{"unix": 1796802867.9553335, "phase": "before", "foreign_count": 0}
+{"unix": 1796802874.0501406, "phase": "interrupted", "foreign_count": 1}
+{"unix": 1796804699.1188679, "phase": "before", "foreign_count": 0}
+{"unix": 1796804845.9802494, "phase": "before", "foreign_count": 0}
