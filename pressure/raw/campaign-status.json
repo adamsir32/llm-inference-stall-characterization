@@ -1,6 +1,6 @@
 {
-  "final": false,
-  "snapshot_unix": 1796824698.9643676,
+  "final": true,
+  "snapshot_unix": 1796825766.6100144,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -4018,7 +4018,7 @@
     },
     "cascade": {
       "waves_planned": 56,
-      "waves_accepted": 51,
+      "waves_accepted": 56,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "planned_waves": [
@@ -4640,65 +4640,9 @@
         ]
       ],
       "planned_standalone": [],
-      "missing_waves": [
-        [
-          2,
-          "cascadebase",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          2,
-          "cascadeblock",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          2,
-          "taillocal",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          10,
-          "counterfact",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          11,
-          "counterfact",
-          24,
-          12,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ]
-      ],
+      "missing_waves": [],
       "missing_standalone": [],
-      "iteration_finished": false
+      "iteration_finished": true
     }
   },
   "failed_series_without_completed_attempt": [
@@ -4707,5 +4651,5 @@
     "v2-native-g48-c24-r0-o1-16x0g0w0.16x8192g8w0.32x32768g0w0.64x16384g0w0.128x8192g4w0.16x65536g0w0",
     "v2-native-g48-c24-r3-o1-32x32768g0w0.64x16384g0w0"
   ],
-  "coordinator_finished": false
+  "coordinator_finished": true
 }

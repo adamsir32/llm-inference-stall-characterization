@@ -390,6 +390,11 @@
     "sha256": "83bdde2b7a9f51fe2dcc94e44c8cec2753ba8f841243763219230d1635b224be"
   },
   {
+    "file": "v2-cascadebase-g48-c24-r2-o1-64x16384g0w0_1796825013954947896.tar.gz",
+    "bytes": 2597546,
+    "sha256": "dac758c77b9528a31e757e39f7a949da265119d7376332539318f9697d03b9da"
+  },
+  {
     "file": "v2-cascadeblock-g48-c24-r0-o0-64x16384g0w0_1796817051915226611.tar.gz",
     "bytes": 282997,
     "sha256": "c556ad91e9f50b50d823d2e4b10bc3d1b9473ae00573d6670fa749a83d90311d"
@@ -413,6 +418,11 @@
     "file": "v2-cascadeblock-g48-c24-r2-o0-64x16384g0w0_1796822484491404185.tar.gz",
     "bytes": 254459,
     "sha256": "033e6f7b6a0d67119730dce586b3b395518987864ef8de3a57f8388769763404"
+  },
+  {
+    "file": "v2-cascadeblock-g48-c24-r2-o1-64x16384g0w0_1796825332931257998.tar.gz",
+    "bytes": 2556999,
+    "sha256": "01cf136660a2f0f1b438faf612bd96b1711ff470585f36e169ccd79be537212e"
   },
   {
     "file": "v2-cascadeblockcap-g48-c24-r0-o0-64x16384g0w0_1796816147897321669.tar.gz",
@@ -483,6 +493,16 @@
     "file": "v2-counterfact-g24-c12-r1-o0-8x-3g0w0_1796801752331694669.tar.gz",
     "bytes": 27001,
     "sha256": "2f8bb094cac8d6465e3bdce7c380cd9b1a96d292fd9c812af875f2aa7e4d8a08"
+  },
+  {
+    "file": "v2-counterfact-g24-c12-r10-o0-8x-3g0w0_1796825649966125761.tar.gz",
+    "bytes": 27437,
+    "sha256": "5c8934ded439890da8892d49632902ca7f2661c296a22b72b2dfbd494645498c"
+  },
+  {
+    "file": "v2-counterfact-g24-c12-r11-o0-8x-3g0w0_1796825690284166738.tar.gz",
+    "bytes": 27514,
+    "sha256": "50f3a4d28d112e3227df3a94ad33055ab530fdf31c226c0a4c5dcffbd94c6112"
   },
   {
     "file": "v2-counterfact-g24-c12-r2-o0-8x-3g0w0_1796808070883918073.tar.gz",
@@ -1413,6 +1433,11 @@
     "file": "v2-taillocal-g48-c24-r2-o0-64x16384g0w0_1796823695044432369.tar.gz",
     "bytes": 264055,
     "sha256": "586bb0267f6061c6a793378cfba11da88a67f3c8d848c7cae71d4b7529b3d922"
+  },
+  {
+    "file": "v2-taillocal-g48-c24-r2-o1-64x16384g0w0_1796824699037560899.tar.gz",
+    "bytes": 2545367,
+    "sha256": "008f1c887899a02e93da48d7ce45e001f54aa89eb388d677e3c5eb871b6a160b"
   },
   {
     "file": "v2-ttl-g12-c4-r0-o0-32x16384g0w100_1796773296558571725.tar.gz",

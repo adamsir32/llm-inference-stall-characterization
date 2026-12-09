@@ -506,9 +506,14 @@ if len(quartets):
             if len(delta)!=len(observed):continue
             normal_load=normals[col+"_load_GiB"].dropna()
             peak=observed[col+"_max_new_GiB"]
+            ref="cascadebase" if col=="cap_layer" else "cascadeblock"
+            baseline=observed[ref+"_cross_session_pages_GiB"]
+            reduction=-100*delta/baseline.where(baseline.gt(0))
             reservation_result+=(f"{label}布局有 {int(peak.lt(0).sum())}/{len(peak)} 个观测种子在开启限额后降低了等待新页峰值，"
                 f"{int(delta.lt(0).sum())}/{len(delta)} 个种子降低了已辨认的跨会话再加载字节。"
                 f"正常进程的整波 H2D 差值范围为 {fmt(normal_load.min())} 至 {fmt(normal_load.max())} GiB。")
+            if reduction.gt(0).all():
+                reservation_result+=f"该布局已辨认的跨会话再加载字节减少 {fmt(reduction.min())}% 至 {fmt(reduction.max())}%。"
         if reservation_result:
             reservation_result+=("对每个种子的全部 H2D 同时计入其他原因触发的恢复。正常进程中，"
                 f"四种策略均通过严格答案验收且输出匹配的会话共 {int(normals.matched_passed.sum())} 个。"
