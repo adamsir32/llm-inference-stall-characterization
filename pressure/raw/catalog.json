@@ -135,14 +135,29 @@
     "sha256": "d38d22ee28bbb56dff6d2d940119e853ef93aa3ae7dcfa26cb1e0bbe2cb38cd0"
   },
   {
+    "file": "v2-budget-g12-c4-r0-o0-32x16384g0w100.8x-3g0w0_1796773895014702205.tar.gz",
+    "bytes": 285805,
+    "sha256": "6c82e6bbf01016330bbb95e1f7107a776e0a6b57c1a78f720e1c850ffce4fefa"
+  },
+  {
     "file": "v2-burstprofile-g48-c24-r0-o1-64x16384g0w0_1796771267976017571.tar.gz",
     "bytes": 1438161,
     "sha256": "2a8453ee4c94877cdafd5ac2ffb9e2bcc02e203cc34450f86b709f91f4099a71"
   },
   {
+    "file": "v2-bytecap-g12-c4-r0-o0-32x16384g0w100.8x-3g0w0_1796773565392987421.tar.gz",
+    "bytes": 284946,
+    "sha256": "1ec91f1632191c0d2cd72ca3f82dacf165e4960f50a02d047fc3df0bc89599bd"
+  },
+  {
     "file": "v2-bytecapnew-g12-c4-r3-o1-32x16384g0w100.8x-3g0w0_1796755881160903316.tar.gz",
     "bytes": 2451083,
     "sha256": "be279debe6c5fcc556e5220ab789ef77d14c810590546a6a78e074839ed082ec"
+  },
+  {
+    "file": "v2-canonical-g12-c4-r0-o0-32x16384g0w100.8x-3g0w0_1796772965281749153.tar.gz",
+    "bytes": 284584,
+    "sha256": "07f29f753aa525e07a55b60cd49b8af276927eae43f706b7480ec743ff5e5538"
   },
   {
     "file": "v2-counterfact-g24-c12-r0-o0-8x-3g0w0_1796756353475219445.tar.gz",
@@ -155,6 +170,11 @@
     "sha256": "60ddcc07e3d8547f68880e1cf8b729af61e7dc583a7b69dc1f4d523030ff4a42"
   },
   {
+    "file": "v2-gpu-g12-c0-r0-o0-32x16384g0w100.64x8192g12w0.8x-3g0w0_1796774220478327847.tar.gz",
+    "bytes": 554102,
+    "sha256": "3ca28e54c7db8fd05cbaf0cc11a185bcec26820e0c4a288aac35bd7057c2f906"
+  },
+  {
     "file": "v2-gpu-g48-c0-r0-o0-32x32768g0w0.64x16384g0w0_1796757635704005230.tar.gz",
     "bytes": 370174,
     "sha256": "ced5e03fddaecbc6a4118351f2135467f705fb163f00b86f91ff67f367499e47"
@@ -163,6 +183,11 @@
     "file": "v2-gpu-g48-c0-r0-o0-64x-1g0w0_1796757449895560666.tar.gz",
     "bytes": 79865,
     "sha256": "712d6a8e82fdf264451b6d04bd67b4589a864e0d2e7dbef716549dea97e53ac9"
+  },
+  {
+    "file": "v2-gpu-g48-c0-r0-o0-64x-4g0w0_1796772845344413630.tar.gz",
+    "bytes": 72351,
+    "sha256": "1e91702aa59a24fe812478820a37761419d9debc181f96689cf1653a82bf652d"
   },
   {
     "file": "v2-gpu-g48-c0-r1-o0-32x32768g0w0.64x16384g0w0_1796760944104983494.tar.gz",
@@ -468,6 +493,11 @@
     "file": "v2-relay100-g48-c24-r2-o0-128x0g0w0_1796764220473198456.tar.gz",
     "bytes": 502569,
     "sha256": "fe70f4da404ed445dcf4c5dd2c15b99da001c1525d7679415fe2a924c7f25c0d"
+  },
+  {
+    "file": "v2-ttl-g12-c4-r0-o0-32x16384g0w100_1796773296558571725.tar.gz",
+    "bytes": 172463,
+    "sha256": "e2ba51581312ffc16efd6b2b2386261231df05f8b14d9c068b7b9a2bdde1d95b"
   },
   {
     "file": "v2-ttlhigh-g48-c24-r0-o0-64x16384g0w0_1796772202208929840.tar.gz",

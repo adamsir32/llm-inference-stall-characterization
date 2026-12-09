@@ -79,4 +79,10 @@ if old:
         import kvhooks
         from allocations import install as checkout_counter
         checkout_counter(kvhooks.installers,bool(os.getenv("KV_EVENT_DIR")))
+    if os.getenv("PRESSURE_LAYOUT_LOG"):
+        import kvhooks
+        from layout_geometry import install as capture_layout
+        if not os.getenv("KV_EVENT_DIR"):kvhooks.installers={}
+        capture_layout(kvhooks.installers)
+        bootstrap=bootstrap.replace('if os.getenv("KV_EVENT_DIR"):', 'if True:')
     exec(compile(bootstrap,str(old/"sitecustomize.py"),"exec"))

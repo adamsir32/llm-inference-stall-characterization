@@ -36,6 +36,7 @@ burst_windows=read("natural_cupti_windows.csv");burst_devices=read("natural_cupt
 burst_attempts=read("natural_cupti_attempts.csv")
 frontier=read("policy_frontier.csv")
 protocols=read("protocol_pairs.csv")
+layouts=read("layout_runtime.csv")
 modules=read("runtime_modules.csv");slices=read("software_slices.csv.gz")
 calibration_file=root/"raw/calibrations.json"
 calibration=pd.DataFrame(json.loads(calibration_file.read_text())) if calibration_file.exists() else pd.DataFrame()
@@ -156,9 +157,13 @@ if len(strict):
             tct=("tct_delta_ms","median"),goodput=("goodput_delta","median"))
 section("4　装机版本、强基线及补丁",
     "装机 vLLM 为 0.34.0，wheel 内嵌版本为 g62d4bc3c7。服务使用的上游提交为 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca。四个补丁分别保存安装适配及独立运行结果。CUDA 微基准由 nvcc 12.8.93 编译。[vLLM 装机提交](https://github.com/vllm-project/vllm/commit/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca)",
-    "H100 PCIe 81,559 MiB，PCIe Gen5 ×16，驱动 570.124.06，单 NUMA 节点的 AMD Ryzen 9 9950X，16 核 32 线程。模型服务沿用 CUDA 13 兼容运行时、BF16、原生前缀缓存、异步调度及 CUDA Graph。页大小为 16 token，完整模型每页 2 MiB。48 GiB 对照固定 KV 池；auto 条件由框架自行核定池容量。跨层 canonical 路径依照装机要求使用 mp executor。采样回传使用原生独立输出流。[平台实测](raw/platform.txt) · [历史环境及工具链](../lifecycle/REPRODUCE.md)",
+    "H100 PCIe 81,559 MiB，PCIe Gen5 ×16，驱动 570.124.06，单 NUMA 节点的 AMD Ryzen 9 9950X，16 核 32 线程。模型服务使用 CUDA 13 兼容运行时、BF16、原生前缀缓存、异步调度及 CUDA Graph。页大小为 16 token，完整模型每页 2 MiB。48 GiB 对照显式固定 GPU 池，auto 条件由框架核定容量。采样回传使用原生独立输出流。[平台实测](raw/platform.txt) · [历史环境及工具链](../lifecycle/REPRODUCE.md)",
     "| PR | 当日状态 | 单卡消融路径 |\n|---|---|---|\n"+"\n".join(f"| [#{p['number']}]({p['url']}) | {p['state']}，合并 {fmt(p['merged'])} | "+{65519:"按步限制提交的软件条目",66511:"单卡直接布局的 DMA／Triton 启动校准",69923:"单卡 MRV2 关键批元数据的 SM 复制",70741:"按步提交及未完成条目上限"}[p["number"]]+" |" for p in ports),
-    "原生对照包括跨层布局、同步预算、GPU-only 重算、异步加载请求数上限与 CPU 写回访问次数门槛。250 ms 软 TTL 额外给最近释放的有效页租约，最多占池的八分之一，低余量时主动解除。滑窗和 Mamba 的 token 间隔检查点与这个时间租约具有不同语义。阈值、源文件指纹和适配范围可逐项审计。[上游状态](upstream/pulls.json) · [工作树和运行补丁](raw/ports.json)",
+    "原生对照包括同步预算、GPU-only 重算、异步加载请求数上限与 CPU 写回门槛。250 ms 软 TTL 给最近释放的有效页租约，最多占池的八分之一，低余量时主动解除。[上游状态](upstream/pulls.json) · [工作树和运行补丁](raw/ports.json)",
+    "GPU 上的层与块维度顺序和 CPU 页格式是两个开关。装机原生 OffloadingConnector 在本模型上默认选择层优先 LBHNC。canonical_layout 改变 CPU 页格式和地址列表生成方式，实测 canonical 服务仍报告 LBHNC。跨层对照使用框架的 VLLM_KV_CACHE_LAYOUT=BLHNC，要求启动日志确认块优先布局。对可用进程另存连接器注册区域数、每个区域的页字节数和实际 H2D 条目，以检验框架是否将多层归并成一次提交。CPU canonical 与直接布局的隔离对照均使用 mp executor。[装机 GPU 布局定义](https://github.com/vllm-project/vllm/blob/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/kv_cache_layout.py) · [CPU 地址生成实现](https://github.com/vllm-project/vllm/blob/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca/vllm/v1/kv_offload/cpu/gpu_worker.py)",
+    "GPU-only 早期服务自动选择 LBNHC，而有 CPU Offload 的原生服务使用 LBHNC。两者比较可以衡量整组配置的取舍。gpumatched 使用 LBHNC 并关闭 CPU KV 搬运，同一任务的输入、GPU 池和前序波次另行配对，用于隔离写回与恢复策略。",
+    md(layouts[layouts.completed & layouts["mode"].isin(["native","gpu","gpumatched","canonical","mpdirect","blockmajor","blockverify"])].groupby(["mode","gpu_layout","attention_backend","executor_argument"],as_index=False).agg(n=("run","nunique")),{"mode":"策略","gpu_layout":"实选 GPU 维序","attention_backend":"Attention 后端","executor_argument":"执行器设置","n":"完成进程"}) if len(layouts) else "",
+    link("layout_runtime.csv","逐进程布局、实测区域、片段和内容校验") if len(layouts) else "",
     md(capacity_pairs,{"rep":"进程编号","B":"并发","N":"材料 token","observer":"观测","effective_gpu_GiB":"自动池实际 GiB","load_GiB":"自动 H2D GiB","load_GiB_fixed":"固定池 H2D GiB","store_GiB":"自动 D2H GiB","store_GiB_fixed":"固定池 D2H GiB","passed":"自动通过任务","passed_fixed":"固定池通过任务"}) if len(capacity_pairs) else "",
     "自动池使用引擎启动日志的实际 token 容量换算。每行与相同任务种子、相同 CPU 池的显式 48 GiB 运行配对。策略改变后闭环会话可能分支；同一任务完整输入输出相同的数量见策略配对表。" if len(capacity_pairs) else "",
     ("上表按相同种子和负载并列展示容量工况。部分早期进程的最大模型长度、代理连接池或前序波次不同。严格策略对照另外核对全部服务启动参数（仅去除实验主动改变的选项）、客户端连接上限及空闲复用时间、进程内前序波次。后续到达仍由工作流决定。"+link("protocol_pairs.csv","逐种子设置、差异及配对结果")) if len(protocols) else "",

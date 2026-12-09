@@ -33,6 +33,20 @@ with tarfile.open(root/"private"/(sys.argv[1]+".tar"),"w") as t:
                     observer=case["observe"],entry_bytes=int(match[1]),startup_ms=float(match[2]),
                     selected=match[3],default=match[4],comparison=re.sub(r"\x1b\[[0-9;]*m","",match[5])))
     add(t,"calibrations.json",json.dumps(calibrations,indent=2).encode())
+    layouts=[]
+    for log in sorted((root/"raw").glob("v2-*/*/server.log")):
+        cfg=log.parent/"config.json"
+        if not cfg.exists() or not any((log.parent/end).exists() for end in ("done.json","failure.json")):continue
+        with log.open(errors="replace") as stream:startup=stream.read(256*1024)
+        selected=re.search(r"Using ([A-Z]+) KV cache layout\.",startup)
+        backend=re.search(r"Using ([A-Z0-9_]+) attention backend",startup)
+        case=json.loads(cfg.read_text());args=case["args"]
+        flag="--distributed-executor-backend"
+        engine=args[args.index(flag)+1] if flag in args else "automatic"
+        layouts.append(dict(attempt=log.parent.name,mode=case["mode"],rep=case["rep"],observer=case["observe"],
+                       executor_argument=engine,gpu_layout=selected[1] if selected else None,
+                       attention_backend=backend[1] if backend else None))
+    add(t,"layout-selection.json",json.dumps(layouts,indent=2).encode())
     for row in catalog:
         if row["sha256"] not in previous:t.add(dest/row["file"],arcname="archives/"+row["file"],recursive=False)
     for package in (root/"private/source-bundles").glob("*.tar.gz"):

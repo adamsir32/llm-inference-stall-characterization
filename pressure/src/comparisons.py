@@ -72,9 +72,12 @@ def paired():
             for m,g in block.groupby("mode"):
                 arms={a:d for a,d in g.groupby("arm")}
                 if "restore" not in arms:continue
-                for label,arm in [("restore_vs_resident","resident"),("restore_vs_split","split"),("restore_vs_peer_only","peer_only"),("mode_vs_native",None)]:
+                comparisons=[("restore_vs_resident","resident"),("restore_vs_split","split"),("restore_vs_peer_only","peer_only"),("mode_vs_native",None)]
+                if m=="canonical":comparisons.append(("canonical_vs_mpdirect",None))
+                for label,arm in comparisons:
                     a=arms["restore"]
-                    b=block[(block["mode"]=="native")&(block.arm=="restore")] if arm is None else arms.get(arm,pd.DataFrame())
+                    ref_mode="mpdirect" if label=="canonical_vs_mpdirect" else "native"
+                    b=block[(block["mode"]==ref_mode)&(block.arm=="restore")] if arm is None else arms.get(arm,pd.DataFrame())
                     if b.empty or label=="mode_vs_native" and m=="native":continue
                     pairs,exact=match_outputs(a,b)
                     expected=a.expected.iloc[0]

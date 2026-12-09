@@ -122,7 +122,13 @@ def cases(group):
             random.Random(49+rep).shuffle(settings)
             for mode,g,cpu,waves in settings:yield run,(rep,mode,g,cpu,waves,int(rep==3))
         if group=="ablations":
+            if rep==0:yield run,(rep,"blockverify",24,12,[join],1)
+            yield run,(rep,"blockmajor",24,12,[join],int(rep==3))
+            yield run,(rep,"blockmajor",48,24,[(64,16384,0,0)],int(rep==3))
+            yield run,(rep,"mpdirect",12,4,[stress[0],join],int(rep==3))
             yield run,(rep,"service48",48,24,[(32,32768,0,0),(64,16384,0,0),(64,-1,0,0)],int(rep==3))
+            yield run,(rep,"gpumatched",48,0,[(32,32768,0,0),(64,16384,0,0),(64,-1,0,0)],int(rep==3))
+            yield run,(rep,"gpumatched",48,0,[(64,-4,0,0),(128,-4,6,0)],int(rep==3))
             yield run,(rep,"hot2solo",48,24,[(64,16384,0,0)],int(rep==3))
             if rep==2:
                 yield run,(rep,"service48repair",48,24,[(64,16384,0,0),(64,-1,0,0)],0)

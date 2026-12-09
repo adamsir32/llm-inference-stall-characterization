@@ -193,7 +193,7 @@ def analyze(folder):
                 source=lookup[0] if lookup else None
                 prm=(q.get("usage") or {}).get("prompt_tokens") or next((e["prompt"] for e in events_r if e["kind"]=="engine_arrival"),None)
                 local=source["local_tokens"] if source else (gpu[0]["tokens"] if gpu else None)
-                ext=source["external_tokens"] if source else (0 if gpu and cfg["mode"]=="gpu" else None)
+                ext=source["external_tokens"] if source else (0 if gpu and cfg["mode"] in ("gpu","gpumatched") else None)
                 fresh=max(0,prm-local-ext) if None not in (prm,local,ext) else None
                 pubs=q.get("chunks",[]);ttft=(pubs[0][0]-q["start"])/1e6 if pubs else None
                 itl=[(j[0]-i[0])/1e6 for i,j in zip(pubs,pubs[1:]) if j[1]==1]

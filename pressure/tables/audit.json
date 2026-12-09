@@ -1,12 +1,13 @@
 {
-  "archives": 95,
-  "waves": 108,
-  "sessions": 6352,
-  "requests": 52202,
+  "archives": 101,
+  "waves": 115,
+  "sessions": 6640,
+  "requests": 55028,
   "figures": 8,
   "arb.csv.gz": 1493,
   "layers.csv": 252,
   "joined_critical_copies": 304,
   "host_tool_intervals": 636,
-  "configuration_matched_pairs": 3
+  "configuration_matched_pairs": 3,
+  "startup_gpu_layout_records": 76
 }

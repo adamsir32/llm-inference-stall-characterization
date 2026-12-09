@@ -17,9 +17,12 @@ def run(url,out,rep,mode):
                 with (out/"recompute.jsonl").open("a") as f:
                     f.write(json.dumps(dict(rep=rep,length=length,trial=trial,cold=cold,hot=warm))+"\n")
     shapes=[(1,8192,16,"decode"),(8,16384,128,"decode"),(16,32768,1024,"mixed"),(32,8192,4096,"prefill"),(12,8192,128,"mixed")]
-    if mode in ("native","pr65519","pr70741","adaptive","budget1024"):shapes.append((4,65536,4096,"decode"))
+    if mode in ("native","pr65519","pr70741","adaptive","budget1024","blockmajor"):shapes.append((4,65536,4096,"decode"))
     if mode.endswith(("default","mid")):shapes=[(8,16384,128,"decode"),(16,32768,1024,"mixed")]
     arms=["resident","restore","split","peer_only"]
+    if mode=="blockverify":
+        shapes=[(8,16384,128,"decode")]
+        arms=["resident","restore"]
     if mode=="counterfact":
         shapes=shapes[:2]
         arms=["resident","restore","peer_only","pure_dma","resident_dma"]

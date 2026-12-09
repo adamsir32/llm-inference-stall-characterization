@@ -51,5 +51,18 @@ if (tables/"protocol_pairs.csv").exists():
             assert strict[field].notna().all() and strict[field].eq(strict["ref_"+field]).all()
         assert strict.matched.between(0,strict.sessions).all()
     checks["configuration_matched_pairs"]=len(strict)
+if (tables/"layout_runtime.csv").exists():
+    layouts=pd.read_csv(tables/"layout_runtime.csv")
+    closed=layouts[layouts.completed]
+    block=closed[closed["mode"].isin(["blockmajor","blockverify"])]
+    if len(block):
+        assert block.gpu_layout.eq("BLHNC").all() and block.regions.gt(0).all()
+        assert block.group_refs.gt(0).all() and block.region_min_bytes.gt(0).all()
+    checks_v=block[block["mode"].eq("blockverify")]
+    if len(checks_v):
+        assert checks_v.checked_jobs.gt(0).all() and checks_v.checked_jobs.eq(checks_v.digest_matches).all()
+        assert checks_v.sample_bytes.gt(0).all()
+    assert closed.loc[closed["mode"].eq("gpumatched"),"gpu_layout"].eq("LBHNC").all()
+    checks["startup_gpu_layout_records"]=int(closed.gpu_layout.notna().sum())
 (root/"tables/audit.json").write_text(json.dumps(checks,indent=2)+"\n")
 print(checks)

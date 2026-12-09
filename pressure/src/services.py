@@ -42,7 +42,8 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
           "--max-model-len",str(min(73728,max(73728 if any(n in (-1,-3,-4) for b,n,g,w in waves) else 8192,max(n for b,n,g,w in waves)+4096),gpu*8192-32)),
           "--max-num-batched-tokens","4096","--async-scheduling","--enable-request-id-headers","--generation-config","vllm",
           "--compilation-config",'{"cudagraph_capture_sizes":[1,2,4,8,16,32,48,64,96,128]}']
-    if mode!="gpu":
+    gpu_only=mode in ("gpu","gpumatched")
+    if not gpu_only:
         args+=["--kv-offloading-size",str(cpu),"--kv-offloading-backend","native"]
     if mode=="auto":
         i=args.index("--kv-cache-memory-bytes")
@@ -51,13 +52,21 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         failed=next((root/"raw"/replay_from).glob("*/failure.json")).parent
         prior=json.loads((failed/"config.json").read_text())["args"]
         args[args.index("--max-model-len")+1]=prior[prior.index("--max-model-len")+1]
-    if mode in ("budget","budget64","budget1024","canonical","adaptive"):
-        conf={"canonical_layout":True} if mode=="canonical" else {"sync_load_budget_bytes":{"budget":256,"budget64":64,"budget1024":1024,"adaptive":1024}[mode]*2**20}
+    if mode in ("budget","budget64","budget1024","canonical","mpdirect","adaptive"):
+        conf={"canonical_layout":mode=="canonical"} if mode in ("canonical","mpdirect") else {"sync_load_budget_bytes":{"budget":256,"budget64":64,"budget1024":1024,"adaptive":1024}[mode]*2**20}
         args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config=conf))]
-        if mode=="canonical":args+=["--distributed-executor-backend","mp"]
+        if mode in ("canonical","mpdirect"):args+=["--distributed-executor-backend","mp"]
     if mode in ("hot2","hot3","hotcap","hot2solo"):
         args+=["--kv-transfer-config",json.dumps(dict(kv_connector="OffloadingConnector",kv_role="kv_both",kv_connector_extra_config={"store_threshold":3 if mode=="hot3" else 2}))]
     ex={"PYTHONPATH":str(src)+":"+str(history/"src")}
+    if mode in ("blockmajor","blockverify"):
+        ex["VLLM_KV_CACHE_LAYOUT"]="BLHNC"
+    if mode=="gpumatched":ex["VLLM_KV_CACHE_LAYOUT"]="LBHNC"
+    if mode=="blockverify":
+        if not observe:raise ValueError("content checks require their own instrumented process")
+        ex["KV_VERIFY_BYTES"]="1"
+    if mode in ("blockmajor","blockverify","mpdirect","service48"):
+        ex["PRESSURE_LAYOUT_LOG"]=str(out)
     if mode=="limit2":args+=["--max-num-inflight-kv-loads","2"]
     if mode in ("ttl","ttlhigh"):ex["PRESSURE_TTL"]="1"
     if mode=="adaptive":ex["PRESSURE_ADAPTIVE"]="1"
@@ -93,7 +102,9 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         ex["KV_CUPTI"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
         ex["KV_CUPTI_TARGET"]="J-1-8192-16-restore-donor0"
     if observe and mode=="pr69923":ex["PRESSURE_META"]="1"
-    options={name:value for name,value in ex.items() if name.startswith(("VLLM_KV_OFFLOAD_","PRESSURE_")) and name not in ("PRESSURE_IO","PRESSURE_PROFILE","PRESSURE_COUNTERFACT","PRESSURE_NOTICE","PRESSURE_NOTICE_LOG","PRESSURE_RUNTIME_PROBE","PRESSURE_BURST_LIB")}
+    options={name:value for name,value in ex.items() if name.startswith(("VLLM_KV_OFFLOAD_","PRESSURE_")) and name not in ("PRESSURE_IO","PRESSURE_PROFILE","PRESSURE_COUNTERFACT","PRESSURE_NOTICE","PRESSURE_NOTICE_LOG","PRESSURE_RUNTIME_PROBE","PRESSURE_BURST_LIB","PRESSURE_LAYOUT_LOG")}
+    if "VLLM_KV_CACHE_LAYOUT" in ex:options["VLLM_KV_CACHE_LAYOUT"]=ex["VLLM_KV_CACHE_LAYOUT"]
+    if mode=="blockverify":options["KV_VERIFY_BYTES"]=True
     if mode=="burstprofile":options["natural_restore_profile"]=True
     if mode=="early":options["successful_native_notice_shortcut"]=True
     if mode in ("readnative","read420"):
@@ -115,6 +126,9 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         import re
         startup=(out/"server.log").read_text(errors="replace")
         kv=re.search(r"GPU KV cache size: ([\d,]+) tokens",startup)
+        layout=re.search(r"Using ([A-Z]+) KV cache layout\.",startup)
+        if "VLLM_KV_CACHE_LAYOUT" in ex and (not layout or layout[1]!=ex["VLLM_KV_CACHE_LAYOUT"]):
+            raise RuntimeError("startup did not confirm the requested GPU layout "+ex["VLLM_KV_CACHE_LAYOUT"])
         (out/"runtime.json").write_text(json.dumps(dict(kv_tokens=int(kv[1].replace(",","")) if kv else None,
             allocation="framework_default" if mode=="auto" else "explicit",graphs_full="CUDA graphs (FULL)" in startup,
             graphs_piecewise="CUDA graphs (PIECEWISE)" in startup,async_scheduling=True)))
@@ -128,7 +142,7 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
             time.sleep(.5)
         else:raise TimeoutError("relay startup")
         for b,n,g,w in waves:
-            reset_cache(c.url,mode!="gpu")
+            reset_cache(c.url,not gpu_only)
             dest=out/f"wave-{b}-{n}-{g}-{w}"
             dest.mkdir()
             (dest/"before.json").write_text(json.dumps(metrics(c.url)))

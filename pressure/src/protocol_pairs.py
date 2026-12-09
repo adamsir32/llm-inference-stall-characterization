@@ -55,19 +55,26 @@ def run():
     requests=pd.read_csv(tables/"requests.csv.gz",low_memory=False)
     sessions=pd.read_csv(tables/"sessions.csv.gz")
     pairs=pd.read_csv(tables/"agent_pairs.csv")
+    layout_file=root/"raw/layout-selection.json"
+    selected={"v2-"+r["attempt"]:r["gpu_layout"] for r in json.loads(layout_file.read_text())} if layout_file.exists() else {}
     records=[]
     intended={"hot2":("service48",["--kv-transfer-config"]),"hot3":("readnative",["--kv-transfer-config"]),
               "hot2solo":("readnative",["--kv-transfer-config"]),"hotcap":("hot2solo",[]),
-              "auto":("service48",["--kv-cache-memory-bytes"]),"read420":("readnative",[]),"ttlhigh":("readnative",[])}
+              "auto":("service48",["--kv-cache-memory-bytes"]),"read420":("readnative",[]),"ttlhigh":("readnative",[]),
+              "blockmajor":("readnative",[]),"canonical":("mpdirect",["--kv-transfer-config"]),
+              "gpumatched":("service48",["--kv-offloading-size","--kv-offloading-backend"])}
     for _,x in waves.iterrows():
         mode=x["mode"]
         if mode not in intended:continue
         wave=[int(x[k]) for k in ("B","N","gap","wait")]
         ref,ignored=intended[mode]
+        if mode=="gpumatched" and x.N==-4:ref="native"
         config,_=configuration(x.run)
         if mode=="auto" and config.get("process_options",{}).get("replay_from"):ref="service48repair"
+        reference_gpu=48 if mode=="auto" else x.gpu
+        reference_cpu=24 if mode=="gpumatched" else x.cpu
         same=waves[(waves.rep==x.rep)&(waves.observer==x.observer)&(waves.B==x.B)&(waves.N==x.N)
-                   &(waves.gap==x.gap)&(waves.wait==x.wait)&(waves.gpu==48)&(waves.cpu==24)]
+                   &(waves.gap==x.gap)&(waves.wait==x.wait)&(waves.gpu==reference_gpu)&(waves.cpu==reference_cpu)]
         refs=same[same["mode"]==ref]
         # Keep the prior published reference visible with the same audit, even if the matched arm is pending.
         legacy=pairs[(pairs.run==x.run)&(pairs.B==x.B)&(pairs.N==x.N)&(pairs.gap==x.gap)&(pairs.wait==x.wait)]
@@ -75,15 +82,23 @@ def run():
         for _,y in refs.iterrows():
             a,b=protocol(x,wave,ignored),protocol(y,wave,ignored)
             mismatch=[k for k in a if a[k]!=b[k] or a[k] is None]
+            if mode in ("blockmajor","canonical","gpumatched"):
+                expected="BLHNC" if mode=="blockmajor" else "LBHNC"
+                if selected.get(x.run)!=expected or selected.get(y.run)!="LBHNC":mismatch.append("observed_gpu_layout")
             valid=(y["mode"]==ref and not mismatch)
             row=dict(run=x.run,ref_run=y.run,mode=mode,ref_mode=y["mode"],rep=x.rep,B=x.B,N=x.N,gap=x.gap,
                      wait=x.wait,observer=x.observer,planned_reference=ref,protocol_pass=valid,
-                     differences=",".join(mismatch),max_model_len=a["length"],ref_max_model_len=b["length"],
+                     differences=",".join(mismatch),gpu_layout=selected.get(x.run),ref_gpu_layout=selected.get(y.run),
+                     max_model_len=a["length"],ref_max_model_len=b["length"],
                      args_sha=a["args"],ref_args_sha=b["args"],prior_waves=json.dumps(a["prefix"]),
                      ref_prior_waves=json.dumps(b["prefix"]),relay_limit=a["limit"],ref_relay_limit=b["limit"],
                      keepalive=a["keepalive"],ref_keepalive=b["keepalive"],passed=x.passed,ref_passed=y.passed,
                      sessions=x.sessions,calls=x.calls,ref_calls=y.calls,load_GiB=x.load_GiB,ref_load_GiB=y.load_GiB,
                      store_GiB=x.store_GiB,ref_store_GiB=y.store_GiB,goodput180=x.goodput180,ref_goodput180=y.goodput180)
+            if mode=="gpumatched":
+                if "--kv-offloading-size" in config["args"] or any(pd.notna(v) and v!=0 for v in (x.store_GiB,x.load_GiB)):
+                    raise ValueError("GPU-only reference configured or counted CPU KV transfers")
+                row.update(load_GiB=0.,store_GiB=0.)
             if valid:
                 def subset(df,trial):
                     return df[(df.run==trial)&(df.B==x.B)&(df.N==x.N)&(df.gap==x.gap)&(df.wait==x.wait)]
