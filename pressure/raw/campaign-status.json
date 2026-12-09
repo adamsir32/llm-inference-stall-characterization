@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796788830.989119,
+  "snapshot_unix": 1796790335.1140296,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -65,7 +65,7 @@
     },
     "controls": {
       "waves_planned": 110,
-      "waves_accepted": 78,
+      "waves_accepted": 86,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
@@ -93,61 +93,6 @@
         ],
         [
           2,
-          "bytecap",
-          12,
-          4,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          2,
-          "bytecap",
-          12,
-          4,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          2,
-          "gpu",
-          12,
-          0,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          2,
-          "gpu",
-          12,
-          0,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          2,
-          "gpu",
-          12,
-          0,
-          0,
-          64,
-          8192,
-          12,
-          0
-        ],
-        [
-          2,
           "limit2",
           12,
           4,
@@ -160,39 +105,6 @@
         [
           2,
           "limit2",
-          12,
-          4,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          2,
-          "native",
-          24,
-          24,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          2,
-          "native",
-          24,
-          24,
-          0,
-          64,
-          8192,
-          12,
-          0
-        ],
-        [
-          2,
-          "ttl",
           12,
           4,
           0,
@@ -426,7 +338,7 @@
       "iteration_finished": false
     },
     "ablations": {
-      "waves_planned": 111,
+      "waves_planned": 112,
       "waves_accepted": 7,
       "standalone_planned": 3,
       "standalone_accepted": 0,
@@ -1570,6 +1482,17 @@
           24,
           12,
           1,
+          8,
+          -3,
+          0,
+          0
+        ],
+        [
+          4,
+          "counterfact",
+          24,
+          12,
+          0,
           8,
           -3,
           0,

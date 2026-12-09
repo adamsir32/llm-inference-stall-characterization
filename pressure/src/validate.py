@@ -113,6 +113,23 @@ if (tables/"factorial.csv").exists():
             label="primed" if prime["ok"] else "prime_unverified"
         assert group.counter_protocol.eq(label).all()
     checks["factorial_pairs_missing_load_counter"]=int(contrasts[["connector_h2d","ref_connector_h2d"]].isna().any(axis=1).sum())
+if (tables/"issuer_pairs.csv").exists():
+    issuer=pd.read_csv(tables/"issuer_pairs.csv")
+    totals=pd.read_csv(tables/"issuer_intervals.csv")
+    assert not issuer.duplicated(["run","frag","dir"]).any()
+    assert (issuer.depth_bytes==4*32*issuer.frag).all()
+    assert (issuer.finish_delta_us>=issuer.clock_delta_lo_us-1e-6).all()
+    assert (issuer.finish_delta_us<=issuer.clock_delta_hi_us+1e-6).all()
+    assert (issuer.thread_dispatch_us-issuer.inline_dispatch_us-issuer.dispatch_delta_us).abs().lt(1e-6).all()
+    assert (2*issuer.samples_per_arm.sum()==totals.samples.sum() and totals.definitely_in_long.le(totals.samples).all())
+    checks["issuer_comparison_samples"]=int(totals.samples.sum())
+if (tables/"arb.csv.gz").exists():
+    arbitration=pd.read_csv(tables/"arb.csv.gz")
+    dual=arbitration[arbitration.short_bytes.gt(0)&arbitration.long_bytes.gt(0)]
+    assert dual.short_amp.notna().eq(dual.short_control_samples.gt(0)).all()
+    assert dual.long_amp.notna().eq(dual.long_control_samples.gt(0)).all()
+    assert dual.jain_normalized.notna().eq(dual.short_amp.gt(0)&dual.long_amp.gt(0)).all()
+    checks["arbitration_samples_with_both_reference_arms"]=int(dual.jain_normalized.notna().sum())
 if (tables/"join_model_batches.csv").exists():
     batches=pd.read_csv(tables/"join_model_batches.csv")
     assert batches.observer.eq(1).all() and (batches.seen<=batches.expected).all()

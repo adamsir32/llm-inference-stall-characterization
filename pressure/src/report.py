@@ -36,6 +36,16 @@ ordering=read("restore_order.csv.gz");entry_sizes=read("restore_fragments.csv")
 reuse=read("reuse_lifetime.csv.gz")
 burst_windows=read("natural_cupti_windows.csv");burst_devices=read("natural_cupti_jobs.csv.gz")
 burst_attempts=read("natural_cupti_attempts.csv")
+issuer=read("issuer_intervals.csv")
+issuer_example=""
+if len(issuer):
+    coarse=issuer[issuer.frag.eq(2**21)].set_index("dir")
+    if {0,2}<=set(coarse.index):
+        same,reverse=coarse.loc[0],coarse.loc[2]
+        issuer_example=(f"在最大 2 MiB 条目、256 MiB 在途预算下，长短均为 H2D 时，独立线程把发起时刻提前 {fmt(-same.dispatch_delta_us)} µs，"
+                        f"从预定到达到短搬运完成的均值差为 {fmt(same.finish_delta_us)} µs（95% 区间 {fmt(same.finish_ci_low_us)} 至 {fmt(same.finish_ci_high_us)}）。"
+                        f"保持长搬运为 H2D、将短搬运改为 D2H，完成时间差为 {fmt(reverse.finish_delta_us)} µs（{fmt(reverse.finish_ci_low_us)} 至 {fmt(reverse.finish_ci_high_us)}）。"
+                        "这些差值来自独立传输对照。真实 Agent 的收益还取决于同类长短搬运同时出现的频率。")
 restore_cpu=read("native_restore_cpu.csv")
 backend=read("backend_dependency.csv")
 if len(backend):
@@ -204,6 +214,9 @@ section("5　长短恢复仲裁、提交与有效带宽",
     f"已校验仲裁计时 {len(arb):,} 次。下表取固定 1 GiB 长任务、2 MiB 短任务和 64 KiB 条目。较高带宽、更少生产线程时间及较低短请求 p95 构成三目标 Pareto 前沿。",
     md(pareto[pareto.front==True].sort_values("short_p95_us") if len(pareto) else pareto,{"mode":"接口 0/1/2","group":"条目／组","depth":"在途组上限","n":"实际重叠到达","bw":"长任务 GB/s","cpu_us":"生产线程 µs","short_p95_us":"短任务 p95 µs"}),
     fig("pareto","吞吐、生产线程开销和短请求延迟；黑边为三目标非支配点。"),fig("fairness","不同长短大小的实际短请求延迟放大。"),
+    issuer_example,
+    md(issuer.assign(direction=issuer.dir.map({0:"H2D / H2D",1:"D2H / D2H",2:"H2D / D2H",3:"D2H / H2D"}),KiB=issuer.frag/1024) if len(issuer) else issuer,{"direction":"长／短方向","KiB":"条目 KiB","depth_MiB":"在途预算 MiB","processes":"进程","dispatch_delta_us":"发起时刻变化 µs","after_call_delta_us":"调用入口至完成变化 µs","finish_delta_us":"预定到达至完成变化 µs","finish_ci_low_us":"进程均值 95% 下界","finish_ci_high_us":"上界"}) if len(issuer) else "",
+    ("上表比较独立短请求提交线程相对共用长请求提交线程的变化，负值表示提前。固定长搬运 1 GiB、短搬运 16 MiB、每组 32 个条目、最多四组在途。两个方案均从各次主机时间锚点按相同延迟释放短请求。每个进程先对两种方案各自三次测量取中位数并配对，再跨进程取均值。各列分别取中位数，分项不必相加等于总差。区间反映进程间波动，各进程的跨时钟误差范围另列。改变条目大小也改变了字节预算。"+link("issuer_pairs.csv","逐进程差值及计时界限")) if len(issuer) else "",
     "接口 0/1/2 依次为逐条 DMA、批量 API 和预实例化 Graph。深度 0 表示生产线程可持续向流提交。小请求发起晚、提交函数阻塞和已入流后的等待分别计时，不能据此单独识别 Copy Engine 内部优先级或 FIFO。[复现入口](src/arbitration.cu)",
     "真实长恢复对应 971 个 2 MiB 页。针对相同的 2,036,334,592 字节，独立对照调用装机 vLLM 搬运算子，保持物理页映射和输入内容相同，分别使用 31,072 个 64 KiB 条目或 971 个 2 MiB 条目。原生 H2D 允许 ANY 源访问顺序，另测 STREAM。两组延时条件执行同一辅助 kernel，其中一组让拷贝流等待完成事件，另一组让两条流独立运行。每次 GPU 输出均逐字节核对。延时 kernel 模拟显式流依赖，不能代表真实驱动队列的内部状态。",
     md(backend,{"fragment":"条目字节","access_order":"源访问顺序","dependency":"流依赖","n":"独立进程","cpu_ms":"后端线程 ms","wall_ms":"后端墙钟 ms","gate_ms":"辅助 kernel 事件区间 ms"}) if len(backend) else "该对照已排入串行队列。",

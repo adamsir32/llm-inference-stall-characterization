@@ -200,14 +200,19 @@ def summarize():
                         kernel_api_gap_p95_us=pct([(b-a)/1000 for a,b in zip(sorted(e["s"] for e in ar if "launchkernel" in e["name"].lower() and e["kind"]=="runtime"),sorted(e["s"] for e in ar if "launchkernel" in e["name"].lower() and e["kind"]=="runtime")[1:])],.95),
                         overlap_ms=measure(clip(spans["h"],spans["d"]))/1e6,h_bytes=sum(int(e["bytes"]) for e in copies if e["name"]=="1"),d_bytes=sum(int(e["bytes"]) for e in copies if e["name"]=="2"),matched_critical=len(critical)))
     base_short=defaultdict(list);base_long=defaultdict(list)
+    def short_control(a):
+        return a["run"],a["short_bytes"],int(a["dir"] in (1,2)),a["split"]
+    def long_control(a):
+        return (a["run"],a["long_bytes"],int(a["dir"] in (1,3)),a["mode"],
+                a["frag"],a["group"],a["depth"],a["split"])
     for a in arb:
-        if a["series"]!="arbitration":continue
-        if not a["long_bytes"]:base_short[a["rep"],a["short_bytes"],int(a["dir"] in (1,2))].append(a["short_latency_us"])
-        if not a["short_bytes"]:base_long[a["rep"],a["long_bytes"],a["dir"]].append(a["long_ms"])
+        if not a["long_bytes"]:base_short[short_control(a)].append(a["short_latency_us"])
+        if not a["short_bytes"]:base_long[long_control(a)].append(a["long_ms"])
     for a in arb:
-        s=base_short[a["rep"],a["short_bytes"],int(a["dir"] in (1,2))];l=base_long[a["rep"],a["long_bytes"],int(a["dir"] in (1,3))]
+        s=base_short[short_control(a)];l=base_long[long_control(a)]
         a["short_amp"]=a["short_latency_us"]/st.median(s) if s and a["long_bytes"] else None
         a["long_amp"]=a["long_ms"]/st.median(l) if l and a["short_bytes"] else None
+        a["short_control_samples"]=len(s);a["long_control_samples"]=len(l)
         if a["short_amp"] and a["long_amp"] and a["short_amp"]>0:
             u=1/a["short_amp"];v=1/a["long_amp"];a["jain_normalized"]=(u+v)**2/(2*(u*u+v*v))
     selected=[a for a in arb if a["series"]=="arbitration" and a["short_bytes"]==2*2**20 and a["long_bytes"]==2**30 and a["frag"]==65536 and a["phase"]==35 and a["dir"]==0 and a["arrived_during"]]
@@ -216,7 +221,8 @@ def summarize():
     for (m,g,d),r in bins.items():
         pareto.append(dict(mode=m,group=g,depth=d,n=len(r),procs=len({v["rep"] for v in r}),bw=pct([v["bw"] for v in r],.5),cpu_us=pct([v["producer_cpu_us"] for v in r],.5),short_p95_us=pct([v["short_latency_us"] for v in r],.95)))
     for p in pareto:
-        p["front"]=not any(q["bw"]>=p["bw"] and q["cpu_us"]<=p["cpu_us"] and q["short_p95_us"]<=p["short_p95_us"] and q!=p for q in pareto)
+        p["front"]=not any(q["bw"]>=p["bw"] and q["cpu_us"]<=p["cpu_us"] and q["short_p95_us"]<=p["short_p95_us"]
+                           and (q["bw"]>p["bw"] or q["cpu_us"]<p["cpu_us"] or q["short_p95_us"]<p["short_p95_us"]) for q in pareto)
     for name,rows in (("arb.csv.gz",arb),("pareto.csv",pareto),("layers.csv",layer),("host_tools.csv.gz",host),("foreground.csv.gz",pairs),("joins.csv.gz",join),("io.csv",io_rows),("cupti_overlap.csv",cupti),("critical_output.csv.gz",samples)):save(name,rows)
     save("nsys_ranges.csv",nsys)
     save("host_cupti.csv.gz",three_way)

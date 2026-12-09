@@ -1,13 +1,56 @@
 """Only compare host work and DMA when their measured execution envelopes actually intersect."""
 import pandas as pd
+from comparisons import interval
 from trace_analysis import tables,save,union,clip,measure
 
 def read(name):
     path=tables/name
     return pd.read_csv(path,low_memory=False) if path.exists() else pd.DataFrame()
 
+def issuer_comparison(arb):
+    if arb.empty:return
+    data=arb[(arb.series=="arbitration") & arb.long_bytes.eq(2**30) & arb.short_bytes.eq(16*2**20) &
+             arb["mode"].eq(1) & arb.group.eq(32) & arb.depth.eq(4) & arb.phase.eq(35)].copy()
+    if data.empty:return
+    # The C++ producer truncates this scheduled offset to integer microseconds.
+    release=(data.long_bytes/50000*data.phase/100).astype(int)
+    data["dispatch_us"]=data.short_call_us-release
+    data["submit_us"]=data.short_ret_us-data.short_call_us
+    data["finish_hi_us"]=1000*data.short_end_ms-release
+    data["finish_lo_us"]=data.finish_hi_us-data.anchor_uncert_us
+    data["finish_mid_us"]=(data.finish_hi_us+data.finish_lo_us)/2
+    data["after_call_us"]=data.finish_mid_us-data.dispatch_us
+    data["release_in_long"]=(release>=1000*data.long_begin_ms) & (release<=1000*data.long_end_ms-data.anchor_uncert_us)
+    metrics=["dispatch_us","submit_us","after_call_us","finish_mid_us","finish_lo_us","finish_hi_us","bw"]
+    pairs=[]
+    for (run,rep,frag,direction),rows in data.groupby(["run","rep","frag","dir"]):
+        inline=rows[rows.split.eq(0)];separate=rows[rows.split.eq(1)]
+        if inline.empty or separate.empty:continue
+        if sorted(inline['sample'])!=sorted(separate['sample']):raise ValueError("issuer repeat mismatch")
+        a=inline[metrics].median();b=separate[metrics].median()
+        pairs.append(dict(run=run,rep=rep,frag=frag,dir=direction,depth_bytes=4*32*frag,
+                          samples_per_arm=len(inline),definitely_in_long=int(rows.release_in_long.sum()),
+                          inline_dispatch_us=a.dispatch_us,thread_dispatch_us=b.dispatch_us,
+                          dispatch_delta_us=b.dispatch_us-a.dispatch_us,submit_delta_us=b.submit_us-a.submit_us,
+                          after_call_delta_us=b.after_call_us-a.after_call_us,finish_delta_us=b.finish_mid_us-a.finish_mid_us,
+                          clock_delta_lo_us=b.finish_lo_us-a.finish_hi_us,clock_delta_hi_us=b.finish_hi_us-a.finish_lo_us,
+                          long_bw_delta_GBs=b.bw-a.bw))
+    save("issuer_pairs.csv",pairs)
+    if not pairs:return
+    summary=[]
+    for (frag,direction),g in pd.DataFrame(pairs).groupby(["frag","dir"]):
+        low,high=interval(g.finish_delta_us)
+        summary.append(dict(frag=frag,dir=direction,depth_MiB=4*32*frag/2**20,processes=g.run.nunique(),
+                            samples=int(2*g.samples_per_arm.sum()),definitely_in_long=int(g.definitely_in_long.sum()),
+                            dispatch_delta_us=g.dispatch_delta_us.mean(),after_call_delta_us=g.after_call_delta_us.mean(),
+                            finish_delta_us=g.finish_delta_us.mean(),finish_ci_low_us=low,finish_ci_high_us=high,
+                            clock_low_us=g.clock_delta_lo_us.mean(),clock_high_us=g.clock_delta_hi_us.mean(),
+                            long_bw_delta_GBs=g.long_bw_delta_GBs.mean()))
+    save("issuer_intervals.csv",summary)
+
 def run():
     tools=read("host_tools.csv.gz");arb=read("arb.csv.gz")
+    issuer_comparison(arb)
     if tools.empty:return
     engines=tools.series.isin(["native","priority"])
     tools["condition"]=tools.series
