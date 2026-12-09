@@ -64,6 +64,41 @@ def compare_policies(rows):
                 row["front"]=not peers;row["dominated_by"]=",".join(q["mode"] for q in peers)
             evidence.append(row)
     return evidence
+def valid_counterfactual(arm):
+    row=arm.iloc[0]
+    wanted=row.expected if row.arm in ("pure_dma","resident_dma") else 0
+    return (row.injected==row.injected_verified==row.injected_before_peer_end==wanted and
+            row.h2d==(row.expected if row.arm=="restore" else 0))
+
+def join_dma_interaction(group):
+    names=("peer_only","pure_dma","resident","resident_dma")
+    arms={name:group[group.arm.eq(name)] for name in names}
+    if any(a.empty for a in arms.values()):return None
+    first=arms["peer_only"].iloc[0]
+    peers={name:arm[arm.role.eq("peers")].set_index("id",verify_integrity=True).sort_index() for name,arm in arms.items()}
+    expected=set(range(first.B))
+    peer_outputs=all(set(p.index)==expected and p.sha.notna().all() and p.sha.equals(peers["peer_only"].sha) for p in peers.values())
+    _,donor_peer_outputs=match_outputs(arms["resident"],arms["resident_dma"])
+    valid_bytes=all(valid_counterfactual(a) and a.injection_plan_match.eq(True).all() for a in arms.values())
+    row=dict(run=first.run,rep=first.rep,B=first.B,L=first.L,S=first.S,observer=first.observer,
+             counter_protocol=first.counter_protocol,peer_outputs=peer_outputs,joined_outputs=bool(donor_peer_outputs),
+             bytes_pass=bool(valid_bytes),requested_bytes=first.expected,
+             alone_submit_delay_ms=arms["pure_dma"].first_submit_delay_ms.iloc[0],
+             joined_submit_delay_ms=arms["resident_dma"].first_submit_delay_ms.iloc[0])
+    if not (peer_outputs and donor_peer_outputs and valid_bytes):return row
+    for field in ("tct","itl95"):
+        no_join=peers["pure_dma"][field]-peers["peer_only"][field]
+        with_join=peers["resident_dma"][field]-peers["resident"][field]
+        observed=no_join.notna() & with_join.notna()
+        row[field+"_peers"]=int(observed.sum())
+        if observed.any():
+            row[field+"_alone_ms"]=no_join[observed].median()
+            row[field+"_joined_ms"]=with_join[observed].median()
+            row[field+"_interaction_ms"]=(with_join[observed]-no_join[observed]).median()
+    duration={name:(p.end.max()-p.start.min())/1e6 for name,p in peers.items()}
+    row["wave_interaction_ms"]=(duration["resident_dma"]-duration["resident"])-(duration["pure_dma"]-duration["peer_only"])
+    return row
+
 def paired():
     joins=get("joins.csv.gz");rows=[];process_stats=[]
     if len(joins):
@@ -117,26 +152,38 @@ def paired():
                             slower_peers=int((peers.tct>peers.tct_b).sum()),peers=len(peers),**batch_delta))
     save("join_pairs.csv",rows)
     save("policy_frontier.csv",compare_policies(rows))
-    factorial=[]
+    factorial=[];interactions=[]
     if len(joins):
         subset=joins[joins["mode"]=="counterfact"]
         for (run,rep,b,l,s,obs),group in subset.groupby(["run","rep","B","L","S","observer"]):
+            interaction=join_dma_interaction(group)
+            if interaction is not None:interactions.append(interaction)
             for name,ref in (("pure_dma","peer_only"),("resident_dma","resident"),("restore","resident_dma"),("resident","peer_only")):
                 a=group[group.arm==name];base=group[group.arm==ref]
                 if a.empty or base.empty:continue
-                def valid(d):
-                    r=d.iloc[0]
-                    wanted=r.expected if r.arm in ("pure_dma","resident_dma") else 0
-                    return r.injected==r.injected_verified==r.injected_before_peer_end==wanted and r.h2d==(r.expected if r.arm=="restore" else 0)
                 paired,exact=match_outputs(a,base)
                 p=paired[paired.role=="peers"]
                 factorial.append(dict(run=run,counter_protocol=a.counter_protocol.iloc[0],rep=rep,B=b,L=l,S=s,observer=obs,arm=name,ref=ref,
-                    exact=bool(exact),bytes_pass=bool(valid(a) and valid(base)),
+                    exact=bool(exact),bytes_pass=bool(valid_counterfactual(a) and valid_counterfactual(base)),
                     requested_bytes=a.expected.iloc[0],injected_bytes=a.injected.iloc[0],linked_requests=len(p),
                     connector_h2d=a.h2d.iloc[0],ref_connector_h2d=base.h2d.iloc[0],
                     peer_delta_ms=(p.tct-p.tct_b).median(),peer_itl95_delta_ms=(p.itl95-p.itl95_b).median(),
                     long_ttft_delta_ms=(paired[(paired.role=="donors")&(paired.id==0)].ttft-paired[(paired.role=="donors")&(paired.id==0)].ttft_b).mean()))
     save("factorial.csv",factorial)
+    save("join_dma_interactions.csv",interactions)
+    summaries=[]
+    usable=[x for x in interactions if "wave_interaction_ms" in x]
+    if usable:
+        for (protocol,b,l,s,obs),group in pd.DataFrame(usable).groupby(["counter_protocol","B","L","S","observer"]):
+            if group.rep.duplicated().any():raise ValueError("duplicate seed in DMA interaction")
+            row=dict(counter_protocol=protocol,B=b,L=l,S=s,observer=obs,processes=len(group))
+            for metric in ("tct_interaction_ms","itl95_interaction_ms","wave_interaction_ms"):
+                values=group[metric].dropna() if metric in group else []
+                row[metric+"_n"]=len(values)
+                row[metric]=np.mean(values) if len(values) else None
+                row[metric+"_low"],row[metric+"_high"]=interval(values) if len(values)>=3 else (None,None)
+            summaries.append(row)
+    save("join_dma_intervals.csv",summaries)
     req=get("requests.csv.gz");sessions=get("sessions.csv.gz");waves=get("waves.csv")
     wr=[]
     if len(waves):

@@ -1,0 +1,4 @@
+counter_protocol,B,L,S,observer,processes,tct_interaction_ms_n,tct_interaction_ms,tct_interaction_ms_low,tct_interaction_ms_high,itl95_interaction_ms_n,itl95_interaction_ms,itl95_interaction_ms_low,itl95_interaction_ms_high,wave_interaction_ms_n,wave_interaction_ms,wave_interaction_ms_low,wave_interaction_ms_high
+original,1,8192,16,0,1,1,-2.202598999999964,,,1,1.5814697999999972,,,1,-2.202598999999964,,
+primed,1,8192,16,0,1,1,-0.6197250000000167,,,1,7.9506224999999855,,,1,-0.6197250000000167,,
+primed,8,16384,128,0,1,1,2.86945350000002,,,1,5.448381499999983,,,1,0.3213049999999953,,

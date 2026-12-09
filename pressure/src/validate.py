@@ -153,6 +153,27 @@ if (tables/"factorial.csv").exists():
             label="primed" if prime["ok"] else "prime_unverified"
         assert group.counter_protocol.eq(label).all()
     checks["factorial_pairs_missing_load_counter"]=int(contrasts[["connector_h2d","ref_connector_h2d"]].isna().any(axis=1).sum())
+if (tables/"join_dma_interactions.csv").exists():
+    inter=pd.read_csv(tables/"join_dma_interactions.csv")
+    joins=pd.read_csv(tables/"joins.csv.gz",low_memory=False)
+    assert not inter.duplicated(["run","B","L","S"]).any()
+    approved=inter.peer_outputs & inter.joined_outputs & inter.bytes_pass
+    if "wave_interaction_ms" in inter:
+        assert inter.wave_interaction_ms.notna().eq(approved).all()
+    for x in inter[approved].itertuples():
+        arms=("resident_dma","resident","pure_dma","peer_only")
+        g=joins[joins.run.eq(x.run)&joins.B.eq(x.B)&joins.L.eq(x.L)&joins.S.eq(x.S)&joins.arm.isin(arms)]
+        assert g.h2d.eq(0).all() and g.injection_plan_match.eq(True).all()
+        assert g.injected.eq(g.expected.where(g.arm.isin(("resident_dma","pure_dma")),0)).all()
+        assert g.injected.eq(g.injected_verified).all() and g.injected.eq(g.injected_before_peer_end).all()
+        for _,p in g.groupby(["role","id"]):
+            assert p.sha.notna().all() and p.sha.nunique()==1
+        front=g[g.role.eq("peers")]
+        p=front.pivot(index="id",columns="arm",values="tct")
+        assert len(p)==x.B and abs(((p.resident_dma-p.resident)-(p.pure_dma-p.peer_only)).median()-x.tct_interaction_ms)<1e-6
+        ws=front.groupby("arm").end.max()-front.groupby("arm").start.min()
+        assert abs(((ws.resident_dma-ws.resident)-(ws.pure_dma-ws.peer_only))/1e6-x.wave_interaction_ms)<1e-6
+    checks["complete_four_arm_dma_interaction_sets"]=int(approved.sum())
 if (tables/"issuer_pairs.csv").exists():
     issuer=pd.read_csv(tables/"issuer_pairs.csv")
     totals=pd.read_csv(tables/"issuer_intervals.csv")

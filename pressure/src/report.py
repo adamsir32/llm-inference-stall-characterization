@@ -29,6 +29,7 @@ critical=read("critical_output.csv.gz");duplex=read("cupti_overlap.csv");hw_rang
 host=read("host_process.csv");host_dma=read("host_dma_pairs.csv")
 triple=read("host_cupti.csv.gz")
 chains=read("controlled_cupti.csv");factorial=read("factorial.csv");revisits=read("revisits.csv.gz")
+interactions=read("join_dma_intervals.csv")
 stages=read("controlled_stages.csv.gz")
 routes=read("controlled_routes.csv")
 forward_pairs=read("physical_forward_pairs.csv")
@@ -319,6 +320,8 @@ section("8　恢复准入、拆批和逐层消费",
     md(shortcuts.groupby(["observer","arm","B"],as_index=False).agg(n=("job","size"),used=("applied","sum"),gain=("early_to_native_ms","median")) if len(shortcuts) else shortcuts,{"observer":"重型观测","arm":"请求组合","B":"前台并发","n":"已发出通知","used":"提前采用","gain":"早于原生回调的中位 ms"}) if len(shortcuts) else "",
     md(chains[chains.matched==True].groupby(["mode","cupti_bytes"],as_index=False).agg(n=("run","size"),overlap=("overlap_pct","median"),notice=("dma_to_notice_ms","median"),attention=("dma_to_attention_ms","median")) if len(chains) else chains,{"mode":"策略","cupti_bytes":"匹配字节","n":"观测任务","overlap":"与 kernel 重叠 %","notice":"末笔完成至 scheduler ms","attention":"末笔完成至批次 Attention ms"}),
     md(factorial[(factorial.exact==True)&(factorial.bytes_pass==True)&(factorial.observer==0)].groupby(["counter_protocol","arm","ref","B"],as_index=False).agg(n=("run","nunique"),tct=("peer_delta_ms","median"),itl=("peer_itl95_delta_ms","median")) if len(factorial) else factorial,{"counter_protocol":"计数器初始化协议","arm":"试验","ref":"对照","B":"前台并发","n":"进程","tct":"前台完成时间差 ms","itl":"前台 p95 ITL 差 ms"}) if len(factorial) else "",
+    md(interactions[interactions.observer.eq(0)],{"counter_protocol":"计数器协议","B":"前台请求","processes":"独立进程","tct_interaction_ms":"请求完成时间交互 ms","itl95_interaction_ms":"请求 p95 ITL 交互 ms","wave_interaction_ms":"前台整波交互 ms","wave_interaction_ms_low":"整波 95% 下界","wave_interaction_ms_high":"上界"}) if len(interactions) else "",
+    ("在同一进程内，先测量加入两个 KV 已驻留请求时注入后台 DMA 的影响，再减去只有前台请求时同量 DMA 的影响。每个前台槽位均与自身对照，四组输出、搬运字节数、注入次序和目标提交时刻都经过核验。负值表示前一条件下 DMA 对该指标的增量较小。结果包含实际提交相位和闭环批次的变化。各进程内先对槽位取中位，再对独立进程取均值。整波直接按最早前台到达至最后完成计算。同一计数器协议取得至少三个独立种子后给出 95% t 区间。"+link("join_dma_interactions.csv","四组交互项、配对校验与实际提交相位")) if len(interactions) else "",
     (f"反事实实验共形成 {len(factorial)} 对运行条件，其中 {int(factorial[['connector_h2d','ref_connector_h2d']].isna().any(axis=1).sum())} 对至少一侧缺少连接器加载计数。进入上表需同时核实两侧原生加载量、注入搬运量和输出。注入要求在最后一个前台请求结束前完成 CPU 提交，随后核对每个软件条目的两端。判定设备上实际执行重叠另用 CUPTI。原始表保留缺测及输出不一致的配对。"+link("factorial.csv","逐对搬运验收和请求差值")) if len(factorial) else "",
     md(join[(join.label=="mode_vs_native")&(join.exact==True)&(join.byte_match==True)&(join.observer==0)].groupby(["mode","B"],as_index=False).agg(n=("rep","nunique"),donor=("donor_long_ttft_delta_ms","median"),other=("peer_last_delta_ms","median")) if len(join) else join,{"mode":"策略","B":"前台并发","n":"匹配进程","donor":"长恢复方 TTFT 差 ms","other":"最后在线请求差 ms"}),
     ("在同一前台类型、长短尺寸及缓存容量下，软件策略需要与原生基线三个相同种子的输出及搬运字节全部匹配，才进入四目标前沿。目标为长、短恢复方 TTFT、最后一个前台请求的完成时间和前台请求 p95 ITL。逐种子配对差值取中位，另列配对均值的 95% t 区间。前沿仅表示实测中位数的支配关系。"+link("policy_frontier.csv","与全部已调软件策略的对照")) if len(frontier) else "",

@@ -175,11 +175,17 @@ def summarize():
                 injected_bytes=sum(e["bytes"] for e in submitted)
                 valid_bytes=sum(e["bytes"] for e in injected[w["tag"]] if e["kind"]=="verified" and e["ok"])
                 last_peer=max(q["end"] for q in w["peers"])
+                phase={}
+                if mode=="counterfact":
+                    planned=[w["L"]*131072,w["S"]*131072] if w["arm"] in ("pure_dma","resident_dma") else []
+                    phase["injection_plan_match"]=[(e["index"],e["bytes"],e["due"]) for e in submitted]==[
+                        (i,n,w["returned"]+i*4_000_000) for i,n in enumerate(planned)]
+                    phase["first_submit_delay_ms"]=(submitted[0]["start"]-w["returned"])/1e6 if submitted else None
                 for role in ("donors","peers"):
                     for i,q in enumerate(w[role]):
                         join.append(dict(run=folder.name,rep=rep,mode=mode,gpu=config["gpu"],cpu=config["cpu"],observer=int(config["observe"]),tag=w["tag"],arm=w["arm"],B=w["B"],L=w["L"],S=w["S"],
                                 background=w["background"],role=role,id=i,sha=q["sha"],counter_protocol=protocol,expected=w.get("expected",(w["L"]+w["S"])*131072),h2d=h,d2h=d,returned=w["returned"],start=q["arr"],end=q["end"],
-                                injected=injected_bytes,injected_verified=valid_bytes,injected_before_peer_end=sum(e["bytes"] for e in submitted if e["end"]<=last_peer),**request_metrics(q)))
+                                injected=injected_bytes,injected_verified=valid_bytes,injected_before_peer_end=sum(e["bytes"] for e in submitted if e["end"]<=last_peer),**phase,**request_metrics(q)))
         output=[]
         for p in folder.glob("io-*.jsonl"):output.extend(jsonl(p))
         for z in output:
