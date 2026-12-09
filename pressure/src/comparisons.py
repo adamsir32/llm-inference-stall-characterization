@@ -176,13 +176,19 @@ def paired():
     if usable:
         for (protocol,b,l,s,obs),group in pd.DataFrame(usable).groupby(["counter_protocol","B","L","S","observer"]):
             if group.rep.duplicated().any():raise ValueError("duplicate seed in DMA interaction")
-            row=dict(counter_protocol=protocol,B=b,L=l,S=s,observer=obs,processes=len(group))
-            for metric in ("tct_interaction_ms","itl95_interaction_ms","wave_interaction_ms"):
-                values=group[metric].dropna() if metric in group else []
-                row[metric+"_n"]=len(values)
-                row[metric]=np.mean(values) if len(values) else None
-                row[metric+"_low"],row[metric+"_high"]=interval(values) if len(values)>=3 else (None,None)
-            summaries.append(row)
+            cohorts=[("all",group)]
+            if protocol=="primed" and not obs and group.rep.between(5,11).any():
+                cohorts.extend([("pilot",group[group.rep.isin([1,2,4])]),("followup",group[group.rep.between(5,11)])])
+            for cohort,subset in cohorts:
+                if subset.empty:continue
+                row=dict(counter_protocol=protocol,cohort=cohort,B=b,L=l,S=s,observer=obs,processes=len(subset),
+                         seeds=",".join(map(str,sorted(subset.rep))))
+                for metric in ("tct_interaction_ms","itl95_interaction_ms","wave_interaction_ms"):
+                    values=subset[metric].dropna() if metric in subset else []
+                    row[metric+"_n"]=len(values)
+                    row[metric]=np.mean(values) if len(values) else None
+                    row[metric+"_low"],row[metric+"_high"]=interval(values) if len(values)>=3 else (None,None)
+                summaries.append(row)
     save("join_dma_intervals.csv",summaries)
     req=get("requests.csv.gz");sessions=get("sessions.csv.gz");waves=get("waves.csv")
     wr=[]

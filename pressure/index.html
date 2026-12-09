@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 200 个尝试归档。完整工作流波次共 203 个，覆盖 11,440 个会话、95,395 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 207 个尝试归档。完整工作流波次共 206 个，覆盖 11,632 个会话、96,932 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>大额恢复的 CUDA API 与搬运有部分重叠。</strong> 在 64×16K 的 3 个独立诊断进程中，2 个捕获到可唯一归属、仅有一条 API 和一条 H2D 活动的大额恢复，共 18 次。API 内先于 H2D 的时段，进程内中位数为 73.95–81.296 ms。API 与自身 H2D 重叠的中位数为 20.515–32.405 ms。这组窗口支持进一步验证后端提交和依赖处理，还无法给出可消除时长。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
@@ -1780,6 +1780,18 @@
   <td>233.384</td>
   <td>0</td>
 </tr>
+<tr>
+  <td>自由文本</td>
+  <td>service48repair</td>
+  <td>64</td>
+  <td>0</td>
+  <td>1</td>
+  <td>64</td>
+  <td>8,029.5</td>
+  <td>0</td>
+  <td>230.822</td>
+  <td>0</td>
+</tr>
 </tbody>
 </table>
 <p>源码任务预先定义的主指标要求只返回正确标识符。复核原始输出发现部分回答有 Answer 前缀或引号，因此另报事后确定的单行格式归一得分。首行答对但随后继续生成也单列，均不回填严格 goodput。未明确选出单一工具时，客户端默认读取模块。</p>
@@ -2041,6 +2053,17 @@
   <td>28</td>
   <td>128</td>
 </tr>
+<tr>
+  <td>自由文本</td>
+  <td>service48repair</td>
+  <td>64</td>
+  <td>0</td>
+  <td>64</td>
+  <td>0</td>
+  <td>1</td>
+  <td>13</td>
+  <td>64</td>
+</tr>
 </tbody>
 </table>
 <p><a href="tables/sessions.csv.gz">逐会话 TCT、工具及等待时间</a></p>
@@ -2139,7 +2162,7 @@
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>39</td>
+  <td>40</td>
 </tr>
 </tbody>
 </table>
@@ -2378,6 +2401,32 @@
   <td>0.004</td>
 </tr>
 <tr>
+  <td>auto</td>
+  <td>service48repair</td>
+  <td>64</td>
+  <td>-1</td>
+  <td>1</td>
+  <td>54</td>
+  <td>64</td>
+  <td>-0.287</td>
+  <td>0</td>
+  <td>-1,444.201</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>auto</td>
+  <td>service48repair</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>24</td>
+  <td>64</td>
+  <td>-12.684</td>
+  <td>-57.557</td>
+  <td>2,983.847</td>
+  <td>0</td>
+</tr>
+<tr>
   <td>blockmajor</td>
   <td>readnative</td>
   <td>64</td>
@@ -2512,13 +2561,13 @@
   <td>readnative</td>
   <td>64</td>
   <td>16,384</td>
-  <td>2</td>
-  <td>49</td>
-  <td>128</td>
-  <td>-78.114</td>
-  <td>1.638</td>
-  <td>3,478.9</td>
-  <td>-0.004</td>
+  <td>3</td>
+  <td>75</td>
+  <td>192</td>
+  <td>-64.889</td>
+  <td>1.203</td>
+  <td>5,218.279</td>
+  <td>-0.003</td>
 </tr>
 <tr>
   <td>hot3</td>
@@ -2538,13 +2587,13 @@
   <td>hot2solo</td>
   <td>64</td>
   <td>16,384</td>
-  <td>2</td>
-  <td>39</td>
-  <td>128</td>
-  <td>-27.579</td>
-  <td>-5.722</td>
-  <td>-6,854.677</td>
-  <td>0.002</td>
+  <td>3</td>
+  <td>61</td>
+  <td>192</td>
+  <td>-35.189</td>
+  <td>-7.334</td>
+  <td>-3,397.669</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>read420</td>
@@ -4483,11 +4532,11 @@
   <td>24</td>
   <td>64</td>
   <td>16,384</td>
-  <td>2</td>
-  <td>37</td>
-  <td>128</td>
-  <td>-46.034</td>
-  <td>7,638.34</td>
+  <td>3</td>
+  <td>57</td>
+  <td>192</td>
+  <td>-41.037</td>
+  <td>6,326.492</td>
   <td>-0.004</td>
 </tr>
 <tr>
@@ -4619,6 +4668,32 @@
   <td>-7.437</td>
   <td>1,258.269</td>
   <td>-0.002</td>
+</tr>
+<tr>
+  <td>service48repair</td>
+  <td>48</td>
+  <td>24</td>
+  <td>64</td>
+  <td>-1</td>
+  <td>1</td>
+  <td>50</td>
+  <td>64</td>
+  <td>3.156</td>
+  <td>523.082</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>service48repair</td>
+  <td>48</td>
+  <td>24</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>20</td>
+  <td>64</td>
+  <td>36.004</td>
+  <td>5,265.761</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>ttl</td>
@@ -4793,37 +4868,37 @@
   <td>24</td>
   <td>12</td>
   <td>1</td>
-  <td>2</td>
-  <td>-355.169</td>
-  <td>-363.269</td>
-  <td>8.752</td>
+  <td>3</td>
+  <td>-358.763</td>
+  <td>-366.026</td>
+  <td>8.847</td>
 </tr>
 <tr>
   <td>24</td>
   <td>12</td>
   <td>4</td>
-  <td>2</td>
-  <td>-329.934</td>
-  <td>-392.685</td>
-  <td>227.651</td>
+  <td>3</td>
+  <td>-331.145</td>
+  <td>-416.875</td>
+  <td>226.201</td>
 </tr>
 <tr>
   <td>24</td>
   <td>12</td>
   <td>8</td>
-  <td>1</td>
-  <td>-294.486</td>
-  <td>-393.113</td>
-  <td>60.471</td>
+  <td>2</td>
+  <td>-301.673</td>
+  <td>-391.109</td>
+  <td>75.547</td>
 </tr>
 <tr>
   <td>24</td>
   <td>12</td>
   <td>12</td>
-  <td>1</td>
-  <td>-330.482</td>
-  <td>-407.914</td>
-  <td>22.446</td>
+  <td>2</td>
+  <td>-314.319</td>
+  <td>-408.59</td>
+  <td>22.346</td>
 </tr>
 <tr>
   <td>24</td>
@@ -4838,10 +4913,10 @@
   <td>24</td>
   <td>12</td>
   <td>32</td>
-  <td>2</td>
-  <td>-407.544</td>
-  <td>-546.301</td>
-  <td>10.054</td>
+  <td>3</td>
+  <td>-385.028</td>
+  <td>-492.462</td>
+  <td>11.338</td>
 </tr>
 </tbody>
 </table>
@@ -4875,6 +4950,16 @@
   <td>14</td>
   <td>0</td>
   <td>20</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>2</td>
+  <td>0</td>
+  <td>12</td>
+  <td>0</td>
+  <td>18</td>
   <td>0</td>
   <td>—</td>
   <td>—</td>
@@ -4959,81 +5044,81 @@
   <td>0</td>
   <td>restore</td>
   <td>1</td>
-  <td>4</td>
-  <td>4</td>
-  <td>8.474</td>
+  <td>6</td>
+  <td>6</td>
+  <td>8.464</td>
 </tr>
 <tr>
   <td>0</td>
   <td>restore</td>
   <td>8</td>
-  <td>4</td>
-  <td>4</td>
-  <td>14.278</td>
+  <td>6</td>
+  <td>6</td>
+  <td>8.804</td>
 </tr>
 <tr>
   <td>0</td>
   <td>restore</td>
   <td>12</td>
-  <td>8</td>
-  <td>8</td>
+  <td>12</td>
+  <td>12</td>
   <td>10.252</td>
 </tr>
 <tr>
   <td>0</td>
   <td>restore</td>
   <td>16</td>
-  <td>4</td>
-  <td>4</td>
-  <td>9.146</td>
+  <td>6</td>
+  <td>6</td>
+  <td>9.154</td>
 </tr>
 <tr>
   <td>0</td>
   <td>restore</td>
   <td>32</td>
-  <td>4</td>
-  <td>4</td>
-  <td>12.755</td>
+  <td>6</td>
+  <td>6</td>
+  <td>12.833</td>
 </tr>
 <tr>
   <td>0</td>
   <td>split</td>
   <td>1</td>
-  <td>4</td>
-  <td>4</td>
-  <td>1.948</td>
+  <td>6</td>
+  <td>6</td>
+  <td>2.033</td>
 </tr>
 <tr>
   <td>0</td>
   <td>split</td>
   <td>8</td>
-  <td>4</td>
-  <td>4</td>
+  <td>6</td>
+  <td>6</td>
   <td>1.262</td>
 </tr>
 <tr>
   <td>0</td>
   <td>split</td>
   <td>12</td>
-  <td>8</td>
-  <td>8</td>
-  <td>5.294</td>
+  <td>12</td>
+  <td>12</td>
+  <td>5.312</td>
 </tr>
 <tr>
   <td>0</td>
   <td>split</td>
   <td>16</td>
-  <td>4</td>
-  <td>4</td>
-  <td>6.38</td>
+  <td>6</td>
+  <td>6</td>
+  <td>6.364</td>
 </tr>
 <tr>
   <td>0</td>
   <td>split</td>
   <td>32</td>
-  <td>4</td>
-  <td>4</td>
-  <td>5.374</td>
+  <td>6</td>
+  <td>6</td>
+  <td>5.365</td>
 </tr>
 </tbody>
 </table>
@@ -5139,61 +5224,61 @@
   <td>pure_dma</td>
   <td>peer_only</td>
   <td>1</td>
-  <td>1</td>
+  <td>3</td>
   <td>1.378</td>
-  <td>0.246</td>
+  <td>0.312</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>pure_dma</td>
   <td>peer_only</td>
   <td>8</td>
-  <td>1</td>
-  <td>31.896</td>
-  <td>0.436</td>
+  <td>3</td>
+  <td>28.589</td>
+  <td>0.254</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>resident</td>
   <td>peer_only</td>
   <td>1</td>
-  <td>1</td>
+  <td>3</td>
   <td>7.939</td>
-  <td>1.382</td>
+  <td>6.682</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>resident</td>
   <td>peer_only</td>
   <td>8</td>
-  <td>1</td>
-  <td>21.258</td>
-  <td>28.112</td>
+  <td>3</td>
+  <td>31.754</td>
+  <td>29.097</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>resident_dma</td>
   <td>resident</td>
   <td>1</td>
-  <td>1</td>
-  <td>0.758</td>
-  <td>8.197</td>
+  <td>3</td>
+  <td>1.086</td>
+  <td>0.877</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>resident_dma</td>
   <td>resident</td>
   <td>8</td>
-  <td>1</td>
+  <td>3</td>
   <td>34.239</td>
-  <td>6.03</td>
+  <td>5.262</td>
 </tr>
 <tr>
   <td>primed</td>
   <td>restore</td>
   <td>resident_dma</td>
   <td>1</td>
-  <td>1</td>
+  <td>3</td>
   <td>0.555</td>
   <td>-0.638</td>
 </tr>
@@ -5212,6 +5297,7 @@
 <thead>
 <tr>
   <th>计数器协议</th>
+  <th>进程组</th>
   <th>前台请求</th>
   <th>独立进程</th>
   <th>请求完成时间交互 ms</th>
@@ -5224,6 +5310,7 @@
 <tbody>
 <tr>
   <td>original</td>
+  <td>all</td>
   <td>1</td>
   <td>1</td>
   <td>-2.203</td>
@@ -5234,28 +5321,30 @@
 </tr>
 <tr>
   <td>primed</td>
+  <td>all</td>
   <td>1</td>
-  <td>1</td>
-  <td>-0.62</td>
-  <td>7.951</td>
-  <td>-0.62</td>
-  <td>—</td>
-  <td>—</td>
+  <td>3</td>
+  <td>-2.57</td>
+  <td>0.458</td>
+  <td>-2.57</td>
+  <td>-14.23</td>
+  <td>9.09</td>
 </tr>
 <tr>
   <td>primed</td>
+  <td>all</td>
   <td>8</td>
-  <td>1</td>
-  <td>2.869</td>
-  <td>5.448</td>
-  <td>0.321</td>
-  <td>—</td>
-  <td>—</td>
+  <td>3</td>
+  <td>3.947</td>
+  <td>2.655</td>
+  <td>0.413</td>
+  <td>-11.207</td>
+  <td>12.034</td>
 </tr>
 </tbody>
 </table>
-<p>在同一进程内，先测量加入两个 KV 已驻留请求时注入后台 DMA 的影响，再减去只有前台请求时同量 DMA 的影响。每个前台槽位均与自身对照，四组输出、搬运字节数、注入次序和目标提交时刻都经过核验。负值表示前一条件下 DMA 对该指标的增量较小。结果包含实际提交相位和闭环批次的变化。各进程内先对槽位取中位，再对独立进程取均值。整波直接按最早前台到达至最后完成计算。同一计数器协议取得至少三个独立种子后给出 95% t 区间。<a href="tables/join_dma_interactions.csv">四组交互项、配对校验与实际提交相位</a></p>
-<p>反事实实验共形成 16 对运行条件，其中 1 对至少一侧缺少连接器加载计数。进入上表需同时核实两侧原生加载量、注入搬运量和输出。注入要求在最后一个前台请求结束前完成 CPU 提交，随后核对每个软件条目的两端。判定设备上实际执行重叠另用 CUPTI。原始表保留缺测及输出不一致的配对。<a href="tables/factorial.csv">逐对搬运验收和请求差值</a></p>
+<p>在同一进程内，先测量加入两个已预热 KV 的请求时注入后台 DMA 的影响，再减去只有前台请求时同量 DMA 的影响。正常进程核对四组输出、原生加载计数、注入字节和目标提交时刻。引擎逐请求的 GPU 命中只能在观测进程核验。每个前台槽位与自身对照，负值表示前一条件下 DMA 对该指标的增量较小。结果包含实际提交相位和闭环批次的变化。各进程内先对槽位取中位，再对独立进程取均值。整波直接按最早前台到达至最后完成计算。同一协议取得至少三个独立种子后给出 95% t 区间。先导组采用种子 1、2、4；记录其结果后固定追加种子 5 至 11，补充组单列。<a href="tables/join_dma_interactions.csv">四组交互项、配对校验与实际提交相位</a></p>
+<p>反事实实验共形成 32 对运行条件，其中 1 对至少一侧缺少连接器加载计数。进入上表需同时核实两侧原生加载量、注入搬运量和输出。注入要求在最后一个前台请求结束前完成 CPU 提交，随后核对每个软件条目的两端。判定设备上实际执行重叠另用 CUPTI。原始表保留缺测及输出不一致的配对。<a href="tables/factorial.csv">逐对搬运验收和请求差值</a></p>
 <table>
 <thead>
 <tr>
@@ -5298,30 +5387,30 @@
 <tr>
   <td>blockmajor</td>
   <td>1</td>
-  <td>2</td>
-  <td>-2.784</td>
-  <td>-0.507</td>
+  <td>3</td>
+  <td>0.237</td>
+  <td>-0.185</td>
 </tr>
 <tr>
   <td>blockmajor</td>
   <td>8</td>
-  <td>1</td>
-  <td>-14.698</td>
-  <td>-18.033</td>
+  <td>2</td>
+  <td>-5.625</td>
+  <td>-43.129</td>
 </tr>
 <tr>
   <td>blockmajor</td>
   <td>12</td>
-  <td>1</td>
-  <td>3.593</td>
-  <td>1.026</td>
+  <td>2</td>
+  <td>-2.697</td>
+  <td>-4.126</td>
 </tr>
 <tr>
   <td>blockmajor</td>
   <td>16</td>
-  <td>1</td>
-  <td>-33.986</td>
-  <td>-38.158</td>
+  <td>2</td>
+  <td>-25.694</td>
+  <td>-27.094</td>
 </tr>
 <tr>
   <td>budget</td>
@@ -5473,9 +5562,9 @@
 <tr>
   <td>counterfact</td>
   <td>1</td>
-  <td>2</td>
-  <td>0.462</td>
-  <td>0.758</td>
+  <td>3</td>
+  <td>2.703</td>
+  <td>0.541</td>
 </tr>
 <tr>
   <td>counterfact</td>
@@ -5487,16 +5576,16 @@
 <tr>
   <td>early</td>
   <td>1</td>
-  <td>2</td>
-  <td>-10.549</td>
-  <td>-0.561</td>
+  <td>3</td>
+  <td>-6.732</td>
+  <td>-0.151</td>
 </tr>
 <tr>
   <td>early</td>
   <td>8</td>
-  <td>1</td>
-  <td>-11.498</td>
-  <td>-7.69</td>
+  <td>2</td>
+  <td>-5.512</td>
+  <td>-6.015</td>
 </tr>
 <tr>
   <td>early</td>
@@ -5515,9 +5604,9 @@
 <tr>
   <td>early</td>
   <td>32</td>
-  <td>2</td>
-  <td>-12.065</td>
-  <td>-6.778</td>
+  <td>3</td>
+  <td>-23.06</td>
+  <td>-20.234</td>
 </tr>
 <tr>
   <td>limit2</td>
@@ -5732,44 +5821,44 @@
 <tr>
   <td>splitready</td>
   <td>1</td>
-  <td>2</td>
-  <td>-2.367</td>
-  <td>10.205</td>
+  <td>3</td>
+  <td>2.01</td>
+  <td>9.748</td>
 </tr>
 <tr>
   <td>splitready</td>
   <td>4</td>
-  <td>2</td>
-  <td>20.353</td>
-  <td>-3.863</td>
+  <td>3</td>
+  <td>32.916</td>
+  <td>-0.804</td>
 </tr>
 <tr>
   <td>splitready</td>
   <td>8</td>
-  <td>1</td>
-  <td>-14.319</td>
-  <td>-12.838</td>
+  <td>2</td>
+  <td>-6.538</td>
+  <td>-17.084</td>
 </tr>
 <tr>
   <td>splitready</td>
   <td>12</td>
-  <td>1</td>
-  <td>7.619</td>
-  <td>27.678</td>
+  <td>2</td>
+  <td>3.048</td>
+  <td>22.908</td>
 </tr>
 <tr>
   <td>splitready</td>
   <td>16</td>
-  <td>1</td>
-  <td>-19.611</td>
-  <td>58.563</td>
+  <td>2</td>
+  <td>-12.691</td>
+  <td>38.932</td>
 </tr>
 <tr>
   <td>splitready</td>
   <td>32</td>
-  <td>2</td>
-  <td>-68.465</td>
-  <td>1.527</td>
+  <td>3</td>
+  <td>-62.108</td>
+  <td>-4.328</td>
 </tr>
 </tbody>
 </table>
@@ -6978,15 +7067,15 @@
 </tr>
 <tr>
   <td>原生机制和补丁消融</td>
-  <td>64</td>
+  <td>72</td>
   <td>113</td>
   <td>3</td>
   <td>3</td>
 </tr>
 <tr>
-  <td>跨会话淘汰、固定批次及关键回传就绪对照</td>
+  <td>淘汰与末页重算、固定批次、关键回传和反事实复核</td>
   <td>1</td>
-  <td>39</td>
+  <td>45</td>
   <td>0</td>
   <td>0</td>
 </tr>

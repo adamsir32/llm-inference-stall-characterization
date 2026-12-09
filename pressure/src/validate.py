@@ -196,6 +196,33 @@ if (tables/"join_dma_interactions.csv").exists():
         ws=front.groupby("arm").end.max()-front.groupby("arm").start.min()
         assert abs(((ws.resident_dma-ws.resident)-(ws.pure_dma-ws.peer_only))/1e6-x.wave_interaction_ms)<1e-6
     checks["complete_four_arm_dma_interaction_sets"]=int(approved.sum())
+    summaries=pd.read_csv(tables/"join_dma_intervals.csv",dtype={"seeds":str})
+    for row in summaries.itertuples():
+        seeds=set(map(int,row.seeds.split(",")))
+        assert row.processes==len(seeds)
+        if row.cohort=="followup":assert seeds<=set(range(5,12))
+        if row.cohort=="pilot":assert seeds<={1,2,4}
+if (tables/"counterfactual_device_windows.csv").exists():
+    windows=pd.read_csv(tables/"counterfactual_device_windows.csv")
+    assert not windows.duplicated(["run","tag"]).any()
+    accepted=windows[windows.device_match]
+    assert accepted.marker_stream.notna().all() and accepted.marker_bytes.eq(3217).all()
+    assert accepted.content_checked_bytes.eq(accepted.expected_bytes).all()
+    assert accepted.stream_h2d_bytes.eq(accepted.expected_bytes+accepted.marker_bytes).all()
+    assert accepted.peer_full_gpu_hits.between(0,accepted.peer_count).all()
+    assert accepted.donor_full_gpu_hits.between(0,accepted.donor_count).all()
+    for larger,smaller in (("copy_union_ms","peer_intersection_ms"),("copy_union_ms","kernel_intersection_ms"),
+                           ("peer_intersection_ms","peer_kernel_intersection_ms"),("kernel_intersection_ms","peer_kernel_intersection_ms")):
+        assert accepted[smaller].between(0,accepted[larger]+1e-8).all()
+    injected=accepted[accepted.expected_bytes.gt(0)]
+    if len(injected):
+        parts=pd.read_csv(tables/"counterfactual_device_parts.csv")
+        for r in injected.itertuples():
+            pair=parts[parts.run.eq(r.run)&parts.tag.eq(r.tag)].sort_values("index")
+            assert list(pair["index"])==[0,1] and pair.byte_match.all()
+            assert list(pair.observed_bytes)==[r.L*131072,r.S*131072]
+            assert pair.expected_bytes.eq(pair.observed_bytes).all() and pair.activities.ge(1).all()
+    checks["private_stream_counterfactual_windows_with_verified_injected_bytes"]=len(injected)
 if (tables/"issuer_pairs.csv").exists():
     issuer=pd.read_csv(tables/"issuer_pairs.csv")
     totals=pd.read_csv(tables/"issuer_intervals.csv")

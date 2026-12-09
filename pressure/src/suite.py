@@ -102,6 +102,8 @@ def cases(group):
                 random.Random(719+2*rep+observe).shuffle(modes)
                 for mode in modes:
                     yield run,(rep,mode,48,24,[(64,16384,0,0)],observe)
+                yield run,(5+2*rep+observe,"counterfact",24,12,[join],0)
+        yield run,(11,"counterfact",24,12,[join],0)
         return
     for rep in range(3 if group=="hardware" else 4):
         if group=="hardware":

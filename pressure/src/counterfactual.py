@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import time
 
 
@@ -19,6 +20,16 @@ def install(installers):
         from vllm import _custom_ops as ops
         state = {"tag": "", "parts": [], "done": 0}
         log = None
+        trace=None
+        if os.getenv("KV_EVENT_DIR"):
+            import ctypes
+            import hashlib
+            library=Path(os.getenv("PRESSURE_COUNTERFACT_CUPTI") or
+                         Path(os.environ["HISTORY"]).parent/"stall_phase2_20261207/local/collector13.so")
+            trace=ctypes.CDLL(str(library))
+            trace.begin.argtypes=[ctypes.c_char_p];trace.begin.restype=None
+            trace.finish.argtypes=[];trace.finish.restype=None
+            library_sha=hashlib.sha256(library.read_bytes()).hexdigest()
 
         def record(kind, **fields):
             nonlocal log
@@ -32,10 +43,15 @@ def install(installers):
                 state["src"] = torch.full((capacity,), 37, dtype=torch.uint8, pin_memory=True)
                 state["dst"] = torch.empty((capacity,), dtype=torch.uint8, device="cuda")
                 state["stream"] = torch.cuda.Stream()
+                if trace is not None:
+                    state["marker_src"]=torch.full((3217,),73,dtype=torch.uint8,pin_memory=True)
+                    state["marker_dst"]=torch.empty((3217,),dtype=torch.uint8,device="cuda")
             spec = json.loads((control/"cf-spec.json").read_text())
             if spec["tag"] != tag:
                 raise ValueError("counterfactual spec identity mismatch")
             state["tag"], state["parts"], state["done"] = tag, [], 0
+            if trace is not None:
+                state["target"]=re.compile(re.escape(tag)+r"-(?:peer|donor)\d+(?:-|$)")
             stream = state["stream"]
             start = 0
             for size in spec["lengths"]:
@@ -49,6 +65,7 @@ def install(installers):
                 start += size
             with torch.cuda.stream(stream):
                 state["dst"][:start].zero_()
+                if trace is not None:state["marker_dst"].zero_()
             stream.synchronize()
             record("prepared", bytes=start)
 
@@ -84,7 +101,27 @@ def install(installers):
                 if state["tag"]!=spec["tag"]:
                     setup(spec["tag"])
             check=any("CF-check-" in r for r in ids)
+            if trace is not None and state["tag"] and not state.get("capturing") and any(state["target"].search(r) for r in ids):
+                folder=control/("cupti-counterfactual-"+state["tag"])
+                folder.mkdir()
+                torch.cuda.synchronize()
+                trace.begin(os.fsencode(folder))
+                state["capturing"]=True
+                record("capture_open",collector_sha256=library_sha)
             if check:
+                if state.get("capturing"):
+                    # All timed requests have returned. Bind this private stream to its CUPTI ID.
+                    with torch.cuda.stream(state["stream"]):
+                        t0=clock()
+                        state["marker_dst"].copy_(state["marker_src"],non_blocking=True)
+                        t1=clock()
+                    torch.cuda.synchronize()
+                    trace.finish()
+                    state["capturing"]=False
+                    ok=bool(state["marker_dst"].eq(73).all().item())
+                    record("stream_marker",start=t0,end=t1,bytes=3217,ok=ok)
+                    if not ok:raise RuntimeError("CUPTI stream marker payload")
+                    record("capture_close")
                 for i,begin,end in state.pop("events",[]):
                     end.synchronize()
                     record("event",index=i,device_ms=begin.elapsed_time(end))
