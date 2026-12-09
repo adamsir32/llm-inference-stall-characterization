@@ -37,6 +37,8 @@ reuse=read("reuse_lifetime.csv.gz")
 burst_windows=read("natural_cupti_windows.csv");burst_devices=read("natural_cupti_jobs.csv.gz")
 burst_attempts=read("natural_cupti_attempts.csv")
 issuer=read("issuer_intervals.csv")
+read_policies=w[w["mode"].isin(["readnative","readnativerepair","read420","ttlhigh"])].copy()
+read_policies["relay_setting"]=[json.loads((root/"raw/unpacked"/run/"config.json").read_text()).get("process_options",{}).get("relay_keepalive_seconds","aiohttp 默认") for run in read_policies.run]
 issuer_example=""
 if len(issuer):
     coarse=issuer[issuer.frag.eq(2**21)].set_index("dir")
@@ -103,7 +105,7 @@ section("1　扩大并发后真实发生了多少搬运",md(base,cols),
     ("观测扰动按同种模型、同任务编号、同并发和独立重启比较。闭环分支可能发生变化，配对表另列全部输入与输出摘要逐次相同的会话数。整波耗时差混合了插桩开销与轨迹差异。"+link("observer_pairs.csv","插桩与正常进程配对")) if len(obs) else "",
     "正常服务的流式性能和语义验收如下。TTFT 取波内请求 p95 再跨进程取中位，ITL 取请求内 p95 再按请求和进程逐级取中位。源客户端使用非流式响应时只进入任务完成时间和成功率。",
     md(normal,{"B":"并发","N":"目标 token","n":"进程","passed":"验收通过","sessions":"任务数","ttft":"TTFT p95 ms","itl":"请求 p95 ITL 中位 ms","itl_n":"有 ITL 的请求","throughput":"输出 token/s","goodput":"180 s SLO 成功任务/s"}),
-    md(w[w["mode"].isin(["readnative","read420","ttlhigh"])].sort_values(["observer","rep","mode"]),{"mode":"读取或保留策略","rep":"种子","observer":"引擎观测","calls":"尝试","final_usage_calls":"有最终用量","passed":"任务通过","wall_s":"整波 s","load_GiB":"H2D GiB","store_GiB":"D2H GiB","ttl_granted_pages":"TTL 累计保留页次","ttl_forced_reclaim_pages":"提前归还页次"}) if w["mode"].isin(["readnative","read420","ttlhigh"]).any() else "",
+    md(read_policies.sort_values(["observer","rep","mode"]),{"mode":"读取或保留策略","rep":"种子","observer":"引擎观测","relay_setting":"代理空闲复用秒数","calls":"尝试","final_usage_calls":"有最终用量","passed":"任务通过","wall_s":"整波 s","load_GiB":"H2D GiB","store_GiB":"D2H GiB","ttl_granted_pages":"TTL 累计保留页次","ttl_forced_reclaim_pages":"提前归还页次"}) if len(read_policies) else "",
     md(shapes,{"B":"客户端 Agent","N":"目标 token","r":"观测进程","running":"引擎运行峰值","waiting":"主等待队列峰值","live":"模型实际请求峰值","padded":"填充后请求峰值","tokens":"填充后 token 峰值"}) if len(shapes) else "早期波次记录调度器每步的有效请求数。Worker 的实际输入和 CUDA Graph 填充维度只在新增 InputBatch 观测中登记。")
 if not r.empty:
     observed=r[(r.observer==1)&(r["mode"]=="native")&(r.gpu==48)&(r.cpu==24)&(r.N>=0)].copy()
@@ -170,11 +172,13 @@ aud["protocol"]=aud.N.map({-1:"自由文本",-4:"工具及答案格式受约束"
 free=aud[(aud.N==-1)&(aud["mode"]=="native")&(aud.gpu==48)&(aud.cpu==24)&(aud.observer==0)]
 structured=aud[(aud.N==-4)&(aud["mode"]=="native")&(aud.gpu==48)&(aud.cpu==24)&(aud.observer==0)]
 structured_complete=structured.dropna(subset=["external_hit_tokens","external_query_tokens","store_GiB","passed"])
+structured_observed=aud[(aud.N==-4)&(aud["mode"]=="native")&(aud.gpu==48)&(aud.cpu==24)&(aud.observer==1)].dropna(subset=["observed_candidates","restored_candidates"])
 source_groups=["protocol","mode","B","observer"]
 section("3　原始任务与源码工具形成的上下文",
     "新增的源码导航 Agent 在实际 vLLM 模块里寻找指定函数的参数，模型先选阅读或符号查找工具，随后消费真实源码，经语法编译后再给最终答案。上下文长度由所读模块与函数决定。原生历史工作流继续运行冻结检索及 LabelPack 任务。SLO goodput 定义为语义通过且完整 TCT 在 60 或 180 秒内的任务数除以整波秒数。请求级 TTFT 只使用实际流首内容，ITL 只统计有 token 计数且相邻计数增加一个的输出。表中实际输入长度按每波请求取中位。",
     (f"在固定 48 GiB GPU 池、24 GiB CPU 池、原生策略的自由文本正常运行中，{fmt(free.run.nunique())} 个独立服务进程共承载 {fmt(free.sessions.sum())} 个会话和 {fmt(free.calls.sum())} 次请求。{fmt(free.external_query_tokens.sum(min_count=1))} 个外部缓存查询 token 中，命中 {fmt(free.external_hit_tokens.sum(min_count=1))} 个。D2H 整波流量累计 {fmt(free.store_GiB.sum(min_count=1)/1024)} TiB，严格验收通过 {fmt(free.passed.sum())} 个会话。") if len(free) else "",
     (f"同样容量下，结构化输出的源码任务在 {structured.run.nunique()} 个独立正常进程中完成了 {len(structured)} 个波次。{int(structured.sessions.sum())} 个会话共发出 {int(structured.calls.sum()):,} 次请求，其中 {int(structured.passed.sum())} 个会话通过严格答案验收。累计查询外部缓存 {int(structured.external_query_tokens.sum()):,} 个 token，命中 {int(structured.external_hit_tokens.sum()):,} 个，同时向 CPU 写回 {structured.store_GiB.sum()/1024:.2f} TiB。查询计数和写回字节均按完整波次计量，覆盖成功及失败会话。写回对后续波次的命中贡献及对当前任务延迟的影响还需分别验证。") if len(structured) and len(structured_complete)==len(structured) else "",
+    (f"另一组独立引擎观测覆盖 {len(structured_observed)} 个完整的结构化源码波次。{int(structured_observed.tool_candidates.sum())} 次可追踪工具返回后的下一条模型请求中，{int(structured_observed.observed_candidates.sum())} 次有缓存查询记录，{int(structured_observed.restored_candidates.sum())} 次关联到实际 KV 加载。该计数仅用于核实恢复发生的位置。"+link("requests.csv.gz","逐请求查询与加载记录")) if len(structured_observed) else "",
     md(aud.groupby(source_groups,as_index=False).agg(process=("run","nunique"),sessions=("sessions","sum"),prompt=("actual_prompt_p50","median"),loaded=("load_GiB","median"),written=("store_GiB","median"),slo=("goodput180","median")) if len(aud) else aud,{"protocol":"输出协议","mode":"策略","B":"并发","observer":"引擎观测","process":"进程","sessions":"会话","prompt":"实收 token","loaded":"H2D GiB","written":"D2H GiB","slo":"成功任务／秒（180 s）"}),
     "源码任务预先定义的主指标要求只返回正确标识符。复核原始输出发现部分回答有 Answer 前缀或引号，因此另报事后确定的单行格式归一得分。首行答对但随后继续生成也单列，均不回填严格 goodput。未明确选出单一工具时，客户端默认读取模块。",
     "格式受约束的对照使用同一模型与源码，工具选择限制为两个真实工具，最终输出限制为整个模块的全部形参名。选项集合独立于目标函数及答案。中间分析、检索内容和后续到达继续闭环。",
@@ -230,7 +234,14 @@ section("6　D2H 写回、Token ID 与前台干扰",
     fig("foreground","三次独立前台进程的匹配请求 ITL 变化。"),
     "整波两个方向的字节数分别计入流量；设备上实际双向同时搬运的时长按 H2D 与 D2H 区间并集求交。准入及传输差值均保留正、负样本。")
 pressure=w[w.observer==1].groupby(["mode","gpu","B","N"],as_index=False).agg(r=("run","nunique"),ref=("max_remote_GiB","max"),new=("max_new_GiB","max"),prem=("preemptions",lambda s:s.sum(min_count=1)),peak=("batch_peak","max"))
+lease_rows=w.dropna(subset=["ttl_peak_pages"]).copy() if "ttl_peak_pages" in w else pd.DataFrame()
+if len(lease_rows):
+    lease_rows["peak_MiB"]=2*lease_rows.ttl_peak_pages
+    lease_rows["mean_MiB"]=2*lease_rows.ttl_page_seconds/lease_rows.wall_s
+    lease_rows["active_pct"]=100*lease_rows.ttl_active_seconds/lease_rows.wall_s
 section("7　等待恢复的显存、淘汰与级联",
+    md(lease_rows,{"mode":"TTL 工况","gpu":"GPU 池 GiB","rep":"观测种子","B":"并发","N":"目标 token","ttl_granted_pages":"累计授予页次","ttl_deferred_granted_pages":"其中异步归还路径","ttl_forced_reclaim_pages":"提前收回页次","peak_MiB":"租约覆盖峰值 MiB","mean_MiB":"时间均值 MiB","active_pct":"有租约的波次时间 %"}) if len(lease_rows) else "",
+    "从进程启动累计授予和归还事件，在每波首个 Agent 开始至末个 Agent 结束之间积分。一个租约覆盖一个 2 MiB GPU 页，页也可能被活跃请求引用。表中容量描述租约覆盖范围，额外占用需要比较这些页在原生策略下的实际引用和淘汰情况。" if len(lease_rows) else "",
     "WAITING_FOR_REMOTE_KVS 状态中的一个请求可能已经命中大量本地页。引用的逻辑页总量含驻留前缀及共享页。分配器中新取出的物理页通过 allocate_slots 动态范围内的 BlockPool.get_new_blocks 单独计数，初期只有逻辑页样本的波次保留空值。级联需要先验时序和干预两方面支持。增强观测将被淘汰页的哈希关联到后续外部 KV 命中，并记录当时的分配请求。每次淘汰使用最近 262,144 个条目的有限索引。",
     md(pressure[(pressure.N.isin([8192,16384,32768]))&(pressure.B.isin([32,64,128]))],{"mode":"策略","gpu":"标称池 GiB","B":"并发","N":"目标 token","r":"进程","ref":"引用峰值 GiB","new":"实测新取峰值 GiB","prem":"抢占数","peak":"引擎批次峰值"}),
     fig("workingset","64×16K 波次的 GPU 引用量、CPU 已占空间和其中可淘汰部分，按 100 ms 取样。"),link("pressure.csv.gz","逐批状态和分配计数")+" · "+link("pools.csv.gz","各波工作集时序"),
@@ -281,6 +292,18 @@ if coverage.get("groups"):
     gates=[json.loads(line) for line in gate_path.read_text().splitlines()] if gate_path.is_file() else []
     stops=sorted(e["unix"] for e in gates if e.get("phase")=="interrupted" and e["foreign_count"]>0)
     gated=[]
+    retry_path=root/"raw/relay-failures.json"
+    disconnects=pd.DataFrame(json.loads(retry_path.read_text())) if retry_path.is_file() else pd.DataFrame()
+    retry_rows=[]
+    if len(disconnects):
+        replays={}
+        for path in (root/"raw/unpacked").glob("*/config.json"):
+            origin=json.loads(path.read_text()).get("process_options",{}).get("replay_from")
+            if origin:replays.setdefault(str(origin),[]).append(path.parent)
+        for (attempt,mode,rep,observer,wave),rows in disconnects.groupby(["attempt","mode","rep","observer","wave"]):
+            complete_replay=any((d/wave/"before.json").is_file() and (d/wave/"after.json").is_file() for d in replays.get(str(attempt),[]))
+            retry_rows.append(dict(mode=mode,rep=rep,observer=observer,wave=wave,slots=", ".join(sorted(rows.slot.unique())),
+                                   errors=rows.upstream_disconnect_errors.max(),replay=complete_replay))
     for failure in sorted((root/"raw/unpacked").glob("*/failure.json")):
         if "foreign gpu process" not in failure.read_text().lower():continue
         archive=json.loads((failure.parent/".condition.json").read_text())
@@ -296,6 +319,8 @@ if coverage.get("groups"):
                     recheck=(next_check["unix"]-stop)/60 if next_check else None))
     section("实验覆盖与失败记录",
         md(progress,{"family":"运行组","waves_accepted":"已完成服务波次","waves_planned":"计划服务波次","standalone_accepted":"已完成独立微基准","standalone_planned":"计划独立微基准"}),
+        md(pd.DataFrame(retry_rows),{"mode":"服务工况","rep":"种子","observer":"引擎观测","wave":"缺结束计数的波次","slots":"收到 HTTP 500 的客户端","errors":"进程代理上游断连异常数","replay":"已取得显式关联的完整补测波次"}) if retry_rows else "",
+        "这些失败尝试同时具有上游断连异常和客户端 HTTP 500。断连按服务进程计数，状态码按客户端记录，两者无法凭日志逐请求配对。同配置补测缩短代理空闲连接复用时间，每次从闭环工作流入口运行。干预效果另与代理配置一致的原生进程比较。[客户端退出、状态码与原始文件摘要](raw/relay-failures.json)" if retry_rows else "",
         md(pd.DataFrame(gated),{"trial":"因共享卡占用中断的工况","stop":"检测时间（上海）","accepted":"此前完整波次","partial":"未完成波次","recheck":"至下次已记录门禁检查 min"}) if gated else "",
         "遇到其他计算进程时，队列停止自己的服务，保留中断尝试，并在半小时后重新检查。未完成波次保留原始记录。复查间隔为空表示截至该快照尚无下一条检查记录。" if gated else "",
         ("同一实验配置、种子、波次顺序和观测方式因中断而重跑时，全部尝试均保留。同一协议的同一波次只进入汇总一次。选择顺序为正常结束的服务进程优先，其次按启动时间取最早有完整起止计数的波次。选择仅用完成状态和时间。"+link("wave_attempts.csv","逐次尝试、完整性与计入汇总的副本")) if gated else "",

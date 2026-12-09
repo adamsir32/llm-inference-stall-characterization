@@ -1,0 +1,93 @@
+[
+  {
+    "attempt": "1796766068238379404",
+    "mode": "auto",
+    "rep": 2,
+    "observer": 0,
+    "wave": "wave-64-16384-0-0",
+    "slot": "mini-18",
+    "exit_code": 1,
+    "http_status": 500,
+    "upstream_disconnect_errors": 2,
+    "proxy_sha256": "8872ebab428f2130fef3caa3e4b6450a7d2823cc69c7a18c4d607d2fc29e89e3",
+    "result_sha256": "e68eab3b2874b6265da6e9d0ea0df9717c5dc60c887122b9192bd1e040c0b563"
+  },
+  {
+    "attempt": "1796766068238379404",
+    "mode": "auto",
+    "rep": 2,
+    "observer": 0,
+    "wave": "wave-64-16384-0-0",
+    "slot": "mini-21",
+    "exit_code": 1,
+    "http_status": 500,
+    "upstream_disconnect_errors": 2,
+    "proxy_sha256": "8872ebab428f2130fef3caa3e4b6450a7d2823cc69c7a18c4d607d2fc29e89e3",
+    "result_sha256": "208b75dfbe453f3f476580838eb99a818aa9443527b6fec2a3ea089ff99a4ae7"
+  },
+  {
+    "attempt": "1796774761771687286",
+    "mode": "native",
+    "rep": 0,
+    "observer": 0,
+    "wave": "wave-64-8192-12-0",
+    "slot": "mini-2",
+    "exit_code": 1,
+    "http_status": 500,
+    "upstream_disconnect_errors": 1,
+    "proxy_sha256": "49e589e3480e78d347686489b0b345923caf85f0c819909ec8ca6ec95fbc0c2b",
+    "result_sha256": "61e923add1298613d268942ee56b0660405a19f784539eec8334d9b4d6c7f404"
+  },
+  {
+    "attempt": "1796766836302164731",
+    "mode": "native",
+    "rep": 3,
+    "observer": 1,
+    "wave": "wave-64-16384-0-0",
+    "slot": "mini-2",
+    "exit_code": 1,
+    "http_status": 500,
+    "upstream_disconnect_errors": 3,
+    "proxy_sha256": "f5e8b0e5c69acb4a74e5bed94da9f3f5025edb22226267edaa72bdadb2ed2372",
+    "result_sha256": "bd131686913f687674acc0785772db13fee60b1b5c0ddd9528f4c0dc3b2051ee"
+  },
+  {
+    "attempt": "1796766836302164731",
+    "mode": "native",
+    "rep": 3,
+    "observer": 1,
+    "wave": "wave-64-16384-0-0",
+    "slot": "mini-32",
+    "exit_code": 1,
+    "http_status": 500,
+    "upstream_disconnect_errors": 3,
+    "proxy_sha256": "f5e8b0e5c69acb4a74e5bed94da9f3f5025edb22226267edaa72bdadb2ed2372",
+    "result_sha256": "dfa8bc749d5330f2ca22ea6afb4704fe8ec13e64664e22ba60342bb24c54fa88"
+  },
+  {
+    "attempt": "1796766836302164731",
+    "mode": "native",
+    "rep": 3,
+    "observer": 1,
+    "wave": "wave-64-16384-0-0",
+    "slot": "mini-5",
+    "exit_code": 1,
+    "http_status": 500,
+    "upstream_disconnect_errors": 3,
+    "proxy_sha256": "f5e8b0e5c69acb4a74e5bed94da9f3f5025edb22226267edaa72bdadb2ed2372",
+    "result_sha256": "13cb82c85986648e600d58e9bd616c08608c68e10e7acd14e58ebbbbfa91c0c6"
+  },
+  {
+    "attempt": "1796791241794026791",
+    "mode": "ttlhigh",
+    "rep": 3,
+    "observer": 1,
+    "wave": "wave-64-16384-0-0",
+    "slot": "mini-50",
+    "exit_code": 1,
+    "http_status": 500,
+    "upstream_disconnect_errors": 1,
+    "proxy_sha256": "744d05999ff08187ac857b999a08c7deb303e695971da096bd85dcdc74f623ae",
+    "result_sha256": "0ee17e8e82ccd856384b6a1e663fcae28f23ab9cd73d21bcffcba0fb216eb7de"
+  }
+]

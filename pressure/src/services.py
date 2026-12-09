@@ -110,11 +110,11 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
     if mode=="burstprofile":options["natural_restore_profile"]=True
     if mode=="early":options["successful_native_notice_shortcut"]=True
     if mode=="splitready":options["PRESSURE_SPLIT_READY"]=True
-    if mode in ("readnative","read420"):
-        options["model_client_read_timeout"]="workflow_default" if mode=="readnative" else 420
+    if mode in ("readnative","readnativerepair","read420"):
+        options["model_client_read_timeout"]=420 if mode=="read420" else "workflow_default"
     if replay_from:
         options.update(replay_from=failed.name,relay_keepalive_seconds=0.75)
-    if mode=="service48repair":
+    if mode in ("service48repair","readnativerepair"):
         options["relay_keepalive_seconds"]=0.75
     options["relay_connection_limit"]=100 if mode=="relay100" else 512
     (out/"config.json").write_text(json.dumps(dict(rep=rep,mode=mode,gpu=gpu,cpu=cpu,waves=waves,observe=observe,args=[str(x) for x in args],process_options=options)))
@@ -137,7 +137,7 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
             graphs_piecewise="CUDA graphs (PIECEWISE)" in startup,async_scheduling=True)))
         px={"KV_REFERENCE":"1"}
         if mode!="relay100":px["PRESSURE_WIDE_RELAY"]="1"
-        if replay_from or mode=="service48repair":px["PRESSURE_SHORT_KEEPALIVE"]="1"
+        if replay_from or mode in ("service48repair","readnativerepair"):px["PRESSURE_SHORT_KEEPALIVE"]="1"
         proxy=c.spawn([c.modern,src/"relay.py",out/"requests.jsonl",c.url,19642],out/"proxy.log",px)
         for i in range(180):
             if c.healthy(c.env["SERVICE_URL"]+"/health"):break

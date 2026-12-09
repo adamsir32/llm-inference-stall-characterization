@@ -71,6 +71,7 @@ def run():
         if mode=="gpumatched" and x.N==-4:ref="native"
         config,_=configuration(x.run)
         if mode=="auto" and config.get("process_options",{}).get("replay_from"):ref="service48repair"
+        if mode=="ttlhigh" and config.get("process_options",{}).get("replay_from"):ref="readnativerepair"
         reference_gpu=48 if mode=="auto" else x.gpu
         reference_cpu=24 if mode=="gpumatched" else x.cpu
         same=waves[(waves.rep==x.rep)&(waves.observer==x.observer)&(waves.B==x.B)&(waves.N==x.N)
@@ -82,6 +83,16 @@ def run():
         for _,y in refs.iterrows():
             a,b=protocol(x,wave,ignored),protocol(y,wave,ignored)
             mismatch=[k for k in a if a[k]!=b[k] or a[k] is None]
+            left_options=config.get("process_options",{})
+            right_options=configuration(y.run)[0].get("process_options",{})
+            ttl_enabled=left_options.get("PRESSURE_TTL")=="1"
+            ref_ttl=right_options.get("PRESSURE_TTL")=="1"
+            read_timeout=left_options.get("model_client_read_timeout","workflow_default")
+            ref_timeout=right_options.get("model_client_read_timeout","workflow_default")
+            if mode in ("ttlhigh","read420"):
+                if ttl_enabled!=(mode=="ttlhigh") or ref_ttl:mismatch.append("ttl_flag")
+                expected_timeout=420 if mode=="read420" else "workflow_default"
+                if read_timeout!=expected_timeout or ref_timeout!="workflow_default":mismatch.append("client_read_timeout")
             if mode in ("blockmajor","canonical","gpumatched"):
                 expected="BLHNC" if mode=="blockmajor" else "LBHNC"
                 if selected.get(x.run)!=expected or selected.get(y.run)!="LBHNC":mismatch.append("observed_gpu_layout")
@@ -91,6 +102,7 @@ def run():
                      differences=",".join(mismatch),gpu_layout=selected.get(x.run),ref_gpu_layout=selected.get(y.run),
                      max_model_len=a["length"],ref_max_model_len=b["length"],
                      args_sha=a["args"],ref_args_sha=b["args"],prior_waves=json.dumps(a["prefix"]),
+                     ttl_enabled=ttl_enabled,ref_ttl_enabled=ref_ttl,client_read_timeout=read_timeout,ref_client_read_timeout=ref_timeout,
                      ref_prior_waves=json.dumps(b["prefix"]),relay_limit=a["limit"],ref_relay_limit=b["limit"],
                      keepalive=a["keepalive"],ref_keepalive=b["keepalive"],passed=x.passed,ref_passed=y.passed,
                      sessions=x.sessions,calls=x.calls,ref_calls=y.calls,load_GiB=x.load_GiB,ref_load_GiB=y.load_GiB,

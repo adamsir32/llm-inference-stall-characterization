@@ -51,6 +51,7 @@ def standalone(label,cmd,extra=None,companion=False):
 
 def disconnected_replays():
     """Replay only unfinished waves from a confirmed relay failure, once per source attempt."""
+    from relay_failures import confirmed_disconnects
     raw=root/"raw"
     repaired=set()
     for config in raw.glob("v2-*/*/config.json"):
@@ -59,24 +60,15 @@ def disconnected_replays():
     for failure in sorted(raw.glob("v2-*/*/failure.json")):
         trial=failure.parent
         if trial.name in repaired or any(trial.parent.glob("*/done.json")):continue
-        if "closed-loop client exit" not in failure.read_text():continue
-        log=trial/"proxy.log"
-        if not log.exists() or "ServerDisconnectedError" not in log.read_text(errors="replace"):continue
+        if not confirmed_disconnects(trial):continue
         cfg=json.loads((trial/"config.json").read_text())
         if cfg.get("process_options",{}).get("replay_from"):continue
         missing=[]
-        confirmed=False
         for wave in cfg["waves"]:
             dest=trial/("wave-"+"-".join(map(str,wave)))
             if (dest/"after.json").exists():continue
             missing.append(tuple(wave))
-            for result in dest.glob("*/raw_traces/*/*/result.json"):
-                error=result.read_text(errors="replace")
-                if "500" in error and "Internal Server Error" in error:
-                    confirmed=True
-                    break
-        if confirmed:
-            yield run,(cfg["rep"],cfg["mode"],cfg["gpu"],cfg["cpu"],missing,cfg["observe"],str(trial.relative_to(raw)))
+        yield run,(cfg["rep"],cfg["mode"],cfg["gpu"],cfg["cpu"],missing,cfg["observe"],str(trial.relative_to(raw)))
 
 def cases(group):
     modern=c.modern
@@ -151,6 +143,12 @@ def cases(group):
             random.Random(49+rep).shuffle(settings)
             for mode,g,cpu,waves in settings:yield run,(rep,mode,g,cpu,waves,int(rep==3))
         if group=="ablations":
+            if rep==0:
+                # The instrumented TTL replay uses a shorter relay keep-alive. Match it in the reference.
+                ttl=root/"raw/v2-ttlhigh-g48-c24-r3-o1-64x16384g0w0"
+                pending=any(a[1]=="ttlhigh" and a[0]==3 for _,a in disconnected_replays())
+                replayed=any(json.loads(p.read_text()).get("process_options",{}).get("replay_from") for p in ttl.glob("*/config.json"))
+                if pending or replayed:yield run,(3,"readnativerepair",48,24,[(64,16384,0,0)],1)
             if rep==0:
                 for control_rep in range(3):
                     yield standalone,(f"backend-r{control_rep}",[modern,src/"backend_dependency.py",control_rep,"@OUT@/backend.jsonl"])

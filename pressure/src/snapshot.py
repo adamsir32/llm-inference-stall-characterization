@@ -7,6 +7,7 @@ import re
 import subprocess
 import sys
 import tarfile
+from relay_failures import confirmed_disconnects
 root=Path.cwd();dest=root/"private/public"
 subprocess.run([sys.executable,"src/archive.py"],check=True)
 catalog=json.loads((dest/"catalog.json").read_text())
@@ -58,6 +59,8 @@ with tarfile.open(root/"private"/(sys.argv[1]+".tar"),"w") as t:
     for line in (root/"raw/failures.jsonl").read_text().splitlines() if (root/"raw/failures.jsonl").exists() else []:
         v=json.loads(line);failures.append(dict(case=str(v["case"]).replace(str(root),"."),error=v["trace"].splitlines()[-1].replace(str(root),".")))
     add(t,"failures.json",json.dumps(failures,indent=2).encode())
+    disconnects=[row for f in sorted((root/"raw").glob("v2-*/*/failure.json")) for row in confirmed_disconnects(f.parent)]
+    add(t,"relay-failures.json",json.dumps(disconnects,indent=2).encode())
     gates=[]
     for line in (root/"raw/gpu_gate.jsonl").read_text().splitlines():
         v=json.loads(line);gates.append(dict(unix=v["unix"],phase=v.get("phase","before"),foreign_count=len(v["other"])))

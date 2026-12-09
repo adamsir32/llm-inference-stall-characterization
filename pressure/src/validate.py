@@ -61,6 +61,30 @@ selected=set(zip(attempts.loc[attempts.selected,"run"],attempts.loc[attempts.sel
 assert len(waves)==len(waves.drop_duplicates(["run","B","N","gap","wait"]))
 assert all((w.run,f"wave-{w.B}-{w.N}-{w.gap}-{w.wait}") in selected for w in waves.itertuples())
 checks["superseded_complete_wave_copies"]=int((~closed.selected).sum())
+if "ttl_peak_pages" in waves:
+    ttl_waves=waves.dropna(subset=["ttl_peak_pages"])
+    assert (ttl_waves.ttl_start_pages+ttl_waves.ttl_granted_pages-ttl_waves.ttl_reclaimed_pages).eq(ttl_waves.ttl_end_pages).all()
+    assert ttl_waves.ttl_active_seconds.between(0,ttl_waves.wall_s+1e-8).all()
+    assert ttl_waves.ttl_peak_pages.le(ttl_waves.effective_gpu_GiB*512/8).all()
+    assert ttl_waves.ttl_page_seconds.le(ttl_waves.ttl_active_seconds*ttl_waves.ttl_peak_pages+1e-7).all()
+    checks["complete_waves_with_ttl_occupancy"]=len(ttl_waves)
+relay_path=root/"raw/relay-failures.json"
+if relay_path.is_file():
+    relay=pd.DataFrame(json.loads(relay_path.read_text()))
+    if len(relay):
+        assert not relay.duplicated(["attempt","wave","slot"]).any()
+        for attempt,group in relay.groupby("attempt"):
+            folder=root/"raw/unpacked"/("v2-"+str(attempt))
+            label=json.loads((folder/".condition.json").read_text())["label"]
+            assert (folder/"failure.json").is_file() and group.proxy_sha256.nunique()==1
+            with tarfile.open(root/"raw/archives"/(label+"_"+str(attempt)+".tar.gz")) as archive:
+                manifest={line[0]:line[2] for line in json.load(archive.extractfile("manifest.json"))}
+            for row in group.itertuples():
+                wave=folder/row.wave
+                assert row.http_status==500 and row.upstream_disconnect_errors>0 and not (wave/"after.json").exists()
+                assert json.loads((wave/"exit.json").read_text())[row.slot]==row.exit_code
+                assert any(manifest[p.relative_to(folder).as_posix()]==row.result_sha256 for p in (wave/row.slot).glob("raw_traces/*/*/result.json"))
+        checks["incomplete_waves_with_upstream_disconnect_and_http500"]=len(relay.drop_duplicates(["attempt","wave"]))
 for table,field in (("arb.csv.gz","verified"),("layers.csv","all_logits_equal")):
     if (tables/table).exists():
         ds=pd.read_csv(tables/table);assert ds[field].all();checks[table]=len(ds)
@@ -149,6 +173,11 @@ if (tables/"protocol_pairs.csv").exists():
         for field in ("args_sha","max_model_len","prior_waves","relay_limit","keepalive"):
             assert strict[field].notna().all() and strict[field].eq(strict["ref_"+field]).all()
         assert strict.matched.between(0,strict.sessions).all()
+        ttl=strict[strict["mode"].eq("ttlhigh")]
+        assert ttl.ttl_enabled.all() and not ttl.ref_ttl_enabled.any()
+        assert ttl.client_read_timeout.eq(ttl.ref_client_read_timeout).all()
+        repaired=ttl[ttl.ref_mode.eq("readnativerepair")]
+        assert pd.to_numeric(repaired.keepalive).eq(.75).all()
     checks["configuration_matched_pairs"]=len(strict)
 if (tables/"layout_runtime.csv").exists():
     layouts=pd.read_csv(tables/"layout_runtime.csv")

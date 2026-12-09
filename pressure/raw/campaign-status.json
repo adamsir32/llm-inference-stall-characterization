@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796790335.1140296,
+  "snapshot_unix": 1796792524.2482734,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -22,50 +22,16 @@
     },
     "source": {
       "waves_planned": 93,
-      "waves_accepted": 90,
+      "waves_accepted": 93,
       "standalone_planned": 2,
       "standalone_accepted": 2,
-      "missing_waves": [
-        [
-          3,
-          "gpu",
-          48,
-          0,
-          1,
-          64,
-          -4,
-          0,
-          0
-        ],
-        [
-          3,
-          "native",
-          48,
-          24,
-          1,
-          64,
-          -4,
-          0,
-          0
-        ],
-        [
-          3,
-          "native",
-          48,
-          24,
-          1,
-          128,
-          -4,
-          6,
-          0
-        ]
-      ],
+      "missing_waves": [],
       "missing_standalone": [],
       "iteration_finished": true
     },
     "controls": {
       "waves_planned": 110,
-      "waves_accepted": 86,
+      "waves_accepted": 96,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
@@ -92,50 +58,6 @@
           0
         ],
         [
-          2,
-          "limit2",
-          12,
-          4,
-          0,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          2,
-          "limit2",
-          12,
-          4,
-          0,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
-          3,
-          "budget",
-          12,
-          4,
-          1,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          3,
-          "budget",
-          12,
-          4,
-          1,
-          32,
-          16384,
-          0,
-          100
-        ],
-        [
           3,
           "bytecap",
           12,
@@ -214,17 +136,6 @@
         ],
         [
           3,
-          "gpu",
-          48,
-          0,
-          1,
-          64,
-          -4,
-          0,
-          0
-        ],
-        [
-          3,
           "limit2",
           12,
           4,
@@ -266,61 +177,6 @@
           8192,
           12,
           0
-        ],
-        [
-          3,
-          "native",
-          48,
-          24,
-          1,
-          64,
-          -4,
-          0,
-          0
-        ],
-        [
-          3,
-          "native",
-          48,
-          24,
-          1,
-          128,
-          -4,
-          6,
-          0
-        ],
-        [
-          3,
-          "read420",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          3,
-          "readnative",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          3,
-          "ttl",
-          12,
-          4,
-          1,
-          32,
-          16384,
-          0,
-          100
         ],
         [
           3,
@@ -338,7 +194,7 @@
       "iteration_finished": false
     },
     "ablations": {
-      "waves_planned": 112,
+      "waves_planned": 113,
       "waves_accepted": 7,
       "standalone_planned": 3,
       "standalone_accepted": 0,
@@ -1445,6 +1301,17 @@
         ],
         [
           3,
+          "readnativerepair",
+          48,
+          24,
+          1,
+          64,
+          16384,
+          0,
+          0
+        ],
+        [
+          3,
           "service48",
           48,
           24,
@@ -1511,7 +1378,8 @@
     "v2-auto-g56-c24-r2-o0-32x32768g0w0.64x16384g0w0.64x-1g0w0",
     "v2-native-g12-c4-r0-o0-32x16384g0w100.64x8192g12w0.8x-3g0w0",
     "v2-native-g48-c24-r0-o1-16x0g0w0.16x8192g8w0.32x32768g0w0.64x16384g0w0.128x8192g4w0.16x65536g0w0",
-    "v2-native-g48-c24-r3-o1-32x32768g0w0.64x16384g0w0"
+    "v2-native-g48-c24-r3-o1-32x32768g0w0.64x16384g0w0",
+    "v2-ttlhigh-g48-c24-r3-o1-64x16384g0w0"
   ],
   "coordinator_finished": false
 }

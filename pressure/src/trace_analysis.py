@@ -101,6 +101,26 @@ def isolated_bandwidths():
                 if ms>0:groups[r["dir"],r["rep"],r["long_bytes"]].append(int(r["long_bytes"])/ms/1e6)
     return tuple(max((st.median(v) for (direction,rep,n),v in groups.items() if direction==d),default=52.) for d in ("0","1"))
 
+def lease_occupancy(records,t0,t1):
+    held=0;peak=0;page_ns=0;active_ns=0;previous=t0;initial=0
+    for event in records:
+        timestamp=event["t"]
+        if timestamp>=t1:break
+        delta=event["pages"] if event["policy"]=="ttl_grant" else -event["pages"]
+        if timestamp>=t0:
+            duration=timestamp-previous
+            page_ns+=duration*held
+            if held:active_ns+=duration
+            peak=max(peak,held);previous=timestamp
+        held+=delta
+        if held<0:raise ValueError("TTL return without a recorded grant")
+        if timestamp<t0:initial=held
+    duration=t1-previous
+    page_ns+=duration*held
+    if held:active_ns+=duration
+    return dict(ttl_start_pages=initial,ttl_end_pages=held,ttl_peak_pages=max(peak,held),
+                ttl_page_seconds=page_ns/1e9,ttl_active_seconds=active_ns/1e9)
+
 _bandwidths=None
 def analyze(folder):
     global _bandwidths
@@ -114,6 +134,7 @@ def analyze(folder):
     events=[]
     for p in folder.glob("engine-*.jsonl"):events.extend(jsonl(p))
     events.sort(key=lambda e:e["t"])
+    lease_events=[e for e in events if e["kind"]=="policy" and e.get("policy") in ("ttl_grant","ttl_reclaim")]
     byrid=defaultdict(list);jobs=defaultdict(list);owners={};batches=defaultdict(list);pressure=[]
     for e in events:
         k=e["kind"]
@@ -280,11 +301,16 @@ def analyze(folder):
                 last_bin=(e["t"]-t0)//100_000_000
                 pools.append(dict(**key,seconds=(e["t"]-t0)/1e9,**pool_state))
         gate_events=[e for e in events if e["kind"]=="policy" and e.get("policy") in ("new_bytes","referenced_bytes") and t0<=e["t"]<t1]
-        leases=[e for e in events if e["kind"]=="policy" and e.get("policy") in ("ttl_grant","ttl_reclaim") and t0<=e["t"]<t1]
-        row=dict(**key,sessions=len(sessions),calls=len(calls),valid_calls=sum(q.get("status")==200 for q in calls),wall_s=active_span,
+        leases=[e for e in lease_events if t0<=e["t"]<t1]
+        lease_state={}
+        if cfg["mode"] in ("ttl","ttlhigh") and cfg["observe"] and model_e:
+            lease_state=lease_occupancy(lease_events,t0,t1)
+            lease_state["ttl_reclaimed_pages"]=sum(e["pages"] for e in leases if e["policy"]=="ttl_reclaim")
+            lease_state["ttl_deferred_granted_pages"]=sum(e["pages"] for e in leases if e["policy"]=="ttl_grant" and e.get("path")=="deferred")
+        row=dict(**key,**lease_state,sessions=len(sessions),calls=len(calls),valid_calls=sum(q.get("status")==200 for q in calls),wall_s=active_span,
                  final_usage_calls=sum(q["final_usage"] for q in real_requests),
-                 ttl_granted_pages=sum(e["pages"] for e in leases if e["policy"]=="ttl_grant") if cfg["observe"] and cfg["mode"] in ("ttl","ttlhigh") else None,
-                 ttl_forced_reclaim_pages=sum(e["pages"] for e in leases if e["policy"]=="ttl_reclaim" and e.get("forced")) if cfg["observe"] and cfg["mode"] in ("ttl","ttlhigh") else None,
+                 ttl_granted_pages=sum(e["pages"] for e in leases if e["policy"]=="ttl_grant") if lease_state else None,
+                 ttl_forced_reclaim_pages=sum(e["pages"] for e in leases if e["policy"]=="ttl_reclaim" and e.get("forced")) if lease_state else None,
                  byte_gate_checks=len(gate_events) if gate_events else None,
                  byte_gate_deferrals=sum(not e["allowed"] for e in gate_events) if gate_events else None,
                  source_wrapped=sum(q["wrapped_exact"] for q in source_tasks) if source_tasks and all("wrapped_exact" in q for q in source_tasks) else None,
