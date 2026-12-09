@@ -370,9 +370,19 @@
     "sha256": "c401430391a4302e191076a840d05ec37fbfab60d05d0dd6b92e9150f215cc28"
   },
   {
+    "file": "v2-cascadebase-g48-c24-r0-o1-64x16384g0w0_1796818372904374511.tar.gz",
+    "bytes": 2631705,
+    "sha256": "3f8d51e2b1d5743015341a04ef863f0228570b5dd534a8d4a8ef325eef89d069"
+  },
+  {
     "file": "v2-cascadeblock-g48-c24-r0-o0-64x16384g0w0_1796817051915226611.tar.gz",
     "bytes": 282997,
     "sha256": "c556ad91e9f50b50d823d2e4b10bc3d1b9473ae00573d6670fa749a83d90311d"
+  },
+  {
+    "file": "v2-cascadeblock-g48-c24-r0-o1-64x16384g0w0_1796818059592234161.tar.gz",
+    "bytes": 2590884,
+    "sha256": "31519f6dd5ee0ce77a454e54bac1660d01038efb9b9f26ec3e5288d87fabc784"
   },
   {
     "file": "v2-cascadeblockcap-g48-c24-r0-o0-64x16384g0w0_1796816147897321669.tar.gz",
@@ -380,9 +390,19 @@
     "sha256": "93b786bcb39b5523a67ddbeab59709d97b10d4e916fe26a4453cf316b8b9d24c"
   },
   {
+    "file": "v2-cascadeblockcap-g48-c24-r0-o1-64x16384g0w0_1796817762079533784.tar.gz",
+    "bytes": 2604357,
+    "sha256": "c8d2d48a29222000e708432009dcf7817d18dd6e6ff4ec3d4f171b73c0d5ef31"
+  },
+  {
     "file": "v2-cascadecap-g48-c24-r0-o0-64x16384g0w0_1796815822813978181.tar.gz",
     "bytes": 276403,
     "sha256": "d957dcf977c39b1653c841ba3eb3b4a2b87049885542c8cea831ed22f75aa2a1"
+  },
+  {
+    "file": "v2-cascadecap-g48-c24-r0-o1-64x16384g0w0_1796818690808235358.tar.gz",
+    "bytes": 2669281,
+    "sha256": "8a091d7b83004c3e7d6b35ac776d9e2b87ae48de47171519058028986f540354"
   },
   {
     "file": "v2-counterfact-g24-c12-r0-o0-8x-3g0w0_1796756353475219445.tar.gz",
@@ -413,6 +433,11 @@
     "file": "v2-counterfact-g24-c12-r5-o0-8x-3g0w0_1796817381849885200.tar.gz",
     "bytes": 27523,
     "sha256": "b2c7b81820f53d4f5fc46c23ad75495ef437a17720a131cdd0dbdd55b612502d"
+  },
+  {
+    "file": "v2-counterfact-g24-c12-r6-o0-8x-3g0w0_1796819016583430705.tar.gz",
+    "bytes": 27573,
+    "sha256": "bd5340df0b8cae55c821fc20875fedcaa49cf85c04ccc93ecb94817d6b4e3be9"
   },
   {
     "file": "v2-early-g24-c12-r0-o0-8x-3g0w0_1796771155822148232.tar.gz",

@@ -16,7 +16,28 @@ def run():
     edges=set(zip(pairs.loc[pairs.protocol_pass,"run"],pairs.loc[pairs.protocol_pass,"ref_run"]))
     sessions=pd.read_csv(tables/"sessions.csv.gz")
     calls=pd.read_csv(tables/"requests.csv.gz",low_memory=False)
-    wave_metrics=("load_GiB","store_GiB","wall_s","preemptions","goodput180","new_GiB_s","max_new_GiB","evictions")
+    # Sum bytes per verified later job. A page fetched twice generated traffic twice.
+    revisits=pd.read_csv(tables/"revisits.csv.gz")
+    linked=revisits.dropna(subset=["confirmed_job","async_alloc_evictions","other_session_async_alloc_evictions"])
+    if linked.duplicated(["run","confirmed_job"]).any():
+        raise ValueError("an H2D job was attributed to more than one lookup")
+    proof=linked.groupby("run").agg(linked_pages=("tested","sum"),allocator_pages=("async_alloc_evictions","sum"),
+        cross_session_pages=("other_session_async_alloc_evictions","sum"),checked_restore_jobs=("confirmed_job","size"))
+    selected_calls=calls[calls.run.isin(selected.run)][["run","rid","session"]]
+    affected=linked[linked.run.isin(selected.run) & linked.other_session_async_alloc_evictions.gt(0)]
+    affected=affected.merge(selected_calls,on=["run","rid"],how="left",validate="one_to_one")
+    if affected.session.isna().any():raise ValueError("confirmed reload has no Agent session")
+    counts=affected.groupby("run").agg(cross_readers=("rid","nunique"),cross_sessions=("session","nunique"))
+    # Only a process with checked jobs can report zero confirmed readers.
+    proof=proof.join(counts).fillna({"cross_readers":0,"cross_sessions":0})
+    for field in ("linked_pages","allocator_pages","cross_session_pages"):
+        selected=selected.assign(**{field+"_GiB":selected.run.map(proof[field])/512})
+    selected=selected.assign(checked_restore_jobs=selected.run.map(proof.checked_restore_jobs))
+    for field in ("cross_readers","cross_sessions"):
+        selected=selected.assign(**{field:selected.run.map(proof[field])})
+    wave_metrics=("load_GiB","store_GiB","wall_s","preemptions","goodput180","new_GiB_s","max_new_GiB","evictions",
+                  "linked_pages_GiB","allocator_pages_GiB","cross_session_pages_GiB","checked_restore_jobs",
+                  "cross_readers","cross_sessions","calls")
     groups=[];details=[]
     for keys,part in selected.groupby(["rep","observer","B","N","gpu","cpu","gap","wait"]):
         if part["mode"].duplicated().any():raise ValueError("duplicate reservation arm in one seed")

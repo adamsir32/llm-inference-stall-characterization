@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796817762.0174687,
+  "snapshot_unix": 1796819055.7735,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -49,55 +49,11 @@
     },
     "cascade": {
       "waves_planned": 56,
-      "waves_accepted": 16,
+      "waves_accepted": 21,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
         [
-          0,
-          "cascadebase",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          0,
-          "cascadeblock",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          0,
-          "cascadeblockcap",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          0,
-          "cascadecap",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
           1,
           "cascadebase",
           48,
@@ -424,17 +380,6 @@
           1,
           64,
           16384,
-          0,
-          0
-        ],
-        [
-          6,
-          "counterfact",
-          24,
-          12,
-          0,
-          8,
-          -3,
           0,
           0
         ],

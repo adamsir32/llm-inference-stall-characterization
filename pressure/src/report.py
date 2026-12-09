@@ -438,7 +438,19 @@ if len(lease_rows):
 reservation=read("reservation_interactions.csv")
 quartets=reservation[reservation.protocol].copy() if len(reservation) else reservation
 quartet_status=""
+attributed=[]
 if len(quartets):
+    for quartet in quartets[quartets.observer.eq(1)].to_dict("records"):
+        for mode in ("cascadebase","cascadecap","cascadeblock","cascadeblockcap"):
+            checked=quartet.get(mode+"_checked_restore_jobs")
+            if pd.isna(checked):continue
+            total=quartet[mode+"_load_GiB"]
+            cross=quartet[mode+"_cross_session_pages_GiB"]
+            attributed.append(dict(rep=quartet["rep"],mode=mode,jobs=checked,total=total,
+                linked=quartet[mode+"_linked_pages_GiB"],direct=quartet[mode+"_allocator_pages_GiB"],
+                cross=cross,pct=100*cross/total if total>0 else None,
+                readers=f"{int(quartet[mode+'_cross_readers'])}/{int(quartet[mode+'_calls'])}",
+                sessions=f"{int(quartet[mode+'_cross_sessions'])}/{int(quartet['B'])}"))
     normals=quartets[quartets.observer.eq(0)]
     if len(normals):
         k=normals.rep.nunique()
@@ -455,6 +467,13 @@ section("7　等待恢复的显存、淘汰与级联",
     md(quartets,{"rep":"种子","observer":"引擎观测","matched":"四组相同完整会话","sessions":"会话","matched_passed":"其中四组均答对",
         "cap_layer_load_GiB":"按层限额 ΔH2D GiB","cap_block_load_GiB":"按块限额 ΔH2D GiB","interaction_load_GiB":"H2D 交互 GiB",
         "interaction_store_GiB":"D2H 交互 GiB","interaction_wall_s":"整波交互 s","tct_interaction_ms":"同会话 TCT 交互 ms"}) if len(quartets) else "",
+    md(pd.DataFrame(attributed),{"rep":"观测种子","mode":"策略","jobs":"分配与加载均核实的作业","total":"整波 H2D GiB",
+        "linked":"核实作业合计 GiB","direct":"异步分配淘汰后再加载 GiB","cross":"其中跨会话 GiB","pct":"跨会话字节占整波 H2D %",
+        "readers":"跨会话再加载请求／全部请求","sessions":"涉及会话／全部会话"}) if attributed else "",
+    ("跨会话列要求两个可识别的不同 Agent 会话。前一会话的异步恢复分配淘汰该页，后一会话查询同一前缀页，"
+     "对应 H2D 作业的提交量与完成量逐字节相符。按实际加载次数累计，同一页再次传输会再次计量。"
+     "不同策略下，可关联的作业覆盖率和实际请求进度都会改变。该列给出已辨认的搬运量。"
+     "只凭这一先后关系，尚无法判定推迟分配能避免其中多少搬运。") if attributed else "",
     ("表中一次四组对照对应一个种子，正常进程与观测进程分列。整波搬运量的变化只给出策略的系统级效应，"
      "辨认由提前分配导致的后续恢复还需下方的页身份、分配参数和实际搬运作业。"
      +link("reservation_interactions.csv","四组绝对测量、策略差值与限额生效观测")

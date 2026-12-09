@@ -385,6 +385,24 @@ if (tables/"reservation_interactions.csv").is_file():
             true=(d-c)-(b-a)
             actual=getattr(group,"interaction_"+metric)
             assert pd.isna(actual) if pd.isna(true) else abs(actual-true)<1e-6
+        for mode,trial in zip(modes,runs):
+            traced=revisits[revisits.run.eq(trial)].dropna(subset=["confirmed_job","other_session_async_alloc_evictions","async_alloc_evictions"])
+            n=getattr(group,mode+"_checked_restore_jobs")
+            if traced.empty:
+                assert pd.isna(n) and pd.isna(getattr(group,mode+"_cross_session_pages_GiB"))
+                continue
+            assert len(traced)==traced.confirmed_job.nunique()==n and group.observer==1
+            loaded=traced.confirmed_h2d_bytes.sum()/2**30
+            own=traced.async_alloc_evictions.sum()/512
+            other=traced.other_session_async_alloc_evictions.sum()/512
+            assert (loaded,own,other)==tuple(getattr(group,mode+"_"+field) for field in
+                ("linked_pages_GiB","allocator_pages_GiB","cross_session_pages_GiB"))
+            assert 0<=other<=own<=loaded<=arms.at[trial,"load_GiB"]+1e-8
+            readers=set(traced.loc[traced.other_session_async_alloc_evictions.gt(0),"rid"])
+            row_ids=req[req.run.eq(trial)].set_index("rid",verify_integrity=True)
+            assert len(row_ids)==getattr(group,mode+"_calls")
+            assert len(readers)==getattr(group,mode+"_cross_readers")
+            assert row_ids.loc[list(readers),"session"].nunique()==getattr(group,mode+"_cross_sessions")
         sequences=[]
         for trial in runs:
             observations={}
