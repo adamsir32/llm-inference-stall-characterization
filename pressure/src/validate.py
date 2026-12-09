@@ -170,12 +170,57 @@ if (tables/"arb.csv.gz").exists():
     assert dual.long_amp.notna().eq(dual.long_control_samples.gt(0)).all()
     assert dual.jain_normalized.notna().eq(dual.short_amp.gt(0)&dual.long_amp.gt(0)).all()
     checks["arbitration_samples_with_both_reference_arms"]=int(dual.jain_normalized.notna().sum())
+if (tables/"controlled_routes.csv").exists():
+    routes=pd.read_csv(tables/"controlled_routes.csv")
+    stages=pd.read_csv(tables/"controlled_stages.csv.gz")
+    assert not routes.duplicated(["run","tag","rid"]).any()
+    assert routes.sync_bytes.between(0,routes.submitted_bytes).all()
+    assert routes.positive_sync.add(routes.positive_busy).le(routes.positive_policy_decisions).all()
+    assert routes.requested_bytes.eq(routes.L.where(routes.role.eq("long"),routes.S)*131072).all()
+    staged=stages.groupby(["run","rid"]).bytes.sum().to_dict()
+    assert all(x.submitted_bytes==staged.get((x.run,x.rid),0) for x in routes.itertuples())
+    for _,group in routes.groupby(["run","tag"]):
+        confirmed=group.complete_jobs.all() and group.arm_counter_bytes.eq(group.submitted_bytes.sum()).all()
+        assert group.arm_reconciled.eq(confirmed).all()
+        if confirmed:assert group.full_request.eq(group.requested_bytes.eq(group.submitted_bytes)).all()
+        else:assert group.full_request.isna().all()
+    admitted=stages.dropna(subset=["admission"])
+    assert admitted.unique_load_job.all() and admitted.first_positive_schedule.eq(admitted.admission).all()
+    assert (admitted.admission>=admitted.arr).all()
+    checks["controlled_restore_donors_byte_reconciled"]=int(routes.arm_reconciled.sum())
 if (tables/"join_model_batches.csv").exists():
     batches=pd.read_csv(tables/"join_model_batches.csv")
     assert batches.observer.eq(1).all() and (batches.seen<=batches.expected).all()
     exclusive=batches[batches.extra.eq(0)]
     assert (exclusive.batches==exclusive.mixed+exclusive.donors_only+exclusive.peers_only).all()
     checks["controlled_arms_with_complete_batch_membership"]=int((exclusive.expected==exclusive.seen).sum())
+if (tables/"physical_forward_pairs.csv").exists():
+    forward=pd.read_csv(tables/"physical_forward_pairs.csv")
+    assert not forward.duplicated(["run","B","L","S","background","arm","ref"]).any()
+    fixed=forward[forward.matched_forward_sequence.eq(True)]
+    assert (fixed.complete & fixed.slot_work_recorded & fixed.same_ordered_members.eq(True) & fixed.same_geometry.eq(True)).all()
+    assert fixed.forwards.eq(fixed.ref_forwards).all()
+    different=forward.complete & (forward.same_ordered_members.eq(False) | forward.same_geometry.eq(False))
+    assert forward.loc[different,"matched_forward_sequence"].eq(False).all()
+    if "restore_resident_verified" in forward:
+        subset=forward[forward.restore_resident_verified.eq(True)]
+        assert (subset.same_outputs & subset.complete & subset.ref_donors_gpu_resident.eq(True) &
+                subset.same_peer_prefix_hits.eq(True) & subset.ref_h2d_bytes.eq(0)).all()
+        for x in subset.itertuples():
+            donors=routes[routes.run.eq(x.run) & routes.tag.eq(x.tag)]
+            assert len(donors) and donors.full_request.eq(True).all() and x.h2d_bytes==donors.submitted_bytes.sum()
+        checks["restore_resident_pairs_with_byte_prefix_and_output_proof"]=len(subset)
+    checks["forward_sequence_pairs_with_worker_coverage"]=int(forward.complete.sum())
+if (tables/"fixed_batch_pairs.csv").exists():
+    fixed=pd.read_csv(tables/"fixed_batch_pairs.csv")
+    assert not fixed.duplicated(["run","B","L","trial"]).any() and fixed.groupby("run").size().eq(12).all()
+    strict=fixed[fixed.strict]
+    assert (strict.observer.eq(1) & strict.input_output_match & strict.counters_match & strict.worker_prefix_and_bytes &
+            strict.full_slot_data & strict.same_sequence.eq(True)).all()
+    assert strict.restore_owner_bytes.eq(strict.L*131072).all() and strict.resident_owner_bytes.eq(0).all()
+    assert strict.restore_bytes.eq(strict.restore_owner_bytes).all() and strict.resident_bytes.eq(0).all()
+    assert strict.forwards.eq(strict.resident_forwards).all()
+    checks["fixed_vllm_forward_sequence_pairs"]=len(strict)
 if (tables/"split_ready_steps.csv").exists():
     steps=pd.read_csv(tables/"split_ready_steps.csv")
     assert not steps.duplicated(["run","step"]).any()

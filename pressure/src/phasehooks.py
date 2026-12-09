@@ -48,9 +48,16 @@ def install():
             result=fn(self,scheduler_output,batch_req_state,batch_desc,*args,**kw)
             n=int(result.num_reqs)
             prefills=int((result.num_computed_tokens_np[:n]<result.prefill_len_np[:n]).sum())
-            k.emit("model_batch",rids=list(result.req_ids[:n]),real_reqs=n,padded_reqs=int(result.num_reqs_after_padding),
+            members=list(result.req_ids[:n])
+            details={}
+            if any(r.startswith(("cmpl-J-","J-")) for r in members):
+                # CPU arrays in the order actually delivered to this runner batch.
+                details["slot_tokens"]=batch_req_state.num_scheduled_tokens[:n].tolist()
+                details["slot_computed"]=result.num_computed_tokens_np[:n].tolist()
+                details["slot_prefill"]=result.prefill_len_np[:n].tolist()
+            k.emit("model_batch",rids=members,real_reqs=n,padded_reqs=int(result.num_reqs_after_padding),
                    real_tokens=int(result.num_tokens),padded_tokens=int(result.num_tokens_after_padding),
-                   prefill_reqs=prefills,decode_reqs=n-prefills,graph=str(batch_desc.cg_mode))
+                   prefill_reqs=prefills,decode_reqs=n-prefills,graph=str(batch_desc.cg_mode),**details)
             return result
         k.around(module.GPUModelRunner,"prepare_inputs",inputs)
     k.installers[runner_name]=observed_runner

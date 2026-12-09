@@ -39,18 +39,22 @@ def install_adaptive(installers):
     def scheduler(mod):
         if s0:s0(mod)
         def step(fn,self,*a,**kw):
-            k.local.busy=len(self.running)>2
+            k.local.step_running=len(self.running)
             return fn(self,*a,**kw)
         k.around(mod.Scheduler,"schedule",step)
     def connector(mod):
         if c0:c0(mod)
-        def reserve(fn,self,state,*a,**kw):
-            if getattr(k.local,"busy",False):
-                self._current_batch_sync_loads.discard(state.req.request_id)
-                if os.getenv("KV_EVENT_DIR"):k.emit("policy",policy="adaptive_busy_async",rid=state.req.request_id)
-                return False
-            result=fn(self,state,*a,**kw)
-            if os.getenv("KV_EVENT_DIR"):k.emit("policy",policy="adaptive_idle",rid=state.req.request_id,allowed=bool(result))
+        def reserve(fn,self,req_status,num_computed_tokens,num_hit_tokens):
+            running=getattr(k.local,"step_running",0)
+            busy=running>2
+            if busy:
+                self._current_batch_sync_loads.discard(req_status.req.request_id)
+                result=False
+            else:
+                result=fn(self,req_status,num_computed_tokens,num_hit_tokens)
+            if num_hit_tokens and os.getenv("KV_EVENT_DIR"):
+                k.emit("policy",policy="adaptive_busy_async" if busy else "adaptive_idle",rid=req_status.req.request_id,
+                       running_at_step_start=running,hit_tokens=int(num_hit_tokens),allowed=bool(result))
             return result
         k.around(mod.OffloadingConnectorScheduler,"_reserve_sync_load",reserve)
     installers[sched]=scheduler;installers[conn]=connector

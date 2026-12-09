@@ -30,6 +30,9 @@ host=read("host_process.csv");host_dma=read("host_dma_pairs.csv")
 triple=read("host_cupti.csv.gz")
 chains=read("controlled_cupti.csv");factorial=read("factorial.csv");revisits=read("revisits.csv.gz")
 stages=read("controlled_stages.csv.gz")
+routes=read("controlled_routes.csv")
+forward_pairs=read("physical_forward_pairs.csv")
+fixed_pairs=read("fixed_batch_pairs.csv")
 shortcuts=read("notification_pairs.csv")
 separations=read("split_ready_steps.csv")
 ordering=read("restore_order.csv.gz");entry_sizes=read("restore_fragments.csv")
@@ -273,14 +276,43 @@ section("7　等待恢复的显存、淘汰与级联",
     md(agents[agents.observer==0].groupby(["mode","gpu","cpu","B","N"],as_index=False).agg(n=("rep","nunique"),pairs=("exact_sessions","sum"),all=("total","sum"),d2h=("store_delta_GiB","median"),tct=("matched_tct_delta_ms","median"),slo=("goodput_delta","median")) if len(agents) else agents,{"mode":"干预","gpu":"标称 GPU GiB","cpu":"CPU GiB","B":"并发","N":"材料 token","n":"进程","pairs":"相同完整会话","all":"会话","d2h":"写回变化 GiB","tct":"匹配 TCT 变化 ms","slo":"整波 SLO goodput 变化／秒"}) if len(agents) else "",
     ("闭环策略对照按任务编号、负载和观测状态配对。TCT 差只取每个请求的输入输出摘要均相同的会话，再逐进程取中位。整波流量和 goodput 保留所有会话。自动容量使用 48 GiB 显式池作为参照。"+link("agent_pairs.csv","逐进程策略配对及分母")) if len(agents) else "")
 early=stages.dropna(subset=["early_hi","notice"]).copy() if len(stages) else stages
+route_summary=pd.DataFrame()
+split_summary=pd.DataFrame()
+resident_check=""
+if len(forward_pairs) and "restore_resident_verified" in forward_pairs:
+    verified=forward_pairs[forward_pairs.restore_resident_verified.eq(True)]
+    resident_check=(f"在 {verified.run.nunique()} 个独立观测进程的 {len(verified)} 个恢复与驻留配对中，每位恢复方均按目标字节完成 H2D，驻留方每个前缀的完整页均在 GPU 命中，"
+                    f"驻留试验的 H2D 计数增量为零，其他请求的前缀命中、所有输出以及 worker 成员覆盖也通过核对。"
+                    f"其中 {int(verified.forwards.eq(verified.ref_forwards).sum())} 对的 forward 总次数相同。逐批比对时，{int(verified.same_geometry.eq(False).sum())} 对的实际形状序列有差异，"
+                    f"{int(verified.same_ordered_members.eq(False).sum())} 对的请求槽位序列有差异。只有完整工作量也匹配，才能据此讨论固定批次的端到端差值。")
+if len(separations):
+    split_summary=separations.groupby(["rep","observer"],as_index=False).agg(steps=("step","size"),
+        empty=("sent",lambda x:x.eq(0).sum()),admitted=("sent","sum"),other=("unexpected","sum"),
+        seen=("worker_seen","sum"),isolated=("worker_isolated",lambda x:x.eq(True).sum()))
+    split_summary.loc[split_summary.observer.eq(0),["seen","isolated"]]=np.nan
+if len(routes):
+    measured_routes=routes[routes.arm.eq("restore") & routes["mode"].isin(["native","budget","budget64","budget1024","adaptive","early","splitready"])].copy()
+    measured_routes["confirmed_bytes"]=measured_routes.submitted_bytes.where(measured_routes.arm_reconciled)
+    measured_routes["confirmed_sync"]=measured_routes.sync_bytes.where(measured_routes.arm_reconciled)
+    route_summary=measured_routes.groupby(["mode","gpu","cpu","role"],as_index=False).agg(
+        requests=("rid","size"),audited=("arm_reconciled","sum"),full=("full_request",lambda x:x.eq(True).sum()),
+        total=("confirmed_bytes",lambda x:x.sum(min_count=1)/2**30),sync=("confirmed_sync",lambda x:x.sum(min_count=1)/2**30))
 if len(early):
     early["probe_to_notice"]=(early.notice-early.early_hi)/1e6
     early["probe_width"]=(early.early_hi-early.early_lo)/1e6
     early["notice_to_admit"]=(early.admission-early.notice)/1e6
 section("8　恢复准入、拆批和逐层消费",
     "恢复请求有两个起点。HTTP TTFT 从请求发出计时，工具返回至首 token 还包含客户端或策略等待。客户端串行对照 split 等待全部前台请求结束才发出恢复请求。单独的 splitready 对照让已收成功回执的恢复请求在引擎中独占一个调度步，其他请求保留 KV，下一步恢复原生调度。对照保持前台输入、全部输出和 H2D 字节一致。前台类型由受控到达定义，实际混合情况由 model runner 的请求身份确认。",
+    md(route_summary,{"mode":"策略","gpu":"GPU GiB","cpu":"CPU GiB","role":"恢复方","requests":"尝试请求","audited":"完成字节与服务计数均核对的请求","full":"其中足量恢复","total":"已核对 H2D GiB","sync":"其中同步路径 GiB"}) if len(route_summary) else "",
+    ("表中只取前台与恢复并行的 restore 试验。长、短由每个请求输入的完整页数定义。按请求 ID 追踪每个 H2D 作业的搬运列表、成功完成状态及完成字节，再与同次试验的服务加载计数核对。同步或异步取自 worker 的实际作业元数据。一次试验可以既有同步短恢复又有异步长恢复。另表记录各请求目标字节、实际提交量及自适应策略的正命中判断次数。"+link("controlled_routes.csv","逐恢复请求的路径、字节与核对分母")) if len(routes) else "",
+    md(forward_pairs[forward_pairs.complete & forward_pairs.same_outputs].groupby(["arm","ref"],as_index=False).agg(pairs=("run","size"),geometry=("same_geometry",lambda s:s.eq(True).sum()),members=("same_ordered_members",lambda s:s.eq(True).sum()),known=("matched_forward_sequence","count"),exact=("matched_forward_sequence",lambda s:s.eq(True).sum())) if len(forward_pairs) else forward_pairs,{"arm":"试验","ref":"对照","pairs":"完整覆盖且输出相同的试验对","geometry":"逐批几何相同","members":"逐批成员及顺序相同","known":"可判断完整序列","exact":"完整序列匹配"}),
+    resident_check,
+    (md(fixed_pairs.groupby(["B","L","observer"],as_index=False).agg(n=("run","nunique"),pairs=("run","size"),
+        verified=("counters_match","sum"),same=("strict","sum")),{"B":"总请求数","L":"恢复前缀 token","observer":"引擎观测","n":"独立进程","pairs":"驻留与恢复对","verified":"加载计数相符","same":"全部证据通过且物理批序列相同"})+
+     "\n\n正常进程保存性能与加载计数。判断物理批序列相同使用独立观测进程。"+link("fixed_batch_pairs.csv","各对照的恢复方 TTFT、前台完成时间和整波时长差")) if len(fixed_pairs) else "另设原生 vLLM 的 1、2、8 请求对照。一次仅恢复一个请求，其他请求的前缀预先驻留。每个进程内随机排列驻留与恢复的运行次序，逐个 forward 核对槽位与工作量。",
+    ("按真实 worker 的 forward 顺序比较请求槽位、有效及填充形状、prefill/decode 数和 Graph 模式。新观测还检查每槽本轮 token 数、已计算长度及 prefill 长度。较早记录中，两组只要已观测维度不同，就能排除相同序列；可见维度一致但缺少逐槽数据时标为未知。这里的完整序列匹配只覆盖这些工作量字段，地址映射及执行时刻仍可不同。正常进程的端到端差值保留闭环批次变化，固定单请求 forward 的驻留对照另见逐层试验。"+link("physical_forward_pairs.csv","各进程同批次条件的核对结果")) if len(forward_pairs) else "",
     md(join[(join.label=="restore_vs_split") & join["mode"].eq("native") & join.exact & join.byte_match & join.observer.eq(0)].groupby(["gpu","cpu","B"],as_index=False).agg(n=("rep","nunique"),long=("long_tool_to_first_delta_ms","median"),short=("short_tool_to_first_delta_ms","median"),peers=("peer_last_delta_ms","median")),{"gpu":"GPU GiB","cpu":"CPU GiB","B":"前台","n":"进程","long":"并行相对客户端串行，长恢复工具返回至首 token 差 ms","short":"短恢复同口径差 ms","peers":"前台最后完成差 ms"}) if len(join) else "",
-    md(separations.groupby(["rep","observer"],as_index=False).agg(steps=("step","size"),empty=("sent",lambda x:x.eq(0).sum()),admitted=("sent","sum"),other=("unexpected","sum"),seen=("worker_seen","sum"),isolated=("worker_isolated",lambda x:x.eq(True).sum())),{"rep":"重复","observer":"引擎观测","steps":"请求独占的调度步","empty":"该步无请求发出","admitted":"已调度恢复请求","other":"同批其他请求","seen":"worker 见到的首批成员数","isolated":"worker 证实独占的步数"}) if len(separations) else ("已归档的引擎独占对照没有记录到目标恢复请求的独占调度步。" if len(join) and join["mode"].eq("splitready").any() else "引擎独占对照已通过 CPU 调度合约检查，GPU 验证仍在队列中。"),
+    md(split_summary,{"rep":"重复","observer":"引擎观测","steps":"尝试独占的调度步","empty":"该步无请求发出","admitted":"已调度请求数","other":"其中非目标请求","seen":"worker 见到的首批成员数","isolated":"worker 证实独占的步数"}) if len(separations) else ("已归档的引擎独占对照没有记录到目标恢复请求的独占调度步。" if len(join) and join["mode"].eq("splitready").any() else "引擎独占对照已通过 CPU 调度合约检查，GPU 验证仍在队列中。"),
     ("物理执行批按 model runner 准备的输入计数。全体请求均覆盖、无额外请求且输出和恢复字节一致时，逐组报告执行批数、混批数、有效 token 和填充 token 的差值。若每批完整读取一次 32 层的 Q/K/V、输出投影与 MLP 的 BF16 权重，可按相差的批次数估算权重读取需求。实际 HBM 读取量受缓存和内核实现影响。"+link("join_model_batches.csv","各工况实际执行批")+ " · "+link("join_pairs.csv","吞吐、时延与权重读取模型")) if (t/"join_model_batches.csv").exists() else "",
     md(early.groupby(["mode","bg","arm"],as_index=False).agg(n=("job","size"),width=("probe_width","median"),notice=("probe_to_notice","median"),admit=("notice_to_admit","median")) if len(early) else early,{"mode":"策略","bg":"前台状态","arm":"请求组合","n":"独立探测 job","width":"完成时间探测区间宽度中位 ms","notice":"首次探测成功至通知中位 ms","admit":"通知至准入中位 ms"}) if len(early) else "",
     "独立线程轮询原生完成事件，额外记录前一次查询起点和首次成功查询终点。探测成功与原生通知可能交错，差值保留符号。通知提前的时间机会还受 GPU 批次边界及模型依赖约束。",

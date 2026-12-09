@@ -93,6 +93,7 @@ def cases(group):
     if group=="cascade":
         for rep in range(3):
             for observe in ((0,1) if rep%2==0 else (1,0)):
+                yield run,(rep,"fixedbatch",24,12,[join],observe)
                 modes=["cascadebase","cascadecap","cascadeblock","cascadeblockcap"]
                 random.Random(719+2*rep+observe).shuffle(modes)
                 for mode in modes:

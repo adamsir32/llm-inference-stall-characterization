@@ -69,6 +69,10 @@ def prime_load_counter(url,out):
     reset_cache(url,True)
 
 def run(url,out,rep,mode):
+    if mode=="fixedbatch":
+        from fixed_batch import run as fixed_trials
+        fixed_trials(url,out,rep)
+        return
     if mode=="gpu":calibrate(url,out,rep)
     if mode=="counterfact":prime_load_counter(url,out)
     shapes=[(1,8192,16,"decode"),(8,16384,128,"decode"),(16,32768,1024,"mixed"),(32,8192,4096,"prefill"),(12,8192,128,"mixed")]
