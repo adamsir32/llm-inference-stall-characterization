@@ -97,7 +97,7 @@ def run(rep,mode,gpu,cpu,waves,observe,replay_from=None):
         if not observe:raise ValueError("natural CUPTI windows require an observer process")
         ex["PRESSURE_BURST_LIB"]=str(root.parent/"stall_phase2_20261207/local/collector13.so")
     if observe and gpu<=24:ex["PRESSURE_CASCADE"]="1"
-    if observe and mode in ("readnative","read420","ttlhigh"):
+    if observe and mode in ("readnative","readnativerepair","read420","ttlhigh"):
         ex.update(PRESSURE_CASCADE="1",PRESSURE_REUSE_EVICTIONS="1")
     if mode=="native" and observe and any(n==-3 for b,n,g,w in waves):ex["PRESSURE_EARLY_PROBE"]="1"
     if observe and mode in ("native","budget1024","pr69923","adaptive","early") and any(n==-3 for b,n,g,w in waves):

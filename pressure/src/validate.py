@@ -61,6 +61,22 @@ selected=set(zip(attempts.loc[attempts.selected,"run"],attempts.loc[attempts.sel
 assert len(waves)==len(waves.drop_duplicates(["run","B","N","gap","wait"]))
 assert all((w.run,f"wave-{w.B}-{w.N}-{w.gap}-{w.wait}") in selected for w in waves.itertuples())
 checks["superseded_complete_wave_copies"]=int((~closed.selected).sum())
+if (tables/"revisits.csv.gz").exists():
+    revisits=pd.read_csv(tables/"revisits.csv.gz")
+    direct=revisits.dropna(subset=["async_alloc_evictions"])
+    cross=direct.dropna(subset=["other_session_async_alloc_evictions"])
+    assert (revisits.eviction_owner_known<=revisits.matched).all() and (revisits.matched<=revisits.tested).all()
+    assert direct.async_alloc_evictions.between(0,direct.eviction_owner_known).all()
+    assert cross.other_session_async_alloc_evictions.between(0,cross.async_alloc_evictions).all()
+    if "confirmed_job" in revisits:
+        linked=revisits.dropna(subset=["confirmed_job"]).rename(columns={"confirmed_job":"job"})
+        jobs=pd.read_csv(tables/"transfers.csv.gz")
+        paired=linked.merge(jobs[jobs.h2d.eq(1)][["run","rid","job","bytes","polled_bytes","start","polled"]],on=["run","rid","job"],validate="one_to_one")
+        assert len(paired)==len(linked) and paired.tested.mul(2**21).eq(paired.confirmed_h2d_bytes).all()
+        assert paired.confirmed_h2d_bytes.eq(paired.bytes).all() and paired.bytes.eq(paired.polled_bytes).all()
+        assert paired.t.le(paired.start).all() and paired.start.le(paired.polled).all()
+        checks["revisit_queries_matched_to_completed_jobs"]=len(linked)
+    checks["revisit_queries_with_allocation_call_evidence"]=len(direct)
 if "ttl_peak_pages" in waves:
     ttl_waves=waves.dropna(subset=["ttl_peak_pages"])
     assert (ttl_waves.ttl_start_pages+ttl_waves.ttl_granted_pages-ttl_waves.ttl_reclaimed_pages).eq(ttl_waves.ttl_end_pages).all()

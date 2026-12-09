@@ -93,6 +93,8 @@ def run():
                 if ttl_enabled!=(mode=="ttlhigh") or ref_ttl:mismatch.append("ttl_flag")
                 expected_timeout=420 if mode=="read420" else "workflow_default"
                 if read_timeout!=expected_timeout or ref_timeout!="workflow_default":mismatch.append("client_read_timeout")
+                for flag in ("PRESSURE_CASCADE","PRESSURE_REUSE_EVICTIONS"):
+                    if left_options.get(flag)!=right_options.get(flag):mismatch.append(flag)
             if mode in ("blockmajor","canonical","gpumatched"):
                 expected="BLHNC" if mode=="blockmajor" else "LBHNC"
                 if selected.get(x.run)!=expected or selected.get(y.run)!="LBHNC":mismatch.append("observed_gpu_layout")

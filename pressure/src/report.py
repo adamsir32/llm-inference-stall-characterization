@@ -235,6 +235,8 @@ section("6　D2H 写回、Token ID 与前台干扰",
     "整波两个方向的字节数分别计入流量；设备上实际双向同时搬运的时长按 H2D 与 D2H 区间并集求交。准入及传输差值均保留正、负样本。")
 pressure=w[w.observer==1].groupby(["mode","gpu","B","N"],as_index=False).agg(r=("run","nunique"),ref=("max_remote_GiB","max"),new=("max_new_GiB","max"),prem=("preemptions",lambda s:s.sum(min_count=1)),peak=("batch_peak","max"))
 lease_rows=w.dropna(subset=["ttl_peak_pages"]).copy() if "ttl_peak_pages" in w else pd.DataFrame()
+if len(revisits):
+    revisits["call_checked_pages"]=revisits.tested.where(revisits.async_alloc_evictions.notna(),0)
 if len(lease_rows):
     lease_rows["peak_MiB"]=2*lease_rows.ttl_peak_pages
     lease_rows["mean_MiB"]=2*lease_rows.ttl_page_seconds/lease_rows.wall_s
@@ -245,8 +247,10 @@ section("7　等待恢复的显存、淘汰与级联",
     "WAITING_FOR_REMOTE_KVS 状态中的一个请求可能已经命中大量本地页。引用的逻辑页总量含驻留前缀及共享页。分配器中新取出的物理页通过 allocate_slots 动态范围内的 BlockPool.get_new_blocks 单独计数，初期只有逻辑页样本的波次保留空值。级联需要先验时序和干预两方面支持。增强观测将被淘汰页的哈希关联到后续外部 KV 命中，并记录当时的分配请求。每次淘汰使用最近 262,144 个条目的有限索引。",
     md(pressure[(pressure.N.isin([8192,16384,32768]))&(pressure.B.isin([32,64,128]))],{"mode":"策略","gpu":"标称池 GiB","B":"并发","N":"目标 token","r":"进程","ref":"引用峰值 GiB","new":"实测新取峰值 GiB","prem":"抢占数","peak":"引擎批次峰值"}),
     fig("workingset","64×16K 波次的 GPU 引用量、CPU 已占空间和其中可淘汰部分，按 100 ms 取样。"),link("pressure.csv.gz","逐批状态和分配计数")+" · "+link("pools.csv.gz","各波工作集时序"),
-    md(revisits.groupby(["mode","gpu","B","N"],as_index=False).agg(trials=("run","nunique"),lookups=("rid","size"),pages=("tested","sum"),known=("eviction_owner_known","sum"),direct=("evicted_by_async","sum"),held=("evicted_with_remote","sum")) if len(revisits) else revisits,{"mode":"策略","gpu":"池 GiB","B":"并发","N":"材料 token","trials":"观测进程","lookups":"查询次数","pages":"查验页次数","known":"已知淘汰方","direct":"异步恢复方直接淘汰","held":"上个调度边界有等待页"}),
-    "同一页可被重试多次。分配方来自真实调用栈中的请求 ID，等待页数量取上个调度边界。对恢复请求实施限容时，另记录该策略实际判断了多少次、推迟了多少次。",
+    md(revisits.groupby(["mode","gpu","B","N"],as_index=False).agg(trials=("run","nunique"),lookups=("rid","size"),pages=("tested","sum"),known=("eviction_owner_known","sum"),flag=("evicted_after_async_lookup","sum"),covered=("call_checked_pages","sum"),direct=("async_alloc_evictions",lambda s:s.sum(min_count=1)),held=("evicted_with_remote","sum")) if len(revisits) else revisits,{"mode":"策略","gpu":"池 GiB","B":"并发","N":"材料 token","trials":"观测进程","lookups":"查询次数","pages":"查验页次数","known":"已知淘汰方","flag":"分配方上次查询标记为异步","covered":"新钩子查验页次","direct":"本次异步恢复分配淘汰","held":"上个调度边界有等待页"}),
+    "同一页可被重试多次。早期钩子记录了淘汰方请求上一次外部查询的异步标记。该请求恢复后的普通 Decode 分配也可能保留此标记，因此无法用它确认本次分配的用途。新钩子检查淘汰发生的 allocate_slots 调用是否同时设置 delay_cache_blocks 和正的 num_external_computed_tokens；缺少该证据的行留空。等待页数量取上个调度边界。",
+    md(revisits[revisits.confirmed_job.notna()].groupby(["mode","gpu","B","N"],as_index=False).agg(jobs=("confirmed_job","size"),pages=("tested","sum"),covered=("call_checked_pages","sum"),direct=("async_alloc_evictions",lambda s:s.sum(min_count=1)),cross=("other_session_async_alloc_evictions",lambda s:s.sum(min_count=1))) if "confirmed_job" in revisits else pd.DataFrame(),{"mode":"策略","gpu":"池 GiB","B":"并发","N":"材料 token","jobs":"一对一匹配的实际恢复作业","pages":"对应加载页次","covered":"新钩子查验页次","direct":"有异步分配淘汰证据的页次","cross":"其中可确认来自其他会话"}),
+    ("一对一关联要求同一 Agent 请求只有一次正外部查询和一个 H2D 作业，查询覆盖完整 token 页，提交和完成查询的字节均与页数一致。此处只核实观测到的先后关系，能否通过减少提前占位来消除搬运，仍需匹配的干预对照。"+link("revisits.csv.gz","查询、淘汰来源与恢复作业")) if len(revisits) else "",
     md(w[w.byte_gate_checks.notna()],{"mode":"策略","rep":"进程编号","B":"并发","N":"材料 token","byte_gate_checks":"判断次数","byte_gate_deferrals":"推迟次数","max_new_GiB":"新页峰值 GiB","preemptions":"抢占","load_GiB":"H2D GiB","store_GiB":"D2H GiB"}) if w.byte_gate_checks.notna().any() else "",
     md(agents[agents.observer==0].groupby(["mode","gpu","cpu","B","N"],as_index=False).agg(n=("rep","nunique"),pairs=("exact_sessions","sum"),all=("total","sum"),d2h=("store_delta_GiB","median"),tct=("matched_tct_delta_ms","median"),slo=("goodput_delta","median")) if len(agents) else agents,{"mode":"干预","gpu":"标称 GPU GiB","cpu":"CPU GiB","B":"并发","N":"材料 token","n":"进程","pairs":"相同完整会话","all":"会话","d2h":"写回变化 GiB","tct":"匹配 TCT 变化 ms","slo":"整波 SLO goodput 变化／秒"}) if len(agents) else "",
     ("闭环策略对照按任务编号、负载和观测状态配对。TCT 差只取每个请求的输入输出摘要均相同的会话，再逐进程取中位。整波流量和 goodput 保留所有会话。自动容量使用 48 GiB 显式池作为参照。"+link("agent_pairs.csv","逐进程策略配对及分母")) if len(agents) else "")

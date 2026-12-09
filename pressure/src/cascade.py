@@ -17,9 +17,15 @@ def install(installers):
         installers[name]=apply
     def pages(mod):
         def alloc(fn,self,req,*a,**kw):
+            prior_owner=getattr(k.local,"alloc_rid",None)
+            prior_async=getattr(k.local,"async_alloc",False)
             k.local.alloc_rid=req.request_id
+            # On the installed vLLM signature these follow num_lookahead_tokens.
+            external=kw.get("num_external_computed_tokens",a[4] if len(a)>4 else 0)
+            delayed=kw.get("delay_cache_blocks",a[5] if len(a)>5 else False)
+            k.local.async_alloc=bool(delayed and external>0)
             try:return fn(self,req,*a,**kw)
-            finally:k.local.alloc_rid=None
+            finally:k.local.alloc_rid,k.local.async_alloc=prior_owner,prior_async
         k.around(mod.KVCacheManager,"allocate_slots",alloc)
     def pool(mod):
         def evict(fn,self,block):
@@ -28,7 +34,8 @@ def install(installers):
             if ret and h:
                 key=bytes(h[:-4])
                 owner=getattr(k.local,"alloc_rid",None)
-                evicted[key]=(time.monotonic_ns(),owner,bool(pending.get(owner)),getattr(k.local,"remote_pages",0))
+                evicted[key]=(time.monotonic_ns(),owner,bool(pending.get(owner)),getattr(k.local,"remote_pages",0),
+                              getattr(k.local,"async_alloc",False))
                 evicted.move_to_end(key)
                 if len(evicted)>262144:evicted.popitem(last=False)
             return ret
@@ -42,14 +49,16 @@ def install(installers):
             if ext and ext>0:
                 keys=req.block_hashes[num_computed_tokens//16:(num_computed_tokens+ext)//16]
                 matched=[evicted[h] for h in keys if h in evicted]
-                byowner=Counter((rid,remote,held>0) for _,rid,remote,held in matched)
+                byowner=Counter((rid,remote,held>0) for _,rid,remote,held,_ in matched)
+                async_owners=Counter(owner for _,owner,_,_,async_alloc in matched if async_alloc and owner is not None)
                 timing={}
                 if timestamp_evictions:
                     width=5_000_000
-                    bins=Counter(t//width for t,_,_,_ in matched)
+                    bins=Counter(row[0]//width for row in matched)
                     timing=dict(lookup_start=begin,lookup_end=end,bin_ns=width,eviction_time_bins=sorted(bins.items()))
                 k.emit("revisit",rid=req.request_id,remote_tokens=ext,checked=len(keys),matched=len(matched),
-                       source=[[r,rm,held,n] for (r,rm,held),n in byowner.items()],**timing)
+                       source=[[r,rm,held,n] for (r,rm,held),n in byowner.items()],
+                       async_allocator_sources=list(async_owners.items()),**timing)
             return value
         k.around(mod.OffloadingConnectorScheduler,"get_num_new_matched_tokens",lookup)
     def scheduler(mod):

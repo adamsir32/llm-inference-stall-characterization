@@ -165,6 +165,9 @@ def analyze(folder):
         jr.append(row)
         for e in submits:
             for n,count in e["sizes"].items():frags.append(dict(**base,job=jid,bytes_per_entry=n,entries=count,h2d=row["h2d"]))
+    service_loads=defaultdict(list)
+    for job in jr:
+        if job["h2d"]:service_loads[job["rid"]].append(job)
     selected,_=wave_inventory(raw)
     for wave in sorted(folder.glob("wave-*")):
         if wave not in selected:continue
@@ -275,9 +278,27 @@ def analyze(folder):
             if track_timeline:
                 for kind,sp in (("session",[(a,b)]),("tool",tools[name]),("restore",own)):
                     timelines.extend(dict(**key,session=name,kind=kind,start=x-t0,end=y-t0) for x,y in sp)
+        session_of={q["rid"]:q["session"] for q in calls}
         for e in events:
-            if e["kind"]=="revisit" and t0<=e["t"]<=t1:
-                revisits.append(dict(**key,rid=rid(e["rid"]),tested=e["checked"],matched=e["matched"],eviction_owner_known=sum(row[3] for row in e["source"] if row[0]),evicted_by_async=sum(row[3] for row in e["source"] if row[1]),evicted_with_remote=sum(row[3] for row in e["source"] if row[2])))
+            if e["kind"]!="revisit" or not t0<=e["t"]<t1:continue
+            reader=rid(e["rid"]);sources=e.get("async_allocator_sources")
+            direct=sum(n for _,n in sources) if sources is not None else None
+            cross=None
+            if sources is not None and reader in session_of:
+                cross=sum(n for owner,n in sources if rid(owner) in session_of and session_of[rid(owner)]!=session_of[reader])
+            evidence=dict(**key,rid=reader,t=e["t"],tested=e["checked"],matched=e["matched"],
+                          eviction_owner_known=sum(row[3] for row in e["source"] if row[0]),
+                          evicted_after_async_lookup=sum(row[3] for row in e["source"] if row[1]),
+                          evicted_with_remote=sum(row[3] for row in e["source"] if row[2]),
+                          async_alloc_evictions=direct,other_session_async_alloc_evictions=cross)
+            loads=service_loads[reader]
+            lookups=sum(v["kind"]=="revisit" for v in byrid[reader])
+            bytes_expected=e["checked"]*2**21
+            if (reader in session_of and len(loads)==lookups==1 and e["remote_tokens"]==e["checked"]*16
+                    and loads[0]["bytes"]==loads[0]["polled_bytes"]==bytes_expected and loads[0]["polled"] is not None
+                    and e["t"]<=loads[0]["start"]<=loads[0]["polled"]<=t1):
+                evidence.update(confirmed_job=loads[0]["job"],confirmed_h2d_bytes=bytes_expected)
+            revisits.append(evidence)
         starts=sorted(j["start"] for j in good)
         gaps=[(b-a)/1e6 for a,b in zip(starts,starts[1:])]
         before=get(wave/"before.json");after=get(wave/"after.json")

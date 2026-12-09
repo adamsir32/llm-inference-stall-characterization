@@ -65,6 +65,8 @@ python3 src/suite.py ablations
 
 ## 从发布副本重建
 
+`cascade.py` 的早期版本按淘汰方请求最近一次外部查询标记分类。后续版本在当前 `allocate_slots` 调用栈记录实际参数，仅 `delay_cache_blocks=True` 且 `num_external_computed_tokens>0` 时记录为异步恢复分配。`revisits.csv.gz` 的 `async_alloc_evictions` 在旧记录上留空。`confirmed_job` 将唯一正查询关联到同一请求的唯一实际加载，要求 16-token 页、2 MiB/页、提交与完成字节相符；只计入波次内已确认完成的作业。跨 Agent 计数要求分配方和后续读取方都能归入本波次的具体会话。
+
 上游连接中断的部分闭环波次缺少结束计数。`relay_failures.py` 检查代理的 `ServerDisconnectedError` 异常行和客户端结果中的 HTTP 500，保留触发补测的原始文件 SHA-256。`suite.py` 对符合这两个条件的未完成波次使用原种子和启动长度补测，代理空闲连接复用时限改为 0.75 秒。第 3 种子 48/24 GiB 的 TTL 观测补测另配 `readnativerepair`，在相同代理配置下运行原生对照。三个常规种子的 TTL 结果继续使用各自的 `readnative` 对照。
 
 `arb.csv.gz` 的长、短搬运放大倍数各自使用同一进程、同一方向和提交线程方式的单边搬运基线。长搬运另要求相同 API、条目大小、批量和在途深度。单边基线仍记录另一条流的计时事件。匹配基线缺失时该侧放大倍数留空，归一化 Jain 指数要求两侧均有匹配基线。

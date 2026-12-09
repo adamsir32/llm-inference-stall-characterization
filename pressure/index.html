@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 146 个尝试归档。完整工作流波次共 165 个，覆盖 9,264 个会话、78,399 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 151 个尝试归档。完整工作流波次共 172 个，覆盖 9,552 个会话、81,693 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>大额恢复的 CUDA API 与搬运有部分重叠。</strong> 在 64×16K 的 3 个独立诊断进程中，2 个捕获到可唯一归属、仅有一条 API 和一条 H2D 活动的大额恢复，共 18 次。API 内先于 H2D 的时段，进程内中位数为 73.95–81.296 ms。API 与自身 H2D 重叠的中位数为 20.515–32.405 ms。这组窗口支持进一步验证后端提交和依赖处理，还无法给出可消除时长。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
@@ -447,11 +447,11 @@
 <tr>
   <td>32</td>
   <td>16,384</td>
-  <td>4</td>
-  <td>12</td>
+  <td>9</td>
+  <td>19</td>
   <td>41</td>
-  <td>12</td>
-  <td>16</td>
+  <td>19</td>
+  <td>32</td>
   <td>4,096</td>
 </tr>
 <tr>
@@ -487,11 +487,11 @@
 <tr>
   <td>64</td>
   <td>8,192</td>
-  <td>1</td>
-  <td>23</td>
+  <td>3</td>
+  <td>38</td>
   <td>80</td>
-  <td>23</td>
-  <td>32</td>
+  <td>38</td>
+  <td>48</td>
   <td>4,096</td>
 </tr>
 <tr>
@@ -1953,21 +1953,21 @@
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>mp</td>
-  <td>3</td>
+  <td>4</td>
 </tr>
 <tr>
   <td>gpu</td>
   <td>LBNHC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>15</td>
+  <td>16</td>
 </tr>
 <tr>
   <td>native</td>
   <td>LBHNC</td>
   <td>FLASH_ATTN</td>
   <td>automatic</td>
-  <td>36</td>
+  <td>37</td>
 </tr>
 </tbody>
 </table>
@@ -2784,6 +2784,17 @@
   <td>53</td>
 </tr>
 <tr>
+  <td>bytecap</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>2.084</td>
+  <td>0.008</td>
+  <td>1</td>
+  <td>12</td>
+</tr>
+<tr>
   <td>bytecapnew</td>
   <td>12</td>
   <td>32</td>
@@ -2793,6 +2804,39 @@
   <td>0.008</td>
   <td>5</td>
   <td>11</td>
+</tr>
+<tr>
+  <td>canonical</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>2.033</td>
+  <td>1.883</td>
+  <td>8</td>
+  <td>11</td>
+</tr>
+<tr>
+  <td>gpu</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>0</td>
+  <td>0</td>
+  <td>4</td>
+  <td>12</td>
+</tr>
+<tr>
+  <td>gpu</td>
+  <td>12</td>
+  <td>64</td>
+  <td>8,192</td>
+  <td>1</td>
+  <td>0</td>
+  <td>0</td>
+  <td>5</td>
+  <td>22</td>
 </tr>
 <tr>
   <td>hot2</td>
@@ -2839,6 +2883,17 @@
   <td>46</td>
 </tr>
 <tr>
+  <td>limit2</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>2</td>
+  <td>0.053</td>
+  <td>4</td>
+  <td>12</td>
+</tr>
+<tr>
   <td>native</td>
   <td>12</td>
   <td>32</td>
@@ -2859,6 +2914,28 @@
   <td>0.029</td>
   <td>0</td>
   <td>23</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>24</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>6</td>
+  <td>3.795</td>
+  <td>1</td>
+  <td>19</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>24</td>
+  <td>64</td>
+  <td>8,192</td>
+  <td>1</td>
+  <td>7</td>
+  <td>5.09</td>
+  <td>0</td>
+  <td>38</td>
 </tr>
 <tr>
   <td>native</td>
@@ -2941,7 +3018,9 @@
   <th>查询次数</th>
   <th>查验页次数</th>
   <th>已知淘汰方</th>
-  <th>异步恢复方直接淘汰</th>
+  <th>分配方上次查询标记为异步</th>
+  <th>新钩子查验页次</th>
+  <th>本次异步恢复分配淘汰</th>
   <th>上个调度边界有等待页</th>
 </tr>
 </thead>
@@ -2957,6 +3036,22 @@
   <td>2,617</td>
   <td>2</td>
   <td>0</td>
+  <td>—</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>bytecap</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>15</td>
+  <td>44</td>
+  <td>44</td>
+  <td>0</td>
+  <td>44</td>
+  <td>0</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>bytecapnew</td>
@@ -2968,6 +3063,36 @@
   <td>256</td>
   <td>256</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>canonical</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>13</td>
+  <td>1,029</td>
+  <td>1,028</td>
+  <td>0</td>
+  <td>0</td>
+  <td>—</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>limit2</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>7</td>
+  <td>33</td>
+  <td>31</td>
+  <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>0</td>
 </tr>
 <tr>
@@ -2981,6 +3106,8 @@
   <td>35,107</td>
   <td>0</td>
   <td>0</td>
+  <td>—</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>native</td>
@@ -2992,6 +3119,8 @@
   <td>243</td>
   <td>243</td>
   <td>0</td>
+  <td>0</td>
+  <td>—</td>
   <td>0</td>
 </tr>
 <tr>
@@ -3005,6 +3134,36 @@
   <td>0</td>
   <td>0</td>
   <td>0</td>
+  <td>—</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>24</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>1</td>
+  <td>126</td>
+  <td>35,944</td>
+  <td>35,944</td>
+  <td>26,438</td>
+  <td>0</td>
+  <td>—</td>
+  <td>12,785</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>24</td>
+  <td>64</td>
+  <td>8,192</td>
+  <td>1</td>
+  <td>468</td>
+  <td>118,160</td>
+  <td>118,160</td>
+  <td>56,099</td>
+  <td>0</td>
+  <td>—</td>
+  <td>89,869</td>
 </tr>
 <tr>
   <td>read420</td>
@@ -3016,6 +3175,8 @@
   <td>86,924</td>
   <td>86,924</td>
   <td>34,725</td>
+  <td>0</td>
+  <td>—</td>
   <td>42,376</td>
 </tr>
 <tr>
@@ -3028,6 +3189,8 @@
   <td>337</td>
   <td>336</td>
   <td>79</td>
+  <td>0</td>
+  <td>—</td>
   <td>139</td>
 </tr>
 <tr>
@@ -3041,10 +3204,173 @@
   <td>752</td>
   <td>0</td>
   <td>0</td>
+  <td>—</td>
+  <td>0</td>
 </tr>
 </tbody>
 </table>
-<p>同一页可被重试多次。分配方来自真实调用栈中的请求 ID，等待页数量取上个调度边界。对恢复请求实施限容时，另记录该策略实际判断了多少次、推迟了多少次。</p>
+<p>同一页可被重试多次。早期钩子记录了淘汰方请求上一次外部查询的异步标记。该请求恢复后的普通 Decode 分配也可能保留此标记，因此无法用它确认本次分配的用途。新钩子检查淘汰发生的 allocate_slots 调用是否同时设置 delay_cache_blocks 和正的 num_external_computed_tokens；缺少该证据的行留空。等待页数量取上个调度边界。</p>
+<table>
+<thead>
+<tr>
+  <th>策略</th>
+  <th>池 GiB</th>
+  <th>并发</th>
+  <th>材料 token</th>
+  <th>一对一匹配的实际恢复作业</th>
+  <th>对应加载页次</th>
+  <th>新钩子查验页次</th>
+  <th>有异步分配淘汰证据的页次</th>
+  <th>其中可确认来自其他会话</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td>budget</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>7</td>
+  <td>212</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>bytecap</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>2</td>
+  <td>2</td>
+  <td>2</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>bytecapnew</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>7</td>
+  <td>7</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>canonical</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>5</td>
+  <td>1,021</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>limit2</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>4</td>
+  <td>30</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>3</td>
+  <td>3</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>12</td>
+  <td>64</td>
+  <td>8,192</td>
+  <td>3</td>
+  <td>3</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>24</td>
+  <td>16</td>
+  <td>8,192</td>
+  <td>299</td>
+  <td>299</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>24</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>69</td>
+  <td>2,023</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>native</td>
+  <td>24</td>
+  <td>64</td>
+  <td>8,192</td>
+  <td>241</td>
+  <td>14,425</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>read420</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>163</td>
+  <td>16,664</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>readnative</td>
+  <td>48</td>
+  <td>64</td>
+  <td>16,384</td>
+  <td>199</td>
+  <td>337</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td>ttl</td>
+  <td>12</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>4</td>
+  <td>753</td>
+  <td>0</td>
+  <td>—</td>
+  <td>—</td>
+</tr>
+</tbody>
+</table>
+<p>一对一关联要求同一 Agent 请求只有一次正外部查询和一个 H2D 作业，查询覆盖完整 token 页，提交和完成查询的字节均与页数一致。此处只核实观测到的先后关系，能否通过减少提前占位来消除搬运，仍需匹配的干预对照。<a href="tables/revisits.csv.gz">查询、淘汰来源与恢复作业</a></p>
 <table>
 <thead>
 <tr>
@@ -3072,6 +3398,18 @@
   <td>5</td>
   <td>0.025</td>
   <td>484.234</td>
+</tr>
+<tr>
+  <td>bytecap</td>
+  <td>3</td>
+  <td>32</td>
+  <td>16,384</td>
+  <td>15</td>
+  <td>0</td>
+  <td>0.008</td>
+  <td>1</td>
+  <td>0.012</td>
+  <td>477.68</td>
 </tr>
 </tbody>
 </table>
@@ -4570,6 +4908,15 @@
   <td>0.879</td>
 </tr>
 <tr>
+  <td>bytecap</td>
+  <td>12</td>
+  <td>1</td>
+  <td>389,368</td>
+  <td>31,927</td>
+  <td>24,203</td>
+  <td>0.891</td>
+</tr>
+<tr>
   <td>bytecapnew</td>
   <td>12</td>
   <td>1</td>
@@ -4577,6 +4924,33 @@
   <td>31,955</td>
   <td>23,336</td>
   <td>0.859</td>
+</tr>
+<tr>
+  <td>canonical</td>
+  <td>12</td>
+  <td>1</td>
+  <td>389,376</td>
+  <td>31,928</td>
+  <td>23,801</td>
+  <td>0.876</td>
+</tr>
+<tr>
+  <td>gpu</td>
+  <td>12</td>
+  <td>2</td>
+  <td>749,120</td>
+  <td>62,310</td>
+  <td>0</td>
+  <td>0</td>
+</tr>
+<tr>
+  <td>limit2</td>
+  <td>12</td>
+  <td>1</td>
+  <td>389,394</td>
+  <td>31,938</td>
+  <td>24,576</td>
+  <td>0.904</td>
 </tr>
 <tr>
   <td>native</td>
@@ -4590,11 +4964,11 @@
 <tr>
   <td>native</td>
   <td>24</td>
-  <td>3</td>
-  <td>273,125</td>
-  <td>23,138</td>
-  <td>0</td>
-  <td>0</td>
+  <td>5</td>
+  <td>1,028,774</td>
+  <td>85,499</td>
+  <td>103,534</td>
+  <td>3.81</td>
 </tr>
 <tr>
   <td>read420</td>
@@ -4625,7 +4999,7 @@
 </tr>
 </tbody>
 </table>
-<p>每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。校准要求启动日志中的 GPU 布局相同、正常测量且生成的 token 完全一致。每个进程先取三次试验的中位数，再按进程取中位数。只有满足这些条件且长度在校准范围内，才给出两种路径中较短的耗时。单请求模型放宽前缀连续性，忽略改变决策后对计算排队的影响。逐请求剩余差值以毫秒计，并发请求的差值不能直接求和为整波收益。按理想替换模型回放这批轨迹时，有 320 次请求存在仅在 CPU 命中的页，其中 0 次具有同布局、长度在量程内的重算估计。<a href="tables/oracle_decisions.csv.gz">逐请求缓存与重算参考</a> · <a href="tables/recompute_calibration.csv">按 GPU 布局区分的重算校准</a></p>
+<p>每个请求的 CPU 可补页可以按实测 PCIe 速率加载，也可以用 GPU-only 冷热前缀的首 token 时间差估计重算。校准要求启动日志中的 GPU 布局相同、正常测量且生成的 token 完全一致。每个进程先取三次试验的中位数，再按进程取中位数。只有满足这些条件且长度在校准范围内，才给出两种路径中较短的耗时。单请求模型放宽前缀连续性，忽略改变决策后对计算排队的影响。逐请求剩余差值以毫秒计，并发请求的差值不能直接求和为整波收益。按理想替换模型回放这批轨迹时，有 619 次请求存在仅在 CPU 命中的页，其中 0 次具有同布局、长度在量程内的重算估计。<a href="tables/oracle_decisions.csv.gz">逐请求缓存与重算参考</a> · <a href="tables/recompute_calibration.csv">按 GPU 布局区分的重算校准</a></p>
 <h2>11　哪些瓶颈已有证据</h2>
 <p>下表使用 24 GiB CPU 池。GPU 池通常显式设为 48 GiB，自动分配一行列出框架选定的实际容量。正常服务进程与引擎插桩进程各自独立启动。长上下文由真实 HotpotQA 文档扩充，材料量受实验控制。</p>
 <table>
@@ -4705,7 +5079,7 @@
 </li>
 <li><p>16 路 Decode、16 MiB 片段、深度 4，双向注入使三个正常进程的前台请求完成时间中位数分别增加 10.93、9.53、9.97 ms。仅 D2H 时分别为 −0.89、7.99、5.87 ms，p95 ITL 的方向也有变化。关键消息回传、整段请求时间和单 token 间隔是三个不同的终点。</p>
 </li>
-<li><p>原生分配策略在 12 GiB GPU、4 GiB CPU 下运行 32×16K 观测波次，出现 2 次抢占和 5.08 GiB H2D，恢复等待请求新取物理页的峰值为 1.86 GiB。35,107 次外部查询页重访均关联到先前淘汰和具体的分配方，其中由异步恢复分配直接淘汰的次数为 0。重试可反复查询同一页，因此 35,107 是查询页次数。占位、抢占和恢复同时存在，直接级联解释在该轨迹中缺少页级支持。</p>
+<li><p>原生分配策略在 12 GiB GPU、4 GiB CPU 下运行的首个 32×16K 观测波次中，出现 2 次抢占和 5.08 GiB H2D，恢复等待请求新取物理页的峰值为 1.86 GiB。35,107 次外部查询页重访均关联到先前淘汰及分配方，分配方上一次查询标记为异步的次数为 0。重试可能再次计入同一页。该批记录缺少淘汰当次分配的用途，能够确认的是占位、抢占与恢复共存。第 7 节单列使用实际分配参数的观测及其与 H2D 作业的关联。</p>
 </li>
 <li><p>按新分配页设置 2 GiB 准入上限，同一组任务编号的 32×16K 波次共进行了 29 次限容判断，推迟次数为 0。H2D 却从 5.076 GiB 降到 0.025 GiB，抢占从 2 次升到 5 次。只有 17/32 个会话的完整输入输出序列相同，成功任务从 4 个变为 2 个。这一波的恢复量下降无法归功于限容动作。</p>
 </li>
@@ -4759,7 +5133,7 @@
 </tr>
 <tr>
   <td>缓存及恢复策略</td>
-  <td>96</td>
+  <td>107</td>
   <td>110</td>
   <td>0</td>
   <td>0</td>
