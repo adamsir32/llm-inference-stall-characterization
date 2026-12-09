@@ -35,6 +35,14 @@ checks=dict(archives=len(json.loads((root/"raw/catalog.json").read_text())),wave
 for w in waves.itertuples():
     directory=root/"raw/unpacked"/w.run/f"wave-{w.B}-{w.N}-{w.gap}-{w.wait}"
     assert all((directory/name).is_file() for name in ("before.json","after.json")),directory
+attempts=pd.read_csv(tables/"wave_attempts.csv")
+closed=attempts[attempts.before & attempts.after]
+assert closed.groupby(["series","config_sha","wave"]).selected.sum().eq(1).all()
+assert attempts.loc[attempts.selected,"before"].all() and attempts.loc[attempts.selected,"after"].all()
+selected=set(zip(attempts.loc[attempts.selected,"run"],attempts.loc[attempts.selected,"wave"]))
+assert len(waves)==len(waves.drop_duplicates(["run","B","N","gap","wait"]))
+assert all((w.run,f"wave-{w.B}-{w.N}-{w.gap}-{w.wait}") in selected for w in waves.itertuples())
+checks["superseded_complete_wave_copies"]=int((~closed.selected).sum())
 for table,field in (("arb.csv.gz","verified"),("layers.csv","all_logits_equal")):
     if (tables/table).exists():
         ds=pd.read_csv(tables/table);assert ds[field].all();checks[table]=len(ds)

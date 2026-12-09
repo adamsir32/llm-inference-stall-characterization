@@ -1,6 +1,6 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>高并发长上下文 Agent 数据搬运</title><style>body{margin:0;background:#f7f8f7;color:#182629;font:16px/1.7 system-ui,'Microsoft YaHei',sans-serif}main{max-width:1120px;margin:auto;padding:3rem 4vw 6rem}h1{font-size:2.35rem;line-height:1.18}h2{margin-top:2.6rem;color:#145268}table{border-collapse:collapse;display:block;overflow:auto;font-size:.88rem}td,th{padding:.42rem .7rem;border-bottom:1px solid #cfdbda;text-align:right}td:first-child,th:first-child{text-align:left}th{background:#e7efef}img{display:block;max-width:100%;height:auto;margin:1.4rem auto}a{color:#086084}code{overflow-wrap:anywhere}@media print{body{background:white}main{padding:0}img{break-inside:avoid}}</style><main><h1>高并发长上下文 Agent 的 KV 搬运、写回与恢复准入</h1>
 <p><strong>阶段快照。后续测量仍在进行。</strong>单张 H100 PCIe 上共享一个 Llama-3.1-8B BF16 服务。波次按自身完成标记和起止计数验收，失败进程中已完整结束的波次单独保留。</p>
-<p>本快照校验了 120 个尝试归档。完整工作流波次共 137 个，覆盖 7,760 个会话、65,721 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
+<p>本快照校验了 121 个尝试归档。完整工作流波次共 138 个，覆盖 7,792 个会话、66,104 次可关联模型请求。受控恢复、DMA 和软件消融分别使用独立分母。<a href="REPRODUCE.md">复现说明</a> · <a href="raw/catalog.json">归档索引</a></p>
 <p><strong>在高负载下确实发生了大额恢复，触发来源决定了它的研究价值。</strong> 扩充真实文档的 64×16K 工况中，3 个正常服务进程的整波 H2D 为 0.186–52.254 GiB。可追踪的工具返回候选中，326 次有查询观测，0 次发生加载。成功任务吞吐、恢复方自身等待和其他会话延迟分别报告。</p>
 <p><strong>软件可显著缩短短搬运等待，也会降低长搬运带宽。</strong> 固定 1 GiB 长 H2D 与 2 MiB 短 H2D，限制为一个在途批次时，短请求 p95 的跨进程中位从 13.193 降至 0.116 ms，长传输带宽从 51.971 降至 37.744 GB/s。此处的单位是一次受控传输，Agent 的端到端收益另由轨迹和匹配对照约束。</p>
 <h2>1　扩大并发后真实发生了多少搬运</h2>
@@ -2609,12 +2609,12 @@
   <td>4</td>
   <td>32</td>
   <td>16,384</td>
-  <td>1</td>
-  <td>18</td>
-  <td>32</td>
-  <td>-6.963</td>
-  <td>27.652</td>
-  <td>-0</td>
+  <td>2</td>
+  <td>36</td>
+  <td>64</td>
+  <td>8.008</td>
+  <td>-844.667</td>
+  <td>0</td>
 </tr>
 <tr>
   <td>bytecapnew</td>
@@ -4108,7 +4108,7 @@
 </tr>
 <tr>
   <td>缓存及恢复策略</td>
-  <td>57</td>
+  <td>58</td>
   <td>110</td>
   <td>0</td>
   <td>0</td>
@@ -4138,11 +4138,19 @@
   <td>12-09 09:48:10</td>
   <td>0</td>
   <td>1</td>
+  <td>30.348</td>
+</tr>
+<tr>
+  <td><a href="raw/archives/v2-bytecap-g12-c4-r1-o0-32x16384g0w100.8x-3g0w0_1796782711371920032.tar.gz">v2-bytecap-g12-c4-r1</a></td>
+  <td>12-09 10:23:49</td>
+  <td>1</td>
+  <td>1</td>
   <td>—</td>
 </tr>
 </tbody>
 </table>
 <p>遇到其他计算进程时，队列停止自己的服务，保留中断尝试，并在半小时后重新检查。未完成波次保留原始记录。复查间隔为空表示截至该快照尚无下一条检查记录。</p>
+<p>同一实验配置、种子、波次顺序和观测方式因中断而重跑时，全部尝试均保留。同一协议的同一波次只进入汇总一次。选择顺序为正常结束的服务进程优先，其次按启动时间取最早有完整起止计数的波次。选择仅用完成状态和时间。<a href="tables/wave_attempts.csv">逐次尝试、完整性与计入汇总的副本</a></p>
 <p>同一配置和种子可供多个组复用，各行不可相加作为独立实验总数。服务波次要求同时有前后计数快照，独立程序要求通过自身正确性检查并退出。初期端口配置、派发参数错误以及客户端超时均保留原始尝试。<a href="raw/failures.json">逐次失败摘要</a></p>
 <h2>复查与数据入口</h2>
 <p><a href="REPRODUCE.md">复现步骤</a> · <a href="raw/catalog.json">逐档校验清单</a> · <a href="raw/gate.jsonl">共享卡门禁</a> · <a href="raw/failures.json">失败运行</a> · <a href="https://github.com/adamsir32/llm-inference-stall-characterization/blob/6c06d1b4c35b18f77509528a91233b362cfd02f5/lifecycle/REPORT.md">历史固定报告</a></p>

@@ -274,6 +274,7 @@ if coverage.get("groups"):
         md(progress,{"family":"运行组","waves_accepted":"已完成服务波次","waves_planned":"计划服务波次","standalone_accepted":"已完成独立微基准","standalone_planned":"计划独立微基准"}),
         md(pd.DataFrame(gated),{"trial":"因共享卡占用中断的工况","stop":"检测时间（上海）","accepted":"此前完整波次","partial":"未完成波次","recheck":"至下次已记录门禁检查 min"}) if gated else "",
         "遇到其他计算进程时，队列停止自己的服务，保留中断尝试，并在半小时后重新检查。未完成波次保留原始记录。复查间隔为空表示截至该快照尚无下一条检查记录。" if gated else "",
+        ("同一实验配置、种子、波次顺序和观测方式因中断而重跑时，全部尝试均保留。同一协议的同一波次只进入汇总一次。选择顺序为正常结束的服务进程优先，其次按启动时间取最早有完整起止计数的波次。选择仅用完成状态和时间。"+link("wave_attempts.csv","逐次尝试、完整性与计入汇总的副本")) if gated else "",
         "同一配置和种子可供多个组复用，各行不可相加作为独立实验总数。服务波次要求同时有前后计数快照，独立程序要求通过自身正确性检查并退出。初期端口配置、派发参数错误以及客户端超时均保留原始尝试。[逐次失败摘要](raw/failures.json)")
 section("复查与数据入口","[复现步骤](REPRODUCE.md) · [逐档校验清单](raw/catalog.json) · [共享卡门禁](raw/gate.jsonl) · [失败运行](raw/failures.json) · [历史固定报告](https://github.com/adamsir32/llm-inference-stall-characterization/blob/6c06d1b4c35b18f77509528a91233b362cfd02f5/lifecycle/REPORT.md)")
 doc="\n\n".join(intro+sections).strip()+"\n"

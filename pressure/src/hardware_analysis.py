@@ -6,7 +6,7 @@ import json
 import re
 from pathlib import Path
 import statistics as st
-from trace_analysis import raw,tables,jsonl,get,pct,save,union,measure,clip,delta
+from trace_analysis import raw,tables,jsonl,get,pct,save,union,measure,clip,delta,wave_inventory
 
 def request_metrics(q):
     times=q["pub"]
@@ -16,6 +16,7 @@ def request_metrics(q):
 def summarize():
     arb=[];layer=[];host=[];fg=[];pairs=[];join=[];io_rows=[];cupti=[];samples=[];pareto=[];nsys=[];three_way=[]
     backend=[]
+    selected,_=wave_inventory(raw)
     for folder in raw.iterdir():
         if not (folder/".verified").exists() or not (folder/"done.json").exists():continue
         label=get(folder/".condition.json")["label"]
@@ -52,7 +53,8 @@ def summarize():
         config=get(folder/"config.json") if (folder/"config.json").exists() else {}
         matched_rep=re.search(r"-r(\d+)$",label)
         rep=config.get("rep",int(matched_rep[1]) if matched_rep else None);mode=config.get("mode")
-        foreground_groups={w["tag"].rsplit("-",1)[-1]:w for f in folder.rglob("foreground.jsonl") for w in jsonl(f)}
+        foreground_files=[p for p in folder.rglob("foreground.jsonl") if p.parent in selected]
+        foreground_groups={w["tag"].rsplit("-",1)[-1]:w for f in foreground_files for w in jsonl(f)}
         dma_windows=union((int(a["anchor_ns"]+1e6*a["long_begin_ms"]),int(a["anchor_ns"]+1e6*a["long_end_ms"])) for a in arb if a["run"]==folder.name)
         for p in folder.rglob("tools*.json"):
             group=p.stem.split("-")[-1]
@@ -116,7 +118,7 @@ def summarize():
                         envelope_ms=envelope/1e6,internal_gap_ms=sum(gaps)/1e6 if matched else None,
                         largest_gap_us=max(gaps,default=0)/1e3 if matched else None,
                         any_stream_activity_fraction=measure(spans)/envelope if envelope and matched else None,**detail))
-        for p in folder.rglob("foreground.jsonl"):
+        for p in foreground_files:
             waves=list(jsonl(p));per={(v["B"],v["tools"]):v for v in waves if v["direction"]=="none"}
             for w in waves:
                 base=per[(w["B"],w["tools"])]
@@ -129,6 +131,7 @@ def summarize():
         injected=defaultdict(list)
         for notice in jsonl(folder/"counterfact.jsonl"):injected[notice["tag"]].append(notice)
         for p in folder.rglob("joins.jsonl"):
+            if p.parent not in selected:continue
             for w in jsonl(p):
                 h=delta(w["before"],w["after"],"kv_offload_load_bytes_total")
                 d=delta(w["before"],w["after"],"kv_offload_store_bytes_total")

@@ -2,7 +2,9 @@
 import bisect
 from collections import Counter,defaultdict
 import csv
+from functools import lru_cache
 import gzip
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -15,6 +17,32 @@ def jsonl(p):
         with p.open(encoding="utf8") as f:
             for line in f:yield json.loads(line)
 def get(p):return json.loads(p.read_text(encoding="utf8"))
+
+@lru_cache(maxsize=1)
+def wave_inventory(directory):
+    """Select one complete copy per service protocol and wave without consulting performance."""
+    trials=defaultdict(list)
+    for folder in sorted(directory.glob("v2-*")):
+        if not (folder/".verified").is_file() or not (folder/"config.json").is_file():continue
+        identifier=get(folder/".condition.json")
+        config=json.dumps(get(folder/"config.json"),sort_keys=True,separators=(",",":"))
+        config_sha=hashlib.sha256(config.encode()).hexdigest()
+        for wave in sorted(folder.glob("wave-*")):
+            before=(wave/"before.json").is_file()
+            after=(wave/"after.json").is_file()
+            trials[identifier["label"],config_sha,wave.name].append(dict(series=identifier["label"],config_sha=config_sha,run=folder.name,
+                wave=wave.name,start_ns=int(identifier["stamp"]),process_done=(folder/"done.json").is_file(),
+                before=before,after=after))
+    selected=set();inventory=[]
+    for rows in trials.values():
+        closed=[row for row in rows if row["before"] and row["after"]]
+        best=min(closed,key=lambda row:(not row["process_done"],row["start_ns"])) if closed else None
+        for row in rows:
+            row["selected"]=row is best
+            row["selected_run"]=best["run"] if best else ""
+            if row is best:selected.add(directory/row["run"]/row["wave"])
+            inventory.append(row)
+    return selected,inventory
 def pct(values,q):
     v=sorted(x for x in values if x is not None)
     if not v:return None
@@ -116,8 +144,9 @@ def analyze(folder):
         jr.append(row)
         for e in submits:
             for n,count in e["sizes"].items():frags.append(dict(**base,job=jid,bytes_per_entry=n,entries=count,h2d=row["h2d"]))
+    selected,_=wave_inventory(raw)
     for wave in sorted(folder.glob("wave-*")):
-        if not (wave/"after.json").exists():continue
+        if wave not in selected:continue
         match=re.fullmatch(r"wave-(\d+)-(-?\d+)-(\d+)-(\d+)",wave.name)
         B,N,gap,wait=map(int,match.groups());key={**base,"B":B,"N":N,"gap":gap,"wait":wait}
         if N in (-2,-3):continue
@@ -313,6 +342,8 @@ def analyze(folder):
 
 if __name__=="__main__":
     groups=[[] for _ in range(10)]
+    _,inventory=wave_inventory(raw)
+    save("wave_attempts.csv",inventory)
     for folder in sorted(raw.glob("v2-*")):
         if not (folder/".verified").exists():continue
         if not ((folder/"done.json").exists() or (folder/"failure.json").exists()):continue

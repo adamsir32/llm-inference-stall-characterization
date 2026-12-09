@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796781284.9223237,
+  "snapshot_unix": 1796783087.0974195,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -98,7 +98,7 @@
     },
     "controls": {
       "waves_planned": 110,
-      "waves_accepted": 57,
+      "waves_accepted": 58,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
@@ -156,17 +156,6 @@
           -3,
           0,
           0
-        ],
-        [
-          1,
-          "bytecap",
-          12,
-          4,
-          0,
-          32,
-          16384,
-          0,
-          100
         ],
         [
           2,

@@ -160,6 +160,11 @@
     "sha256": "f4648a2b5bdf4b6937970b597703cc95bf84843b88459d13d8be4fbd89223f0f"
   },
   {
+    "file": "v2-bytecap-g12-c4-r1-o0-32x16384g0w100.8x-3g0w0_1796782711371920032.tar.gz",
+    "bytes": 182969,
+    "sha256": "a6087523f788d0cc32e9dcf08f373886ce25d03ffed24d363ebb1d03a8389ecf"
+  },
+  {
     "file": "v2-bytecapnew-g12-c4-r0-o0-32x16384g0w100.8x-3g0w0_1796775547979976290.tar.gz",
     "bytes": 285823,
     "sha256": "75aae37e0e942b3c8bb2c8ad41d186d98c1a9b959247aa2487a1870a77a45d32"

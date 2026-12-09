@@ -1,7 +1,7 @@
 """Request-owned restore stages and byte-matched CUPTI copy/compute union. The first batch attention is an upper endpoint."""
 from collections import defaultdict,Counter
 import csv
-from trace_analysis import raw,jsonl,get,save,rid,clip,measure,pct
+from trace_analysis import raw,jsonl,get,save,rid,clip,measure,pct,wave_inventory
 def run():
     stages=[];gpu=[];meta=[];shortcuts=[];origins=[];slices=[];batches=[];separations=[]
     for folder in raw.glob("v2-*"):
@@ -10,8 +10,8 @@ def run():
         for file in folder.glob("imports-*.jsonl"):
             for row in jsonl(file):
                 origins.append(dict(run=folder.name,mode=cfg["mode"],rep=cfg["rep"],observer=int(cfg["observe"]),**row))
-        configs=[p for p in folder.rglob("joins.jsonl")
-                 if (p.parent/"before.json").is_file() and (p.parent/"after.json").is_file()]
+        selected,_=wave_inventory(raw)
+        configs=[p for p in folder.rglob("joins.jsonl") if p.parent in selected]
         if not configs:continue
         arms=[w for p in configs for w in jsonl(p)]
         labels={r["id"]:(w,r) for w in arms for r in w["donors"]+w["peers"]}
