@@ -1,6 +1,6 @@
 {
   "final": false,
-  "snapshot_unix": 1796815822.7514524,
+  "snapshot_unix": 1796817762.0174687,
   "groups": {
     "core": {
       "waves_planned": 24,
@@ -49,7 +49,7 @@
     },
     "cascade": {
       "waves_planned": 56,
-      "waves_accepted": 8,
+      "waves_accepted": 16,
       "standalone_planned": 0,
       "standalone_accepted": 0,
       "missing_waves": [
@@ -58,29 +58,7 @@
           "cascadebase",
           48,
           24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          0,
-          "cascadebase",
-          48,
-          24,
           1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          0,
-          "cascadeblock",
-          48,
-          24,
-          0,
           64,
           16384,
           0,
@@ -102,17 +80,6 @@
           "cascadeblockcap",
           48,
           24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          0,
-          "cascadeblockcap",
-          48,
-          24,
           1,
           64,
           16384,
@@ -122,50 +89,6 @@
         [
           0,
           "cascadecap",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          0,
-          "cascadecap",
-          48,
-          24,
-          1,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          0,
-          "fixedbatch",
-          24,
-          12,
-          1,
-          8,
-          -3,
-          0,
-          0
-        ],
-        [
-          0,
-          "taillocal",
-          48,
-          24,
-          0,
-          64,
-          16384,
-          0,
-          0
-        ],
-        [
-          0,
-          "taillocal",
           48,
           24,
           1,
@@ -501,17 +424,6 @@
           1,
           64,
           16384,
-          0,
-          0
-        ],
-        [
-          5,
-          "counterfact",
-          24,
-          12,
-          0,
-          8,
-          -3,
           0,
           0
         ],

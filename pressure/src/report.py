@@ -435,7 +435,31 @@ if len(lease_rows):
     lease_rows["peak_MiB"]=2*lease_rows.ttl_peak_pages
     lease_rows["mean_MiB"]=2*lease_rows.ttl_page_seconds/lease_rows.wall_s
     lease_rows["active_pct"]=100*lease_rows.ttl_active_seconds/lease_rows.wall_s
+reservation=read("reservation_interactions.csv")
+quartets=reservation[reservation.protocol].copy() if len(reservation) else reservation
+quartet_status=""
+if len(quartets):
+    normals=quartets[quartets.observer.eq(0)]
+    if len(normals):
+        k=normals.rep.nunique()
+        quartet_status=(f"当前有 {k} 个正常运行种子完成全部四组。"
+                        f"四组共用的完整输入输出匹配集为 {int(normals.matched.sum())}/{int(normals.sessions.sum())} 个会话，"
+                        f"其中四组均通过任务验收的有 {int(normals.matched_passed.sum())} 个。")
+        if k<3:quartet_status+="此轮尚不足以计算三次独立重复的交互项区间。"
 section("7　等待恢复的显存、淘汰与级联",
+    ("同一任务种子独立启动四次服务，分别在按层布局（LBHNC）与按块布局（BLHNC）中开关 2 GiB 的新取页占位限额。"
+     "准入时，在已有等待作业的新取页上加本次外部命中预计需要的页。没有已占位新页时允许单个超大作业前进。"
+     "在每种布局下先算开限额减默认，再从按块布局的变化中减去按层布局的变化。H2D、D2H 和整波时间使用各波全部工作。"
+     "任务 TCT 只纳入四次完整请求序列逐次输入输出都相同的会话，对每个会话先作两次差分，再取种子内中位数。"
+     "闭环分支、实际批次及服务时序可以随干预改变。正的交互项表示开限额对该指标的增量在按块布局下更大。"+quartet_status) if len(quartets) else "",
+    md(quartets,{"rep":"种子","observer":"引擎观测","matched":"四组相同完整会话","sessions":"会话","matched_passed":"其中四组均答对",
+        "cap_layer_load_GiB":"按层限额 ΔH2D GiB","cap_block_load_GiB":"按块限额 ΔH2D GiB","interaction_load_GiB":"H2D 交互 GiB",
+        "interaction_store_GiB":"D2H 交互 GiB","interaction_wall_s":"整波交互 s","tct_interaction_ms":"同会话 TCT 交互 ms"}) if len(quartets) else "",
+    ("表中一次四组对照对应一个种子，正常进程与观测进程分列。整波搬运量的变化只给出策略的系统级效应，"
+     "辨认由提前分配导致的后续恢复还需下方的页身份、分配参数和实际搬运作业。"
+     +link("reservation_interactions.csv","四组绝对测量、策略差值与限额生效观测")
+     +(" · "+link("reservation_intervals.csv","分种子范围、均值及独立进程区间") if (t/"reservation_intervals.csv").exists() else "")
+     +(" · "+link("reservation_matched_sessions.csv.gz","相同会话的四个绝对 TCT 和交互项") if (t/"reservation_matched_sessions.csv.gz").exists() else "")) if len(quartets) else "",
     md(lease_rows,{"mode":"TTL 工况","gpu":"GPU 池 GiB","rep":"观测种子","B":"并发","N":"目标 token","ttl_granted_pages":"累计授予页次","ttl_deferred_granted_pages":"其中异步归还路径","ttl_forced_reclaim_pages":"提前收回页次","peak_MiB":"租约覆盖峰值 MiB","mean_MiB":"时间均值 MiB","active_pct":"有租约的波次时间 %"}) if len(lease_rows) else "",
     "从进程启动累计授予和归还事件，在每波首个 Agent 开始至末个 Agent 结束之间积分。一个租约覆盖一个 2 MiB GPU 页，页也可能被活跃请求引用。表中容量描述租约覆盖范围，额外占用需要比较这些页在原生策略下的实际引用和淘汰情况。" if len(lease_rows) else "",
     "WAITING_FOR_REMOTE_KVS 状态中的一个请求可能已经命中大量本地页。引用的逻辑页总量含驻留前缀及共享页。分配器中新取出的物理页通过 allocate_slots 动态范围内的 BlockPool.get_new_blocks 单独计数，初期只有逻辑页样本的波次保留空值。级联需要先验时序和干预两方面支持。增强观测将被淘汰页的哈希关联到后续外部 KV 命中，并记录当时的分配请求。每次淘汰使用最近 262,144 个条目的有限索引。",

@@ -370,6 +370,58 @@ if (tables/"protocol_pairs.csv").exists():
         normal=source_slo[source_slo.observer.eq(0)]
         checks["source_slo_normal_session_pairs"]=len(normal)
         checks["source_slo_normal_matched_successes"]=int((normal.exact & normal.gpu_success & normal.native_success).sum())
+if (tables/"reservation_interactions.csv").is_file():
+    quartets=pd.read_csv(tables/"reservation_interactions.csv")
+    modes=("cascadebase","cascadecap","cascadeblock","cascadeblockcap")
+    matched_path=tables/"reservation_matched_sessions.csv.gz"
+    details=pd.read_csv(matched_path) if matched_path.is_file() else pd.DataFrame()
+    expected_details=0
+    for group in quartets[quartets.protocol].itertuples():
+        runs=[getattr(group,mode) for mode in modes]
+        arms=waves[waves.run.isin(runs)].set_index("run",verify_integrity=True).loc[runs]
+        assert list(arms["mode"])==list(modes) and arms.rep.eq(group.rep).all() and arms.observer.eq(group.observer).all()
+        for metric in ("load_GiB","store_GiB","wall_s","preemptions","goodput180","new_GiB_s","max_new_GiB","evictions"):
+            a,b,c,d=arms[metric]
+            true=(d-c)-(b-a)
+            actual=getattr(group,"interaction_"+metric)
+            assert pd.isna(actual) if pd.isna(true) else abs(actual-true)<1e-6
+        sequences=[]
+        for trial in runs:
+            observations={}
+            for name,rows in req[req.run.eq(trial)].sort_values("arr").groupby("session"):
+                if rows.final_usage.eq(1).all() and rows[["input_sha","output_sha"]].notna().all().all():
+                    observations[name]=list(zip(rows.input_sha,rows.output_sha))
+            sequences.append(observations)
+        common={name for name,seq in sequences[0].items() if all(obs.get(name)==seq for obs in sequences[1:])}
+        assert len(common)==group.matched
+        expected_details+=len(common)
+        matched=details
+        for field in ("rep","observer","B","N","gpu","cpu","gap","wait"):
+            if len(matched):matched=matched[matched[field].eq(getattr(group,field))]
+        assert len(matched)==len(common)
+        if len(matched):
+            assert set(matched.session)==common and matched.session.is_unique
+            for mode,trial in zip(modes,runs):
+                original=sess[sess.run.eq(trial)].set_index("session").loc[matched.session,"TCT_ms"]
+                assert abs(original.to_numpy()-matched[mode].to_numpy()).max()<1e-6
+            diff=(matched.cascadeblockcap-matched.cascadeblock)-(matched.cascadecap-matched.cascadebase)
+            assert diff.sub(matched.interaction_ms).abs().lt(1e-6).all()
+            assert abs(diff.median()-group.tct_interaction_ms)<1e-6
+    assert len(details)==expected_details
+    if (tables/"reservation_intervals.csv").is_file():
+        intervals=pd.read_csv(tables/"reservation_intervals.csv",dtype={"seeds":str})
+        for interval_row in intervals.itertuples():
+            measured=quartets[quartets.protocol]
+            for field in ("observer","B","N","gpu","cpu","gap","wait"):
+                measured=measured[measured[field].eq(getattr(interval_row,field))]
+            measured=measured.dropna(subset=[interval_row.metric])
+            vals=measured[interval_row.metric]
+            assert len(vals)==measured.rep.nunique()==interval_row.processes
+            assert interval_row.seeds==",".join(map(str,sorted(measured.rep)))
+            assert interval_row.positive==vals.gt(0).sum() and abs(interval_row.mean-vals.mean())<1e-6
+            assert pd.notna(interval_row.low)==pd.notna(interval_row.high)==(len(vals)>=3)
+    checks["protocol_verified_reservation_quartets"]=int(quartets.protocol.sum())
+    checks["four_way_output_matched_sessions"]=expected_details
 if (tables/"software_pending_waits.csv").exists():
     pending=pd.read_csv(tables/"software_pending_waits.csv")
     stages=pd.read_csv(tables/"controlled_stages.csv.gz")
