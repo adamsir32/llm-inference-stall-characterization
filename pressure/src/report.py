@@ -100,6 +100,18 @@ frontier=read("policy_frontier.csv")
 protocols=read("protocol_pairs.csv")
 layouts=read("layout_runtime.csv")
 modules=read("runtime_modules.csv");slices=read("software_slices.csv.gz")
+preset=read("preset_intervals.csv")
+preset_detail=read("preset_pairs.csv")
+preset_note=""
+if len(preset_detail):
+    mid=preset_detail[preset_detail.fixed_length_audited & preset_detail.observer.eq(0) &
+                      preset_detail["mode"].eq("pr70741mid") & preset_detail.reference.eq("pr70741default")]
+    if len(mid):
+        preset_note=(f"在已通过配对的 {len(mid)} 次中，短恢复从工具返回到首 token 的时间有 "
+                     f"{int(mid.delta_short_ms.gt(0).sum())} 次增加。{2*len(mid)} 个恢复请求中有 "
+                     f"{int(mid.differing_donors.sum())} 个生成序列发生变化，"
+                     f"{int(mid.slots.sum()-2*len(mid))} 个前台请求中有 "
+                     f"{int(mid.differing_slots.sum()-mid.differing_donors.sum())} 个序列发生变化。")
 calibration_file=root/"raw/calibrations.json"
 calibration=pd.DataFrame(json.loads(calibration_file.read_text())) if calibration_file.exists() else pd.DataFrame()
 decisions=read("oracle_decisions.csv.gz")
@@ -293,6 +305,10 @@ if len(strict):
             total=("sessions","sum"),d2h=("store_delta","median"),h2d=("traffic_delta","median"),
             tct=("tct_delta_ms","median"),goodput=("goodput_delta","median"))
 section("4　装机版本、强基线及补丁",
+    ("在同一个移植版 PR #70741 内，将每次提交上限从 8,192 调至 1,024，同时将在途上限从 16,384 调至 4,096，单位均为软件搬运条目。两臂核对实际导入的 worker 模块 SHA、H2D handler 限额、启动参数、输入生成脚本、种子、前序波次和试验顺序。长短恢复字节、整波写回字节与逐槽生成长度也须一致。固定长度组保留逐 token 输出有差异的槽位；相同输出组要求整组所有 token 一致。表中时间为较小限额减默认限额的进程配对均值。两项限额共同改变，单项作用仍待区分。"+preset_note+link("preset_pairs.csv","每个种子的两臂绝对时间、字节与所有核验项")) if len(preset) else "",
+    md(preset[preset.observer.eq(0)].assign(cohort=lambda d:d.cohort.map({"fixed_length":"固定输出长度","identical_tokens":"输出逐 token 相同"})),{"mode":"较小限额","reference":"参照限额","B":"前台请求","cohort":"配对条件","processes":"独立进程","delta_long_ms":"长恢复工具至首 token 差 ms","delta_short_ms":"短恢复工具至首 token 差 ms","delta_short_ttft_ms":"短请求 TTFT 差 ms","delta_wave_ms":"前台整波差 ms","delta_itl95_ms":"前台请求 p95 ITL 差 ms"}) if len(preset) else "",
+    fig("paired_preset_tradeoff","每个点为一个进程种子的配对差值。横轴向右表示前台整波变慢，纵轴向上表示短恢复方在工具返回后更晚收到首 token。空心点表示至少一个槽位的输出序列发生变化。"),
+    ("8 路 Decode 配有 2 GiB 和 16 MiB 恢复。16 路混合负载配有 4 GiB 和 128 MiB 恢复。两种工况均在工具返回后启动长短请求，短请求的发送线程额外等待 4 或 6 ms。TTFT 自各请求发出起算，前台整波自最早前台请求发出计至最后一个结束。区间按独立进程计算。"+link("preset_intervals.csv","分组均值、样本量与进程间 95% 区间")) if len(preset) else "",
     "装机 vLLM 为 0.34.0，wheel 内嵌版本为 g62d4bc3c7。服务使用的上游提交为 62d4bc3c7e33b1b6c906e233e6af2d3506c482ca。四个补丁分别保存安装适配及独立运行结果。CUDA 微基准由 nvcc 12.8.93 编译。[vLLM 装机提交](https://github.com/vllm-project/vllm/commit/62d4bc3c7e33b1b6c906e233e6af2d3506c482ca)",
     "H100 PCIe 81,559 MiB，PCIe Gen5 ×16，驱动 570.124.06，单 NUMA 节点的 AMD Ryzen 9 9950X，16 核 32 线程。模型服务使用 CUDA 13 兼容运行时、BF16、原生前缀缓存、异步调度及 CUDA Graph。页大小为 16 token，完整模型每页 2 MiB。48 GiB 对照显式固定 GPU 池，auto 条件由框架核定容量。采样回传使用原生独立输出流。[平台实测](raw/platform.txt) · [历史环境及工具链](../lifecycle/REPRODUCE.md)",
     "| PR | 当日状态 | 单卡消融路径 |\n|---|---|---|\n"+"\n".join(f"| [#{p['number']}]({p['url']}) | {p['state']}，合并 {fmt(p['merged'])} | "+{65519:"按步限制提交的软件条目",66511:"单卡直接布局的 DMA／Triton 启动校准",69923:"单卡 MRV2 关键批元数据的 SM 复制",70741:"按步提交及未完成条目上限"}[p["number"]]+" |" for p in ports),

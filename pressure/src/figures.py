@@ -12,6 +12,23 @@ blue="#166b89";green="#287f62";orange="#bd602c";gray="#656c72";purple="#705098"
 def get(n):return pd.read_csv(tables/n) if (tables/n).exists() else pd.DataFrame()
 def finish(fig,name):
     fig.tight_layout();fig.savefig(dest/(name+".png"),bbox_inches="tight");plt.close(fig)
+presets=get("preset_pairs.csv")
+if not presets.empty:
+    matched=presets[presets.fixed_length_audited & presets.observer.eq(0) &
+                    presets["mode"].eq("pr70741mid") & presets.reference.eq("pr70741default")]
+    if len(matched):
+        fig,ax=plt.subplots(figsize=(6.9,3.7))
+        ax.axhline(0,color=gray,linewidth=.8);ax.axvline(0,color=gray,linewidth=.8)
+        for b,group in matched.groupby("B"):
+            symbol,color=("o",blue) if b==8 else ("s",orange)
+            ax.scatter(group.delta_wave_ms,group.delta_short_ms,marker=symbol,s=54,
+                       facecolors=[color if exact else "white" for exact in group.same_outputs],edgecolors=color,linewidths=1.6)
+        key=[Line2D([],[],color=color,ls="",marker=shape,label=name)
+             for color,shape,name in ((blue,"o","8 decode peers"),(orange,"s","16 mixed peers"))]
+        key.append(Line2D([],[],color=gray,ls="",marker="o",mfc="white",label="At least one output differed"))
+        ax.set(xlabel="Change in foreground wave duration (ms)",ylabel="Change in short restore time to first token (ms)")
+        ax.grid(alpha=.14);ax.legend(handles=key,fontsize=8,loc="upper left",bbox_to_anchor=(1,1))
+        finish(fig,"paired_preset_tradeoff")
 w=get("waves.csv")
 if not w.empty:
     x=w[(w.gpu==48)&(w["mode"]=="native")&(w.cpu==24)&(w.N>=0)]

@@ -329,6 +329,28 @@ if (tables/"protocol_pairs.csv").exists():
         repaired=ttl[ttl.ref_mode.eq("readnativerepair")]
         assert pd.to_numeric(repaired.keepalive).eq(.75).all()
     checks["configuration_matched_pairs"]=len(strict)
+if (tables/"preset_pairs.csv").exists():
+    presets=pd.read_csv(tables/"preset_pairs.csv")
+    accepted=presets[presets.fixed_length_audited]
+    assert presets.audited.eq(presets.fixed_length_audited & presets.same_outputs).all()
+    assert accepted[["same_args","same_generator","same_history","full_lengths","loaded_limits"]].all().all()
+    assert accepted.worker_sha.notna().all() and accepted.worker_sha.eq(accepted.ref_worker_sha).all()
+    assert accepted.actual_bytes.eq(accepted.ref_bytes).all() and accepted.actual_bytes.eq(accepted.expected_bytes).all()
+    assert accepted.store_bytes.notna().all() and accepted.store_bytes.eq(accepted.ref_store_bytes).all()
+    restores=pd.read_csv(tables/"joins.csv.gz",low_memory=False).query("arm=='restore'")
+    for pair in accepted.itertuples():
+        arms=restores[restores.B.eq(pair.B)&restores.L.eq(pair.L)&restores.S.eq(pair.S)]
+        match=arms[arms.run.eq(pair.run)].merge(arms[arms.run.eq(pair.ref_run)],on=["role","id"],validate="one_to_one")
+        changed=match.sha_x.ne(match.sha_y)
+        assert len(match)==pair.slots==pair.B+2 and changed.sum()==pair.differing_slots
+        assert (changed & match.role.eq("donors")).sum()==pair.differing_donors
+        for prefix,side in (("","x"),("ref_","y")):
+            for i,role in ((0,"long"),(1,"short")):
+                q=match[match.role.eq("donors")&match.id.eq(i)].iloc[0]
+                delay=(q["start_"+side]-q["returned_"+side])/1e6+q["ttft_"+side]
+                assert abs(delay-getattr(pair,prefix+role+"_ms"))<1e-5
+    checks["paired_patch_presets_with_matching_history_and_bytes"]=len(accepted)
+    checks["paired_patch_presets_with_identical_outputs"]=int(accepted.same_outputs.sum())
 if (tables/"layout_runtime.csv").exists():
     layouts=pd.read_csv(tables/"layout_runtime.csv")
     closed=layouts[layouts.completed]
